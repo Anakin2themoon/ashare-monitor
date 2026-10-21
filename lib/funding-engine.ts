@@ -1,19 +1,51 @@
 import type {Market,Settings,Snapshot} from './market-types';
 import {calculatePairs,vwap} from './spread-engine.ts';
-// A comparable, unlevered capital denominator: both legs' entry notionals.
-// Costs are one round trip per year, amortized daily for the APY scenario.
+export const FUNDING_CAPITAL=10000;
+export const FUNDING_LEG_BUDGET=5000;
+// Fixed capital, no compounding; costs cover one complete annual round trip.
 export function annualFunding(hourly:number|null,capital:number|null,costs:number|null){
  const valid=capital!==null&&Number.isFinite(capital)&&capital>0&&hourly!==null&&Number.isFinite(hourly);
- const annualIncome=valid?hourly*24*365:null;
- const apr=valid?annualIncome!/capital!:null;
+ const projected=valid?hourly*24*365:null;
+ const annualIncome=projected!==null&&Number.isFinite(projected)?projected:null;
+ const apr=valid&&annualIncome!==null?annualIncome/capital!:null;
  const costRate=valid&&costs!==null&&Number.isFinite(costs)?costs/capital!:null;
  const netApr=apr!==null&&costRate!==null?apr-costRate:null;
- const compound=(r:number|null)=>{if(r===null||r/365<=-1)return null;const v=Math.expm1(365*Math.log1p(r/365));return Number.isFinite(v)?v:null;};
- return {annualIncome,apr,costRate,netApr,apy:compound(apr),netApy:compound(netApr)};
+ return {annualIncome,apr,costRate,netApr,annualNet:annualIncome!==null&&costs!==null?annualIncome-costs:null};
 }
 export function calculateAnnualFundingPairs(snap:Snapshot,s:Settings,now=Date.now()){
- return calculateFundingPairs(snap,{...s,holdHours:365*24},now).map(p=>({...p,...annualFunding(p.hourly,p.totalNotional,p.allCosts)}))
- .sort((a,b)=>(a.reasons.length?1:0)-(b.reasons.length?1:0)||(b.netApy??-Infinity)-(a.netApy??-Infinity));
+ return calculateFundingPairs(snap,{...s,budget:FUNDING_LEG_BUDGET,holdHours:365*24},now).map(p=>{
+  // Recheck sizes independently: equal U budgets need not imply equal share quantities.
+  const sizingReasons=new Set(['不支持的数量步长','目标规模深度不足','小于最小下单量','市价单限额为0，IOC路径待核','超过单笔数量限制','小于最小名义金额','当前反向平仓深度不足']);
+  const reasons=p.reasons.filter(r=>!sizingReasons.has(r));
+  const factor=(m:Market,receipt:boolean)=>m.quote==='USDT'?1:snap.fx?(receipt?snap.fx.bid:snap.fx.ask):null;
+  const leg=(m:Market,isLong:boolean)=>{
+   const entryLevels=isLong?m.asks:m.bids,exitLevels=isLong?m.bids:m.asks;
+   const entryFX=factor(m,!isLong),exitFX=factor(m,isLong),step=m.quantityStep;
+   const top=entryLevels[0]?.price;
+   let shares=top&&entryFX&&step?Math.floor((FUNDING_LEG_BUDGET/(top*entryFX)+1e-10)/step)*step:0;
+   let entry=vwap(entryLevels,shares);
+   if(entry&&entryFX&&step&&shares*entry*entryFX>FUNDING_LEG_BUDGET){shares=Math.floor((FUNDING_LEG_BUDGET/(entry*entryFX)+1e-10)/step)*step;entry=vwap(entryLevels,shares);}
+   const exit=vwap(exitLevels,shares);
+   if(!step||Math.abs(Math.log10(step)-Math.round(Math.log10(step)))>1e-8)reasons.push(m.venue+'数量步长待核');
+   if(entry===null||shares<=0)reasons.push(m.venue+'5000U开仓深度不足');
+   if(exit===null)reasons.push(m.venue+'当前反向平仓深度不足');
+   if(shares<(m.minShares??0))reasons.push(m.venue+'小于最小下单量');
+   if(m.maxShares===0||shares>(m.maxShares??Infinity))reasons.push(m.venue+'超过单笔数量限制');
+   if(entry!==null&&entry*shares<(m.minNotional??0))reasons.push(m.venue+'小于最小名义金额');
+   const amount=entry!==null&&entryFX?shares*entry*entryFX:null;
+   const exitAmount=exit!==null&&exitFX?shares*exit*exitFX:null;
+   const fees=amount!==null&&exitAmount!==null?(amount+exitAmount)*(m.fee??s.feeBps/10000):null;
+   const spread=amount!==null&&exitAmount!==null?(isLong?amount-exitAmount:exitAmount-amount):null;
+   const sign=isLong?-1:1,rate=m.funding,base=m.fundingBase==='index'?m.index:m.mark,conversion=factor(m,(rate??0)*sign>=0);
+   const hourly=shares>0&&base&&rate!==null&&m.fundingHours&&m.fundingHours>0&&conversion?sign*shares*base*rate*conversion/m.fundingHours:null;
+   return {shares,amount,fees,spread,hourly};
+  };
+  const longLeg=leg(p.long,true),shortLeg=leg(p.short,false);
+  const totalNotional=longLeg.amount!==null&&shortLeg.amount!==null?longLeg.amount+shortLeg.amount:null;
+  const allCosts=totalNotional!==null&&longLeg.fees!==null&&shortLeg.fees!==null&&longLeg.spread!==null&&shortLeg.spread!==null?longLeg.fees+shortLeg.fees+longLeg.spread+shortLeg.spread+totalNotional/2*(s.residualBps+s.exitBps+s.bufferBps)/10000:null;
+  const hourly=longLeg.hourly!==null&&shortLeg.hourly!==null?longLeg.hourly+shortLeg.hourly:null;
+  return {...p,longLeg,shortLeg,totalNotional,allCosts,hourly,capital:FUNDING_CAPITAL,shareExposure:longLeg.shares-shortLeg.shares,...annualFunding(hourly,FUNDING_CAPITAL,allCosts),reasons:[...new Set(reasons)]};
+ }).sort((a,b)=>(a.reasons.length?1:0)-(b.reasons.length?1:0)||(b.netApr??-Infinity)-(a.netApr??-Infinity));
 }
 export function settlementCount(next:number|null|undefined,hours:number|null,holdHours:number,now:number):number|null{
  if(!next||!hours||hours<=0||!Number.isFinite(next)||next<=now||next-now>hours*3600000+60000)return null;

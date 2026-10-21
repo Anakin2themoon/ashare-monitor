@@ -6,23 +6,36 @@ const now=Date.parse('2026-10-21T08:10:00Z');
 function market(id:string,extra:Partial<Market>={}):Market{return {id,asset:'NVDA',venue:id==='a'?'Gate':'Bitget',symbol:'NVDAUSDT',quote:'USDT',bids:[{price:99,shares:100}],asks:[{price:100,shares:100}],sourceTime:now,receivedAt:now,status:'trading',mapping:'verified',fee:0,funding:.001,fundingHours:8,fundingObservedAt:now,fundingNext:now+900000,fundingKind:'predicted',mark:100,index:100,evidence:'test',quantityStep:.01,...extra};}
 function snap(a:Market,b:Market):Snapshot{return {region:'US',assets:[{id:'NVDA',name:'Nvidia',code:'NVDA',gate:'NVDA',sector:'tech'}],markets:[a,b],aquotes:{},at:now,health:[],fx:null,mode:'live',pollingSeconds:15};}
 const settings={...DEFAULT_SETTINGS,budget:1000,holdHours:1,residualBps:0,exitBps:0,bufferBps:0};
-test('annual APY compounds daily, amortizes one annual round trip, and uses both legs as capital',()=>{
- const a=annualFunding(1,2000,20);
- assert.equal(a.annualIncome,8760);assert.equal(a.apr,4.38);assert.equal(a.costRate,.01);
- assert.ok(Math.abs(a.netApr!-4.37)<1e-12);
- assert.ok(Math.abs(a.netApy!-(Math.pow(1+4.37/365,365)-1))<1e-9);
- assert.ok(a.apy!>a.netApy!);
- assert.equal(annualFunding(0,2000,20).apr,0);assert.ok(annualFunding(0,2000,20).netApy!<0);
- assert.equal(annualFunding(null,2000,0).apy,null);assert.equal(annualFunding(1,0,0).apy,null);
- assert.equal(annualFunding(-100,1,0).apy,null);assert.equal(annualFunding(1e308,1,0).apy,null);
+test('annual returns use fixed capital without compounding, deducting one round trip',()=>{
+ const a=annualFunding(1,10000,20);
+ assert.equal(a.annualIncome,8760);assert.equal(a.apr,.876);assert.equal(a.costRate,.002);
+ assert.equal(a.annualNet,8740);assert.ok(Math.abs(a.netApr!-.874)<1e-12);
+ assert.equal(annualFunding(0,10000,20).apr,0);assert.ok(annualFunding(0,10000,20).netApr!<0);
+ assert.equal(annualFunding(null,10000,0).apr,null);assert.equal(annualFunding(1,0,0).apr,null);
+ assert.ok(annualFunding(-1,10000,0).apr!<0);assert.equal(annualFunding(1e308,1,0).apr,null);
+ assert.equal('apy' in a,false);
 });
 test('annual funding ranking ignores short hold settings, retains missing-data gates and normalizes periods',()=>{
  const snapshot=snap(market('a',{funding:.001,fundingHours:1}),market('b',{funding:.002,fundingHours:8}));
- const a=calculateAnnualFundingPairs(snapshot,{...settings,holdHours:.1},now),b=calculateAnnualFundingPairs(snapshot,{...settings,holdHours:100},now);
+ const a=calculateAnnualFundingPairs(snapshot,{...settings,budget:100,holdHours:.1},now),b=calculateAnnualFundingPairs(snapshot,{...settings,budget:9000,holdHours:100},now);
  assert.deepEqual(a,b);assert.equal(a[0].long.id,'b');assert.equal(a[0].short.id,'a');
- assert.ok(a[0].netApy!>a[1].netApy!);assert.equal(a[0].apr,a[0].hourly!*8760/a[0].totalNotional!);
+ assert.ok(a[0].netApr!>a[1].netApr!);assert.ok(Math.abs(a[0].apr!-a[0].hourly!*8760/10000)<1e-12);
  const missing=calculateAnnualFundingPairs(snap(market('a',{funding:null}),market('b')),settings,now);
- assert.equal(missing[0].netApy,null);assert.ok(missing[0].reasons.length>0);
+ assert.equal(missing[0].netApr,null);assert.ok(missing[0].reasons.length>0);
+});
+test('each leg targets 5000U independently and residual share exposure is explicit',()=>{
+ const p=calculateAnnualFundingPairs(snap(market('a',{funding:.001}),market('b',{funding:.002,mark:200,bids:[{price:200,shares:100}],asks:[{price:201,shares:100}]})),settings,now).find(p=>p.long.id==='a')!;
+ assert.equal(p.longLeg.amount,5000);assert.equal(p.shortLeg.amount,5000);assert.equal(p.longLeg.shares,50);assert.equal(p.shortLeg.shares,25);
+ assert.equal(p.shareExposure,25);assert.equal(p.capital,10000);assert.equal(p.totalNotional,10000);
+ assert.equal(p.hourly,(-50*100*.001+25*200*.002)/8);
+ assert.equal(p.allCosts,75);assert.equal(p.annualNet,p.hourly!*8760-75);assert.equal(p.netApr,p.annualNet!/10000);
+});
+test('lot rounding leaves cash in the 10000U denominator and each 5000U leg needs depth',()=>{
+ const p=calculateAnnualFundingPairs(snap(market('a',{quantityStep:1,asks:[{price:103,shares:100}]}),market('b',{quantityStep:1,bids:[{price:107,shares:100}],asks:[{price:108,shares:100}]})),settings,now).find(p=>p.long.id==='a')!;
+ assert.ok(p.longLeg.amount!<=5000);assert.ok(p.shortLeg.amount!<=5000);assert.ok(p.totalNotional!<10000);
+ assert.equal(p.apr,p.hourly!*8760/10000);
+ const thin=calculateAnnualFundingPairs(snap(market('a',{asks:[{price:100,shares:20}]}),market('b')),settings,now).find(p=>p.long.id==='a')!;
+ assert.ok(thin.reasons.some(r=>r.includes('5000U开仓深度不足')));
 });
 test('funding cashflow uses matched shares, signed rates, mark notionals and discrete counts',()=>{
  const rows=calculateFundingPairs(snap(market('a',{funding:.01}),market('b',{funding:.02})),settings,now);const p=rows.find(p=>p.long.id==='a')!;
