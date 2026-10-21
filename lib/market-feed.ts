@@ -5,6 +5,7 @@ import { getMarketBinding } from './market-binding';
 import { GOVERNED_PROVIDERS } from '../scripts/market-request-governor.mjs';
 import { publicMarketHosts } from '../scripts/public-market-route.mjs';
 import { loadBinanceSnapshot } from './binance-snapshot';
+import {loadExtraVenues} from './extra-venues';
 
 // Public market data only. Each request has a deadline; failed feeds remain missing.
 type Json = Record<string, any>;
@@ -24,6 +25,7 @@ export async function json(url:string, body?:unknown):Promise<any> {
   if(data.success===false || data.code && !['00000',200,0].includes(data.code))throw new Error(`接口拒绝 ${data.code}: ${String(data.msg??data.message??'').slice(0,100)}`);
   return data;
 }
+export const metadataObservedAt=(key:string):number|null=>metadataCache.get(key)?.at??null;
 export async function metadata(key:string,fn:()=>Promise<any>){
   // The shared governor owns these TTLs. Layering another 60s cache here
   // could extend metadata age and conceal a provider-wide cooldown.
@@ -110,11 +112,9 @@ async function buildSnapshot():Promise<Snapshot>{
   }));
   jobs.push(run('Bitget',async()=>{
     let m=shell('CXMT','Bitget','CXMTUSDT','USDT',SOURCES.bitget);
-    const [spec,b,t]=await Promise.all([
-      metadata('bitget',()=>json('https://api.bitget.com/api/v2/mix/market/contracts?productType=USDT-FUTURES&symbol=CXMTUSDT')),
-      json('https://api.bitget.com/api/v2/mix/market/merge-depth?symbol=CXMTUSDT&productType=USDT-FUTURES&limit=20'),
-      json('https://api.bitget.com/api/v2/mix/market/ticker?symbol=CXMTUSDT&productType=USDT-FUTURES'),
-    ]);const c=spec.data?.[0],p=t.data?.[0];if(!c)throw new Error('无合约规格');
+    const d=(await loadExtraVenues()).bitget;if(d.error||Date.now()-d.observedAt>30000)throw Error(d.error??'Bitget采集过期');
+    const c=d.specs.find((x:Json)=>x.symbol===m.symbol),p=d.tickers.find((x:Json)=>x.symbol===m.symbol);if(!c||!p)throw Error('Bitget缺少CXMT规格或盘口');
+    const b={data:{bids:[[p.bidPr,p.bidSz]],asks:[[p.askPr,p.askSz]],ts:p.ts}};
     m={...m,status:c.symbolStatus==='normal'?'trading':'restricted',bids:levels(b.data?.bids,1,true),asks:levels(b.data?.asks),sourceTime:timestamp(b.data?.ts),receivedAt:Date.now(),fee:numberOrNull(c.takerFeeRate),quantityStep:positive(c.sizeMultiplier),minShares:positive(c.minTradeNum),minNotional:positive(c.minTradeUSDT),maxShares:positive(c.maxMarketOrderQty),funding:numberOrNull(p?.fundingRate),fundingHours:positive(c.fundInterval),mark:positive(p?.markPrice),index:positive(p?.indexPrice)};markets.push(safeBook(m));
   }));
   jobs.push(run('MEXC',async()=>{

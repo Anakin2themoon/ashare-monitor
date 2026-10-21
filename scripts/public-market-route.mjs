@@ -18,6 +18,7 @@ export function publicMarketUrl(provider,target){
   if(q.get('productType')!=='USDT-FUTURES')return null;
   if(u.pathname==='/api/v2/mix/market/contracts')valid=only(['productType','symbol'])&&(!q.has('symbol')||q.get('symbol')==='CXMTUSDT');
   else if(u.pathname==='/api/v2/mix/market/tickers')valid=only(['productType']);
+  else if(u.pathname==='/api/v2/mix/market/current-fund-rate')valid=only(['productType']);
   else if(u.pathname==='/api/v2/mix/market/ticker')valid=only(['productType','symbol'])&&q.get('symbol')==='CXMTUSDT';
   else if(u.pathname==='/api/v2/mix/market/merge-depth')valid=only(['productType','symbol','limit'])&&q.get('symbol')==='CXMTUSDT'&&q.get('limit')==='20';
  }else if(provider==='mexc')valid=keys.length===0&&['/api/v1/contract/detail','/api/v1/contract/depth/CXMTSTOCK_USDT'].includes(u.pathname);

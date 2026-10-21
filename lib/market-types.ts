@@ -7,6 +7,7 @@ export type Market = {
   bids: Level[]; asks: Level[]; sourceTime: number | null; receivedAt: number;
   status: string; mapping: 'verified' | 'pending'; fee: number | null;
   funding: number | null; fundingHours: number | null; mark: number | null; index: number | null;
+  fundingObservedAt?:number|null; fundingNext?:number|null; fundingKind?:'predicted'|'historical'; fundingLast?:number|null; fundingBase?:'mark'|'index';
   error?: string; evidence: string; quantityStep: number | null;
   minShares?: number | null; minNotional?: number | null; maxShares?: number | null;
 };

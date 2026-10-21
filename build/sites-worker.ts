@@ -7,6 +7,12 @@ export { MarketGovernor } from '../workers/market-governor';
 export default {
   fetch(request: Request, env: Cloudflare.Env, ctx: ExecutionContext<{ CONNECTORS?: ConnectorBinding }>) {
     const pathname=new URL(request.url).pathname;
+    if(pathname==='/api/venues/snapshot'){
+      if(!env.MARKET_GOVERNOR)return new Response('Storage unavailable',{status:503});
+      if(!['GET','POST'].includes(request.method))return new Response('Method not allowed',{status:405});
+      if(request.method==='POST'&&(!env.VENUES_INGEST_KEY||request.headers.get('Authorization')!=='Bearer '+env.VENUES_INGEST_KEY))return new Response('Unauthorized',{status:401});
+      return env.MARKET_GOVERNOR.get(env.MARKET_GOVERNOR.idFromName('extra-venues-v1')).fetch(new Request('https://internal/venues',{method:request.method,...(request.method==='POST'?{body:request.body,duplex:'half'}:{})} as RequestInit));
+    }
     if(pathname==='/api/binance/snapshot'||pathname==='/api/binance/diagnostics'){
       if(!env.MARKET_GOVERNOR)return Response.json({error:'行情存储未配置'},{status:503});
       if(pathname.endsWith('diagnostics')){

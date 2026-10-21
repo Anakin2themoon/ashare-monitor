@@ -2,11 +2,12 @@ import { US_SECURITIES, SOURCES } from './registry';
 import type { AQuote, Health, Market, Snapshot } from './market-types';
 import { easternTimestamp } from './equity-reference';
 import { chartCashQuote, latestCashQuote } from './us-cash-reference';
-import { json, metadata, positive, numberOrNull, timestamp, levels, shell, safeBook } from './market-feed';
+import { json, metadata, metadataObservedAt, positive, numberOrNull, timestamp, levels, shell, safeBook } from './market-feed';
 import { getCashSettings } from './market-binding';
 import { loadAlpacaReference } from './alpaca-reference';
 import { loadLongbridgeReference } from './longbridge-reference';
 import { loadBinanceSnapshot } from './binance-snapshot';
+import {loadExtraVenues,lighterTime,lighterRate} from './extra-venues';
 type Json=Record<string,any>;
 type Segment='all'|'reference'|'cex'|'dex';
 const snapshots=new Map<string,Snapshot>(),pending=new Map<string,Promise<Snapshot>>();
@@ -54,28 +55,28 @@ async function buildUsSnapshot(segment:Segment):Promise<Snapshot>{
  jobs.push(run('Gate',async()=>{
   const contracts=await metadata('gate',()=>json('https://api.gateio.ws/api/v4/futures/usdt/contracts'));if(!Array.isArray(contracts))throw new Error('目录格式变化');let failures=0;
   await mapBounded(US_SECURITIES,async a=>{let m=shell(a.id,'Gate',a.id+'_USDT','USDT',US_GATE);const c=contracts.find((x:Json)=>x.name===m.symbol);if(!c){markets.push({...m,status:'unlisted',error:'目录无此合约'});return;}const mult=positive(c.quanto_multiplier);
-   m={...m,status:c.status==='trading'&&!c.in_delisting&&!c.is_pre_market&&c.contract_type==='stocks'?'trading':'restricted',fee:numberOrNull(c.taker_fee_rate),funding:numberOrNull(c.funding_rate),fundingHours:positive(c.funding_interval)?Number(c.funding_interval)/3600:null,mark:positive(c.mark_price),index:positive(c.index_price),quantityStep:mult,minShares:mult?Number(c.order_size_min)*mult:null,maxShares:mult?Number(c.market_order_size_max??c.order_size_max)*mult:null};
+   m={...m,status:c.status==='trading'&&!c.in_delisting&&!c.is_pre_market&&c.contract_type==='stocks'?'trading':'restricted',fee:numberOrNull(c.taker_fee_rate),fundingObservedAt:metadataObservedAt('gate'),fundingNext:timestamp(c.funding_next_apply),fundingKind:'predicted',funding:numberOrNull(c.funding_rate),fundingHours:positive(c.funding_interval)?Number(c.funding_interval)/3600:null,mark:positive(c.mark_price),index:positive(c.index_price),quantityStep:mult,minShares:mult?Number(c.order_size_min)*mult:null,maxShares:mult?Number(c.market_order_size_max??c.order_size_max)*mult:null};
    try{if(!mult)throw new Error('合约乘数缺失');const b=await json(`https://api.gateio.ws/api/v4/futures/usdt/order_book?contract=${m.symbol}&limit=20&with_id=true`);m={...m,bids:levels(b.bids,mult,true),asks:levels(b.asks,mult),sourceTime:timestamp(b.current),receivedAt:Date.now()};}catch(e){failures++;m={...m,status:'unavailable',error:String(e)};}markets.push(safeBook(m));
   });if(failures)throw new Error(`${failures}个盘口失败，已单独隔离`);
  }));
  jobs.push(run('trade.xyz',async()=>{
   const [meta,contexts]=await json('https://api.hyperliquid.xyz/info',{type:'metaAndAssetCtxs',dex:'xyz'});let failures=0;
   await mapBounded(US_SECURITIES,async a=>{let m=shell(a.id,'trade.xyz','xyz:'+a.id,'USDC',SOURCES.xyz);const i=meta.universe.findIndex((x:Json)=>x.name===m.symbol),c=contexts[i],s=meta.universe[i];if(i<0||!c||s.isDelisted){markets.push({...m,status:'delisted',error:'目录无此活跃市场'});return;}
-   m={...m,status:'trading',funding:numberOrNull(c.funding),fundingHours:1,mark:positive(c.markPx),index:positive(c.oraclePx),quantityStep:10**-Number(s.szDecimals),minNotional:10};
+   m={...m,status:'trading',fundingObservedAt:Date.now(),fundingNext:(Math.floor(Date.now()/3600000)+1)*3600000,fundingKind:'predicted',funding:numberOrNull(c.funding),fundingHours:1,fundingBase:'index',mark:positive(c.markPx),index:positive(c.oraclePx),quantityStep:10**-Number(s.szDecimals),minNotional:10};
    try{const b=await json('https://api.hyperliquid.xyz/info',{type:'l2Book',coin:m.symbol});m={...m,bids:levels(b.levels?.[0],1,true),asks:levels(b.levels?.[1]),sourceTime:timestamp(b.time),receivedAt:Date.now()};}catch(e){failures++;m={...m,status:'unavailable',error:String(e)};}markets.push(safeBook(m));
   });if(failures)throw new Error(`${failures}个盘口失败，已单独隔离`);
  }));
  jobs.push(run('Binance',async()=>{
   const data=await loadBinanceSnapshot(),{info,book,premium,funding}=data;
   for(const a of US_SECURITIES){let m=shell(a.id,'Binance',a.id+'USDT','USDT',US_BINANCE);const c=info.symbols?.find((x:Json)=>x.symbol===m.symbol),b=book.find((x:Json)=>x.symbol===m.symbol),p=premium.find((x:Json)=>x.symbol===m.symbol),f=funding.find((x:Json)=>x.symbol===m.symbol);if(!c){markets.push({...m,status:'unlisted',error:'官方目录无此合约'});continue;}if(!b){markets.push({...m,status:'unavailable',error:'已上市，但本轮缺少盘口'});continue;}
-   m={...m,status:c.status==='TRADING'&&c.underlyingType==='EQUITY'?'trading':'restricted',bids:levels([[b.bidPrice,b.bidQty]],1,true),asks:levels([[b.askPrice,b.askQty]]),sourceTime:timestamp(b.time),receivedAt:Date.now(),mark:positive(p?.markPrice),index:positive(p?.indexPrice),funding:numberOrNull(p?.lastFundingRate),fundingHours:positive(f?.fundingIntervalHours),quantityStep:positive(c.filters?.find((x:Json)=>x.filterType==='LOT_SIZE')?.stepSize),minShares:positive(c.filters?.find((x:Json)=>x.filterType==='LOT_SIZE')?.minQty),minNotional:positive(c.filters?.find((x:Json)=>x.filterType==='MIN_NOTIONAL')?.notional),maxShares:positive(c.filters?.find((x:Json)=>x.filterType==='MARKET_LOT_SIZE')?.maxQty),error:'仅最优一档可见深度；超出该档的规模按深度不足处理'};markets.push(safeBook(m));
+   m={...m,status:c.status==='TRADING'&&c.underlyingType==='EQUITY'?'trading':'restricted',bids:levels([[b.bidPrice,b.bidQty]],1,true),asks:levels([[b.askPrice,b.askQty]]),sourceTime:timestamp(b.time),receivedAt:Date.now(),mark:positive(p?.markPrice),index:positive(p?.indexPrice),fundingObservedAt:timestamp(p?.time),fundingNext:timestamp(p?.nextFundingTime),fundingKind:'predicted',funding:numberOrNull(p?.lastFundingRate),fundingHours:positive(f?.fundingIntervalHours),quantityStep:positive(c.filters?.find((x:Json)=>x.filterType==='LOT_SIZE')?.stepSize),minShares:positive(c.filters?.find((x:Json)=>x.filterType==='LOT_SIZE')?.minQty),minNotional:positive(c.filters?.find((x:Json)=>x.filterType==='MIN_NOTIONAL')?.notional),maxShares:positive(c.filters?.find((x:Json)=>x.filterType==='MARKET_LOT_SIZE')?.maxQty),error:'仅最优一档可见深度；超出该档的规模按深度不足处理'};markets.push(safeBook(m));
   }
   health.push({source:'Binance公共采集链路',ok:true,elapsedMs:0,at:Date.now(),detail:'本机现有网络 → 官方fapi公共行情 → Cloudflare；一档盘口保留源时间，30秒未更新停止使用'});
  }));
  jobs.push(run('Bitget',async()=>{
-  const [spec,tick]=await Promise.all([metadata('bitget_all',()=>json('https://api.bitget.com/api/v2/mix/market/contracts?productType=USDT-FUTURES')),json('https://api.bitget.com/api/v2/mix/market/tickers?productType=USDT-FUTURES')]);
-  for(const a of US_SECURITIES){let m=shell(a.id,'Bitget',a.id+'USDT','USDT',US_BITGET);const c=spec.data?.find((x:Json)=>x.symbol===m.symbol),b=tick.data?.find((x:Json)=>x.symbol===m.symbol);if(!c||!b){markets.push({...m,status:'unlisted'});continue;}
-   m={...m,status:c.symbolStatus==='normal'&&c.isRwa==='YES'?'trading':'restricted',bids:levels([[b.bidPr,b.bidSz]],1,true),asks:levels([[b.askPr,b.askSz]]),sourceTime:timestamp(b.ts),receivedAt:Date.now(),fee:numberOrNull(c.takerFeeRate),funding:numberOrNull(b.fundingRate),fundingHours:positive(c.fundInterval),mark:positive(b.markPrice),index:positive(b.indexPrice),quantityStep:positive(c.sizeMultiplier),minShares:positive(c.minTradeNum),minNotional:positive(c.minTradeUSDT),maxShares:positive(c.maxMarketOrderQty),error:'仅最优一档可见深度；股份/公司行动仍按具体合约核查'};markets.push(safeBook(m));
+  const data=(await loadExtraVenues()).bitget;if(data.error||Date.now()-data.observedAt>30000)throw Error(data.error??'Bitget采集过期');
+  for(const a of US_SECURITIES){let m=shell(a.id,'Bitget',a.id+'USDT','USDT',US_BITGET);const c=data.specs.find((x:Json)=>x.symbol===m.symbol),b=data.tickers.find((x:Json)=>x.symbol===m.symbol),f=data.funding.find((x:Json)=>x.symbol===m.symbol);if(!c){markets.push({...m,status:'unlisted'});continue;}if(!b){markets.push({...m,status:'unavailable',error:'已上市但缺少盘口'});continue;}
+   m={...m,status:c.symbolStatus==='normal'&&c.isRwa==='YES'&&c.baseCoin===a.id&&c.quoteCoin==='USDT'?'trading':'restricted',bids:levels([[b.bidPr,b.bidSz]],1,true),asks:levels([[b.askPr,b.askSz]]),sourceTime:timestamp(b.ts),receivedAt:Date.now(),fee:numberOrNull(c.takerFeeRate),funding:numberOrNull(f?.fundingRate),fundingHours:positive(f?.fundingRateInterval),fundingObservedAt:timestamp(data.fundingAt),fundingNext:timestamp(f?.nextUpdate),fundingKind:'predicted',mark:positive(b.markPrice),index:positive(b.indexPrice),quantityStep:positive(c.sizeMultiplier),minShares:positive(c.minTradeNum),minNotional:positive(c.minTradeUSDT),maxShares:positive(c.maxMarketOrderQty),error:'公共采集；仅最优一档；资金费按current-fund-rate原生周期'};markets.push(safeBook(m));
   }
  }));
  jobs.push(run('MEXC',async()=>{
@@ -86,8 +87,12 @@ async function buildUsSnapshot(segment:Segment):Promise<Snapshot>{
   }
  }));
  jobs.push(run('Lighter',async()=>{
-  const d=await metadata('lighter',()=>json('https://mainnet.zklighter.elliot.ai/api/v1/orderBooks'));
-  for(const a of US_SECURITIES){const c=d.order_books?.find((x:Json)=>x.symbol===a.id&&x.market_type==='perp');if(!c)continue;markets.push({...shell(a.id,'Lighter',a.id+' / '+c.market_id,'USDC',SOURCES.lighter,'pending'),status:c.status==='active'?'trading':'restricted',error:'目录已确认；证券倍率、源时间与盘口接入待核，不纳入有效组合'});}
+  const data=(await loadExtraVenues()).lighter;if(Date.now()-data.catalogAt>180000)throw Error('Lighter目录过期');let ready=0;
+  for(const a of US_SECURITIES){const c=data.details.find((x:Json)=>x.symbol===a.id&&x.market_type==='perp');if(!c){markets.push({...shell(a.id,'Lighter',a.id,'USDC',SOURCES.lighter),status:'unlisted',error:'官方目录无此永续'});continue;}
+   const q=data.quotes[c.market_id],t=q?.ticker,f=q?.stats;
+   const m:Market={...shell(a.id,'Lighter',a.id+' / '+c.market_id,'USDC',SOURCES.lighter,Number(c.multiplier)===1?'verified':'pending'),status:c.status==='active'&&!c.is_frozen&&!c.market_config?.force_reduce_only?'trading':'restricted',bids:levels([[t?.b?.price,t?.b?.size]],1,true),asks:levels([[t?.a?.price,t?.a?.size]]),sourceTime:lighterTime(q?.bookTime),receivedAt:Date.now(),quantityStep:10**-Number(c.supported_size_decimals),minShares:positive(c.min_base_amount),minNotional:positive(c.min_quote_amount),fee:c.is_taker_fee_enabled?numberOrNull(c.taker_fee)!/100:0,mark:positive(f?.mark_price),index:positive(f?.index_price),funding:lighterRate(f?.current_funding_rate),fundingLast:lighterRate(f?.funding_rate),fundingHours:1,fundingObservedAt:lighterTime(q?.statsTime),fundingNext:f?.funding_timestamp?(Math.floor(Number(f.funding_timestamp)/3600000)+1)*3600000:null,fundingKind:'predicted',fundingBase:'index',error:'仅最优一档；WS预估费率按百分数转小数；倍率1；账户费率另核'};
+   if(m.bids.length&&m.asks.length)ready++;markets.push(safeBook(m));
+  }if(!ready||data.error)throw Error(data.error??'Lighter WebSocket尚未获得盘口');
  }));
  await Promise.all(jobs);
  if(segment==='all'||segment==='reference')for(const a of US_SECURITIES){

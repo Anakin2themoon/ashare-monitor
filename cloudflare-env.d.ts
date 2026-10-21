@@ -3,6 +3,7 @@ declare namespace Cloudflare {
     MARKET_GOVERNOR?: DurableObjectNamespace;
     LONGBRIDGE_INGEST_KEY?:string;
     BINANCE_INGEST_KEY?:string;
+    VENUES_INGEST_KEY?:string;
     US_CASH_PROVIDER?:string;
     ALPACA_API_KEY?:string;
     ALPACA_API_SECRET?:string;
