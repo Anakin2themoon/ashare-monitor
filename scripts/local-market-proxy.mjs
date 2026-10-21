@@ -7,6 +7,12 @@ export function localMarketProxy() {
  const cache=new Map(),inFlight=new Map();
  const symbols=new Set(['AAPL','NVDA','TSLA','MSFT','AMZN','META','GOOGL','AMD','INTC','PLTR','COIN','HOOD','MSTR','CRCL','MU','ORCL','AVGO','NFLX','BABA','TSM']);
  return {name:'local-public-market-transport',configureServer(server){
+  server.middlewares.use('/__local/binance-snapshot',async(req,res)=>{
+   res.setHeader('Cache-Control','no-store');res.setHeader('Content-Type','application/json');
+   if(req.method!=='GET'||!['','/'].includes(req.url??'')){res.statusCode=400;res.end('{"error":"invalid request"}');return;}
+   try{const r=await fetch('https://ashare.date/api/binance/snapshot',{signal:AbortSignal.timeout(6000)});res.statusCode=r.status;res.end(await r.text());}
+   catch{res.statusCode=502;res.end('{"error":"Binance collector unavailable"}');}
+  });
   server.middlewares.use('/__local/longbridge-reference',async(req,res)=>{
    res.setHeader('Cache-Control','no-store');res.setHeader('Content-Type','application/json');
    if(req.method!=='GET'||!['','/'].includes(req.url??'')){res.statusCode=400;res.end('{"error":"invalid request"}');return;}

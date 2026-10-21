@@ -53,3 +53,16 @@ test('default fetch wrapper does not call native fetch with a governor receiver'
   const g=new MarketRequestGovernor();assert.equal((await g.request('binance',path)).status,200);
  }finally{globalThis.fetch=original;}
 });
+test('418 business payload retains ban classification and 451 stops eligibility retries',async()=>{
+ const x=setup(()=>Response.json({code:-1003,msg:'IP banned'},{status:418}));assert.equal((await x.governor.request('binance',path)).status,418);assert.equal(x.state.binance.reason,'ip-ban');
+ const y=setup(()=>new Response('restricted location',{status:451}));await y.governor.request('binance',path);assert.equal(y.state.binance.reason,'eligibility-restricted');assert.equal(y.state.binance.until-y.now(),86400000);
+});
+test('invalid symbol cannot poison other endpoints and diagnostics do not send requests',async()=>{
+ const x=setup((url:string)=>url.includes('depth')?Response.json({code:-1121,msg:'Invalid symbol'},{status:400}):Response.json({ok:true}));
+ assert.equal((await x.governor.request('binance','/fapi/v1/depth?symbol=CXMTUSDT&limit=100')).status,400);assert.equal(x.state.binance.until,0);
+ assert.equal((await x.governor.request('binance',path)).status,200);const n=x.starts.length;assert.equal(x.governor.diagnostics('binance').requests,n);assert.equal(x.starts.length,n);
+ assert.equal(x.governor.diagnostics('binance').evidence.httpStatus,200);
+});
+test('observed weight uses configured safety budget, ignoring bookTicker header',async()=>{
+ const x=setup(()=>Response.json({ok:true},{headers:{'X-MBX-USED-WEIGHT-1M':'1200'}}));await x.governor.request('binance','/fapi/v1/premiumIndex');assert.equal(x.state.binance.reason,'observed-weight');
+});

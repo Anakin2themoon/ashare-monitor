@@ -4,6 +4,7 @@ import { localPublicTarget } from '../scripts/public-market-route.mjs';
 import { getMarketBinding } from './market-binding';
 import { GOVERNED_PROVIDERS } from '../scripts/market-request-governor.mjs';
 import { publicMarketHosts } from '../scripts/public-market-route.mjs';
+import { loadBinanceSnapshot } from './binance-snapshot';
 
 // Public market data only. Each request has a deadline; failed feeds remain missing.
 type Json = Record<string, any>;
@@ -96,17 +97,16 @@ async function buildSnapshot():Promise<Snapshot>{
   }));
   jobs.push(run('Binance',async()=>{
     let m=shell('CXMT','Binance','CXMTUSDT','USDT',SOURCES.binance);
-    const [info,b,p]=await Promise.all([
-      metadata('binance',()=>json('https://fapi.binance.com/fapi/v1/exchangeInfo')),
-      json('https://fapi.binance.com/fapi/v1/depth?symbol=CXMTUSDT&limit=100'),
-      json('https://fapi.binance.com/fapi/v1/premiumIndex?symbol=CXMTUSDT'),
-    ]);
+    const data=await loadBinanceSnapshot(),info=data.info,b=data.depth,p=data.premium.find((x:Json)=>x.symbol===m.symbol);
     const spec=info.symbols?.find((s:Json)=>s.symbol===m.symbol);
+    if(!spec){markets.push({...m,status:'unlisted',error:'官方目录无此合约'});return;}
+    if(!p)throw new Error('Binance标记价格缺失');
     // Funding cadence is read from the current endpoint, never inferred from an old listing.
-    const fees=await metadata('binance_funding',()=>json('https://fapi.binance.com/fapi/v1/fundingInfo'));
+    const fees=data.funding;
     const f=fees.find((x:Json)=>x.symbol===m.symbol);
     m={...m,status:spec?.status==='TRADING'&&spec?.underlyingType==='CN_EQUITY'?'trading':'restricted',bids:levels(b.bids,1,true),asks:levels(b.asks),sourceTime:timestamp(b.E??b.T),receivedAt:Date.now(),mark:positive(p.markPrice),index:positive(p.indexPrice),funding:numberOrNull(p.lastFundingRate),fundingHours:positive(f?.fundingIntervalHours),quantityStep:positive(spec?.filters?.find((f:Json)=>f.filterType==='LOT_SIZE')?.stepSize),minShares:positive(spec?.filters?.find((f:Json)=>f.filterType==='LOT_SIZE')?.minQty),maxShares:positive(spec?.filters?.find((f:Json)=>f.filterType==='MARKET_LOT_SIZE')?.maxQty),minNotional:positive(spec?.filters?.find((f:Json)=>f.filterType==='MIN_NOTIONAL')?.notional)};
     markets.push(safeBook(m));
+    health.push({source:'Binance公共采集链路',ok:true,elapsedMs:0,at:Date.now(),detail:'本机现有网络 → 官方fapi公共行情 → Cloudflare；10秒采集，源时间保留；无需API Key'});
   }));
   jobs.push(run('Bitget',async()=>{
     let m=shell('CXMT','Bitget','CXMTUSDT','USDT',SOURCES.bitget);

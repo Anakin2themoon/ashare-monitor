@@ -2,6 +2,7 @@ import { DurableObject } from 'cloudflare:workers';
 import { MarketRequestGovernor } from '../scripts/market-request-governor.mjs';
 import { longbridgeQuotes } from '../lib/longbridge-reference';
 import { US_SECURITIES } from '../lib/registry';
+import { validateBinanceSnapshot } from '../lib/binance-snapshot';
 export class MarketGovernor extends DurableObject<Cloudflare.Env> {
  private governor!:MarketRequestGovernor;
  constructor(ctx:DurableObjectState,env:Cloudflare.Env){
@@ -12,6 +13,18 @@ export class MarketGovernor extends DurableObject<Cloudflare.Env> {
   });
  }
  async fetch(request:Request):Promise<Response>{
+  const path=new URL(request.url).pathname;
+  if(path==='/diagnostics')return Response.json(this.governor.diagnostics(new URL(request.url).searchParams.get('provider')??'binance'),{headers:{'Cache-Control':'no-store'}});
+  if(path==='/binance'){
+   if(request.method==='POST'){
+    const text=await request.text();if(text.length>200000)return new Response('Payload too large',{status:413});
+    try{const data=JSON.parse(text);if(!validateBinanceSnapshot(data))return new Response('Invalid Binance snapshot',{status:400});
+     const previous=await this.ctx.storage.get<{collectedAt:number}>('binance');if(previous&&previous.collectedAt>=data.collectedAt)return new Response('Out of order',{status:409});
+     await this.ctx.storage.put('binance',data);return Response.json({ok:true,count:data.info.symbols.length});
+    }catch{return new Response('Invalid snapshot',{status:400});}
+   }
+   const data=await this.ctx.storage.get('binance');return data?Response.json(data,{headers:{'Cache-Control':'no-store'}}):Response.json({error:'Binance公共采集尚未上传'},{status:503});
+  }
   if(new URL(request.url).pathname==='/cash'){
    if(request.method==='POST'){
     const text=await request.text();if(text.length>100000)return new Response('Payload too large',{status:413});

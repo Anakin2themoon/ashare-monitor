@@ -3,7 +3,8 @@ const symbols=new Set(['CXMTUSDT',...['AAPL','NVDA','TSLA','MSFT','AMZN','META',
 // credentials, trading methods, or unbounded depth parameters.
 export function binancePublicUrl(target) {
  if(typeof target!=='string'||!target.startsWith('/')||target.startsWith('//'))return null;
- const u=new URL(target,'http://localhost');
+ let u;try{u=new URL(target,'http://localhost');}catch{return null;}
+ if(u.hash)return null;
  const simple=['/fapi/v1/exchangeInfo','/fapi/v1/ticker/bookTicker','/fapi/v1/fundingInfo'];
  const keys=[...u.searchParams.keys()];
  if(new Set(keys).size!==keys.length)return null;

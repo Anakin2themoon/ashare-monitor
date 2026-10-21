@@ -6,6 +6,7 @@ import { json, metadata, positive, numberOrNull, timestamp, levels, shell, safeB
 import { getCashSettings } from './market-binding';
 import { loadAlpacaReference } from './alpaca-reference';
 import { loadLongbridgeReference } from './longbridge-reference';
+import { loadBinanceSnapshot } from './binance-snapshot';
 type Json=Record<string,any>;
 type Segment='all'|'reference'|'cex'|'dex';
 const snapshots=new Map<string,Snapshot>(),pending=new Map<string,Promise<Snapshot>>();
@@ -65,10 +66,11 @@ async function buildUsSnapshot(segment:Segment):Promise<Snapshot>{
   });if(failures)throw new Error(`${failures}个盘口失败，已单独隔离`);
  }));
  jobs.push(run('Binance',async()=>{
-  const [info,book,premium,funding]=await Promise.all([metadata('binance',()=>json('https://fapi.binance.com/fapi/v1/exchangeInfo')),json('https://fapi.binance.com/fapi/v1/ticker/bookTicker'),json('https://fapi.binance.com/fapi/v1/premiumIndex'),metadata('binance_funding',()=>json('https://fapi.binance.com/fapi/v1/fundingInfo'))]);
-  for(const a of US_SECURITIES){let m=shell(a.id,'Binance',a.id+'USDT','USDT',US_BINANCE);const c=info.symbols?.find((x:Json)=>x.symbol===m.symbol),b=book.find((x:Json)=>x.symbol===m.symbol),p=premium.find((x:Json)=>x.symbol===m.symbol),f=funding.find((x:Json)=>x.symbol===m.symbol);if(!c||!b){markets.push({...m,status:'unlisted'});continue;}
+  const data=await loadBinanceSnapshot(),{info,book,premium,funding}=data;
+  for(const a of US_SECURITIES){let m=shell(a.id,'Binance',a.id+'USDT','USDT',US_BINANCE);const c=info.symbols?.find((x:Json)=>x.symbol===m.symbol),b=book.find((x:Json)=>x.symbol===m.symbol),p=premium.find((x:Json)=>x.symbol===m.symbol),f=funding.find((x:Json)=>x.symbol===m.symbol);if(!c){markets.push({...m,status:'unlisted',error:'官方目录无此合约'});continue;}if(!b){markets.push({...m,status:'unavailable',error:'已上市，但本轮缺少盘口'});continue;}
    m={...m,status:c.status==='TRADING'&&c.underlyingType==='EQUITY'?'trading':'restricted',bids:levels([[b.bidPrice,b.bidQty]],1,true),asks:levels([[b.askPrice,b.askQty]]),sourceTime:timestamp(b.time),receivedAt:Date.now(),mark:positive(p?.markPrice),index:positive(p?.indexPrice),funding:numberOrNull(p?.lastFundingRate),fundingHours:positive(f?.fundingIntervalHours),quantityStep:positive(c.filters?.find((x:Json)=>x.filterType==='LOT_SIZE')?.stepSize),minShares:positive(c.filters?.find((x:Json)=>x.filterType==='LOT_SIZE')?.minQty),minNotional:positive(c.filters?.find((x:Json)=>x.filterType==='MIN_NOTIONAL')?.notional),maxShares:positive(c.filters?.find((x:Json)=>x.filterType==='MARKET_LOT_SIZE')?.maxQty),error:'仅最优一档可见深度；超出该档的规模按深度不足处理'};markets.push(safeBook(m));
   }
+  health.push({source:'Binance公共采集链路',ok:true,elapsedMs:0,at:Date.now(),detail:'本机现有网络 → 官方fapi公共行情 → Cloudflare；一档盘口保留源时间，30秒未更新停止使用'});
  }));
  jobs.push(run('Bitget',async()=>{
   const [spec,tick]=await Promise.all([metadata('bitget_all',()=>json('https://api.bitget.com/api/v2/mix/market/contracts?productType=USDT-FUTURES')),json('https://api.bitget.com/api/v2/mix/market/tickers?productType=USDT-FUTURES')]);

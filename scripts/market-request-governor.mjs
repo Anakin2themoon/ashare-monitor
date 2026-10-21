@@ -11,6 +11,7 @@ export function requestPolicy(provider,url){
  return {interval:provider==='mexc'?500:250,ttl:meta?60000:3000,weight,funding:p.endsWith('/fundingInfo')};
 }
 export class MarketRequestGovernor {
+ diagnostics(provider){const s=this.state[provider];return s?{provider,requests:s.requests,lastStart:s.lastStart,retryAt:s.until,status:s.status,reason:s.reason,detail:s.detail??'',evidence:s.evidence??null,weightLimit:s.weightLimit,cooling:s.until>this.clock()}: {provider,requests:0,cooling:false};}
  constructor({fetcher=(url,options)=>fetch(url,options),clock=Date.now,sleep=ms=>new Promise(r=>setTimeout(r,ms)),state={},save=async(_state)=>{}}={}){
   this.fetcher=fetcher;this.clock=clock;this.sleep=sleep;this.state=state;this.save=save;this.cache=new Map();this.pending=new Map();this.queues=new Map();
  }
@@ -41,13 +42,17 @@ export class MarketRequestGovernor {
   try{response=await this.fetcher(url,{signal:AbortSignal.timeout(6000),headers:{Accept:'application/json'}});body=await response.text();try{data=JSON.parse(body);}catch{}}
   catch(error){s.failures++;s.until=this.clock()+30000;s.status=502;s.reason='network';s.detail=String(error?.message??'network error').slice(0,140);await this.save(this.state);return this.blocked(provider,s,this.clock());}
   let status=response.status;
-  if(data&&[-1003,429,510].includes(Number(data.code)))status=429;
+  s.evidence={at:this.clock(),path:new URL(url).pathname+new URL(url).search,httpStatus:status,contentType:response.headers.get('content-type'),server:response.headers.get('server'),retryAfter:response.headers.get('retry-after'),usedWeight:response.headers.get('x-mbx-used-weight-1m'),businessCode:data?.code??null};
+  if(response.ok&&data&&[-1003,429,510].includes(Number(data.code)))status=429;
+  if(status>=400&&status<500&&![403,418,429,451].includes(status)){
+   await this.save(this.state);return {status,body:JSON.stringify({error:`${provider} 请求参数或标的错误 HTTP ${status} · ${String(data?.msg??data?.message??'').slice(0,180)}`,reason:'request-error',upstreamStatus:status,code:data?.code??null}),headers:{'Content-Type':'application/json','Cache-Control':'no-store'}};
+  }
   if(status>=400){
    s.failures++;
-   const base=status===403?300000:status===418?120000:status===429?60000:30000;
-   const delay=Math.min(status===403?3600000:900000,base*2**Math.min(s.failures-1,6));
+   const base=status===451?86400000:status===403?300000:status===418?120000:status===429?60000:30000;
+   const delay=Math.min(status===451?86400000:status===403?3600000:900000,base*2**Math.min(s.failures-1,6));
    s.until=this.clock()+Math.max(delay,retryAfterMs(response.headers.get('retry-after'),this.clock()));
-   s.status=status;s.reason=status===403?'access-denied':status===429?'rate-limit':status===418?'ip-ban':'upstream';
+   s.status=status;s.reason=status===451?'eligibility-restricted':status===403?'access-denied':status===429?'rate-limit':status===418?'ip-ban':'upstream';
    const detail=String(data?.msg??data?.message??body??'').replace(/<[^>]*>/g,' ').replace(/\s+/g,' ').slice(0,180);s.detail=detail;
    await this.save(this.state);return this.blocked(provider,s,this.clock());
   }
@@ -61,14 +66,14 @@ export class MarketRequestGovernor {
   }
   // bookTicker's X-MBX-USED-WEIGHT-1M is explicitly documented as inaccurate.
   const used=Number(response.headers.get('x-mbx-used-weight-1m'));
-  if(provider==='binance'&&!url.includes('/bookTicker')&&used>=1920){s.until=this.clock()+60000;s.status=429;s.reason='observed-weight';}
+  if(provider==='binance'&&!url.includes('/bookTicker')&&used>=s.weightLimit){s.until=this.clock()+60000;s.status=429;s.reason='observed-weight';}
   await this.save(this.state);
   const result={status:200,body,headers:{'Content-Type':'application/json','Cache-Control':'no-store','X-Market-Cache':'MISS','X-Market-Upstream-Requests':String(s.requests)}};
   this.cache.set(url,{at:this.clock(),result});return result;
  }
  blocked(provider,s,now){
   const seconds=Math.max(1,Math.ceil((s.until-now)/1000));
-  const label=s.reason==='access-denied'?'上游403访问拒绝，不能判定为频率超限':s.reason==='rate-limit'?'上游429限流':s.reason==='ip-ban'?'上游418封禁':s.reason==='local-budget'?'本地权重预算保护':s.reason==='observed-weight'?'上游权重接近上限':'上游异常';
+  const label=s.reason==='eligibility-restricted'?'上游451地区或资格限制，停止请求':s.reason==='access-denied'?'上游403访问拒绝，不能判定为频率超限':s.reason==='rate-limit'?'上游429限流':s.reason==='ip-ban'?'上游418封禁':s.reason==='local-budget'?'本地权重预算保护':s.reason==='observed-weight'?'上游权重接近上限':'上游异常';
   return {status:s.status||503,body:JSON.stringify({error:`${provider} ${label}；冷却${seconds}秒后再试；上游累计请求${s.requests}次${s.detail?'；'+s.detail:''}`,provider,reason:s.reason,retryAt:s.until}),headers:{'Content-Type':'application/json','Cache-Control':'no-store','Retry-After':String(seconds),'X-Market-Cache':'BLOCKED','X-Market-Upstream-Requests':String(s.requests)}};
  }
 }

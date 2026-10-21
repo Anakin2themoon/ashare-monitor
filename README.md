@@ -67,6 +67,10 @@ Binance、Gate、Bitget、MEXC现有公开行情读取已统一使用本地Node�
 
 Windows本地建议用 `.\scripts\start-local.ps1` 启动（Node 24），会在当前服务进程使用已配置的系统代理。普通 `npm run dev` 不会自动继承Windows系统代理。该脚本不修改系统设置。
 
-美股按真实源时间选择腾讯常规盘快照与Yahoo盘前盘后分钟参考；休市保留最近价格。夜盘独立行情暂缺，界面明确显示缺失和沿用时段。分时不是逐笔执行报价。完整规则见 `../docs/美股全时段正股参考价规则.md`。
+美股正股已使用长桥授权采集，覆盖常规盘、盘前、盘后和夜盘；保留真实源时间，当前仍作为成交参考。见 `../docs/长桥美股数据源切换与运维.md`。
 
 新增测试：`node --experimental-strip-types --test tests/spread-engine.test.ts tests/equity-reference.test.ts tests/us-cash-reference.test.ts`（18项）。
+
+### 当前Binance生产接入（2026-10-21）
+
+正式站已使用本机官方公共行情采集并上传Cloudflare，CXMT及20只美股盘口已贯通。采集无需Binance API Key；每10秒读取，目录及资金费周期60秒缓存，保留源时间。启动 `scripts/start-binance-collector.ps1`，Windows登录后已自动启动。电脑需开机联网；采集超过30秒未更新停止使用。Cloudflare直连403仍保留为独立诊断，不将采集成功说成直连恢复。完整证据与规则见 `../docs/Binance_API接入规则与故障排查.md`。

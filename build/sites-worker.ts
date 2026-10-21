@@ -6,6 +6,17 @@ export { MarketGovernor } from '../workers/market-governor';
 
 export default {
   fetch(request: Request, env: Cloudflare.Env, ctx: ExecutionContext<{ CONNECTORS?: ConnectorBinding }>) {
+    const pathname=new URL(request.url).pathname;
+    if(pathname==='/api/binance/snapshot'||pathname==='/api/binance/diagnostics'){
+      if(!env.MARKET_GOVERNOR)return Response.json({error:'行情存储未配置'},{status:503});
+      if(pathname.endsWith('diagnostics')){
+        if(request.method!=='GET')return new Response('GET only',{status:405});
+        return env.MARKET_GOVERNOR.get(env.MARKET_GOVERNOR.idFromName('binance')).fetch('https://internal/diagnostics?provider=binance');
+      }
+      if(!['GET','POST'].includes(request.method))return new Response('Method not allowed',{status:405});
+      if(request.method==='POST'&&(!env.BINANCE_INGEST_KEY||request.headers.get('Authorization')!=='Bearer '+env.BINANCE_INGEST_KEY))return new Response('Unauthorized',{status:401});
+      return env.MARKET_GOVERNOR.get(env.MARKET_GOVERNOR.idFromName('binance-public-snapshot-v1')).fetch(new Request('https://internal/binance',{method:request.method,...(request.method==='POST'?{body:request.body,duplex:'half'}:{})} as RequestInit));
+    }
     if(new URL(request.url).pathname==='/api/longbridge/reference'){
       if(!env.MARKET_GOVERNOR)return Response.json({error:'长桥存储未配置'},{status:503});
       if(request.method!=='GET'&&request.method!=='POST')return new Response('Method not allowed',{status:405});
