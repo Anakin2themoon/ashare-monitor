@@ -1,9 +1,18 @@
 import handler from "vinext/server/fetch-handler";
 import { runWithConnectorBinding } from "../lib/connector-context";
 import type { ConnectorBinding } from "../lib/connector-contract.mjs";
+import { runWithMarketBinding } from '../lib/market-binding';
+export { MarketGovernor } from '../workers/market-governor';
 
 export default {
   fetch(request: Request, env: Cloudflare.Env, ctx: ExecutionContext<{ CONNECTORS?: ConnectorBinding }>) {
+    if(new URL(request.url).pathname==='/api/longbridge/reference'){
+      if(!env.MARKET_GOVERNOR)return Response.json({error:'长桥存储未配置'},{status:503});
+      if(request.method!=='GET'&&request.method!=='POST')return new Response('Method not allowed',{status:405});
+      if(request.method==='POST'&&(!env.LONGBRIDGE_INGEST_KEY||request.headers.get('Authorization')!=='Bearer '+env.LONGBRIDGE_INGEST_KEY))return new Response('Unauthorized',{status:401});
+      const stub=env.MARKET_GOVERNOR.get(env.MARKET_GOVERNOR.idFromName('longbridge-cash-v1'));
+      return stub.fetch(new Request('https://internal/cash',{method:request.method,...(request.method==='POST'?{body:request.body,duplex:'half'}:{} )} as RequestInit));
+    }
     let binding = ctx.props?.CONNECTORS;
     // Local preview emulates the same request-scoped capability. This branch and
     // the auxiliary service binding are absent from production builds.
@@ -23,6 +32,6 @@ export default {
         },
       };
     }
-    return runWithConnectorBinding(binding, () => handler.fetch(request, env, ctx));
+    return runWithMarketBinding(env.MARKET_GOVERNOR, () => runWithConnectorBinding(binding, () => handler.fetch(request, env, ctx)),{provider:env.US_CASH_PROVIDER,key:env.ALPACA_API_KEY,secret:env.ALPACA_API_SECRET,dayFeed:env.ALPACA_DAY_FEED,nightFeed:env.ALPACA_NIGHT_FEED});
   },
 };

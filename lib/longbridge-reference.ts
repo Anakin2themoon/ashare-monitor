@@ -1,0 +1,33 @@
+import type {AQuote,Health} from './market-types';
+import {usSession} from './equity-reference.ts';
+import {latestCashQuote} from './us-cash-reference.ts';
+import {getMarketBinding} from './market-binding.ts';
+export function longbridgeQuotes(payload:unknown,symbols:string[],now=Date.now()):Record<string,AQuote>{
+ const result:Record<string,AQuote>={};
+ if(!Array.isArray(payload)||payload.length>100)return result;
+ for(const row of payload){
+  const symbol=typeof row?.symbol==='string'?row.symbol.replace(/\.US$/,''):'';
+  if(row?.symbol!==symbol+'.US'||!symbols.includes(symbol))continue;
+  const candidates:AQuote[]=[];
+  for(const [data,expected] of [[row,'美股常规时段'],[row.pre_market_quote,'美股盘前'],[row.post_market_quote,'美股盘后'],[row.overnight_quote,'美股夜盘']] as const){
+   if(!data||typeof data.timestamp!=='string'||!/(Z|[+-]\d{2}:\d{2})$/.test(data.timestamp))continue;
+   const ts=Date.parse(data.timestamp),price=Number(data.last_done);
+   if(!Number.isFinite(ts)||ts<=0||ts>now+60000||!Number.isFinite(price)||price<=0)continue;
+   const session=usSession(ts);
+   // Closing auction prints can be stamped at exactly 16:00; retain them as regular closes.
+   if(expected!=='美股常规时段'&&!session.startsWith(expected))continue;
+   candidates.push({price,bid:null,ask:null,sourceTime:ts,receivedAt:now,currency:'USD',session:expected,priceKind:'trade',delayed:false,source:'长桥证券 · '+expected.replace('美股','')+'成交参考 · 非执行盘口'});
+  }
+  const chosen=latestCashQuote(candidates,now);if(chosen)result[symbol]=chosen;
+ }
+ return result;
+}
+export async function loadLongbridgeReference(symbols:string[],fetcher:typeof fetch=fetch):Promise<{aquotes:Record<string,AQuote>;health:Health[]}>{
+ const start=Date.now(),binding=getMarketBinding();
+ const response=binding?await binding.get(binding.idFromName('longbridge-cash-v1')).fetch('https://internal/cash'):await fetcher('https://ashare.date/api/longbridge/reference',{signal:AbortSignal.timeout(8000)});
+ if(!response.ok)throw new Error(`长桥采集服务 HTTP ${response.status}`);
+ const data=await response.json() as {rows:unknown;collectedAt:number};
+ const aquotes=longbridgeQuotes(data.rows,symbols),count=Object.keys(aquotes).length;
+ const active=Number.isFinite(data.collectedAt)&&data.collectedAt<=Date.now()+60000&&Date.now()-data.collectedAt<45000;
+ return {aquotes,health:[{source:'长桥全时段正股',ok:active&&count===symbols.length,elapsedMs:Date.now()-start,at:Date.now(),detail:`${count}/${symbols.length}正股参考；${active?'本机授权采集在线':'采集离线或超过45秒未更新'}；各标的时效以成交源时间为准；盘口未用于执行价差`}]};
+}

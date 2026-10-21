@@ -1,0 +1,8 @@
+# Copy to .dev.vars only after filling in your own credentials and entitlements.
+# No credentials should be sent through chat or committed to Git.
+# Keep legacy until credentials and both feeds have passed real-data checks.
+US_CASH_PROVIDER=legacy
+ALPACA_API_KEY=
+ALPACA_API_SECRET=
+ALPACA_DAY_FEED=sip
+ALPACA_NIGHT_FEED=boats

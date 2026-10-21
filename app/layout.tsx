@@ -2,8 +2,8 @@ import type { Metadata } from "next";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "折价雷达 · A股跨市场监控",
-  description: "以 6.66 折算 A 股价格，比较 CEX 与 DEX 的盘口价差、容量和成本情景。",
+  title: "折价雷达 · 股票跨市场监控",
+  description: "A 股按 6.66 折算，美股按美元独立估值，比较正股与 CEX、DEX 合约的价差、容量和成本情景。",
   icons: {
     icon: "/favicon.svg",
     shortcut: "/favicon.svg",

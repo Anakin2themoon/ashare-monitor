@@ -1,0 +1,53 @@
+{
+  "$schema": "./node_modules/wrangler/config-schema.json",
+  "name": "ashare-monitor",
+  "account_id": "281393553d9eafe61c5cc830877b03f6",
+  "main": "dist/server/index.js",
+  "compatibility_date": "2026-05-15",
+  "compatibility_flags": [
+    "nodejs_compat"
+  ],
+  "durable_objects": {
+    "bindings": [
+      {
+        "name": "MARKET_GOVERNOR",
+        "class_name": "MarketGovernor"
+      }
+    ]
+  },
+  "migrations": [
+    {
+      "tag": "v1-market-governor",
+      "new_sqlite_classes": [
+        "MarketGovernor"
+      ]
+    }
+  ],
+  "no_bundle": true,
+  "rules": [
+    {
+      "type": "ESModule",
+      "globs": [
+        "**/*.js",
+        "**/*.mjs"
+      ]
+    }
+  ],
+  "assets": {
+    "directory": "dist/client"
+  },
+  "workers_dev": true,
+  "routes": [
+    {
+      "pattern": "ashare.date",
+      "custom_domain": true
+    }
+  ],
+  "preview_urls": false,
+  "observability": {
+    "enabled": true
+  },
+  "vars": {
+    "US_CASH_PROVIDER": "longbridge"
+  }
+}

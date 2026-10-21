@@ -2,6 +2,16 @@
 
 公开只读行情 WebUI，固定默认 `1 USDT = 6.66 CNY`。不会下单或请求提币权限。
 
+## 美股扩展（2026-10-21，仅本地运行）
+
+顶部可切换“A股 / 美股”。美股首批20只，119个平台市场条目（含待核验和不可用条目），枚举590个同证券有向组合；不是590个可交易机会。覆盖Gate、Binance、Bitget、MEXC、trade.xyz、Lighter目录，当前网络是否可读盘口以健康页为准。
+
+美股正股USD价不除以6.66。独立的`usdPerUsdt`估值参数默认1，明确为假设；USDC按双边USDC/USDT转换。正股采用腾讯公开快照，源墙钟按`America/New_York`解析并转换为北京时间，包含DST、2026假日及提前收盘的显示逻辑。公开正股Last可能仅是常规收盘，bid/ask字段未证实同步，因此不当作可执行正股深度。
+
+MEXC使用目录中的真实别名（TESLA_USDT、NVIDIA_USDT等），不是把股票符号直接加USDT。MEXC/Lighter美股目前完成目录梳理，盘口/规格未闭合的条目不会进入有效组合。BABA、TSM按美国ADS对照，不与港股/台股单股混配。
+
+详细研究表及非同步快照价差：上一级工作区`docs/美股正股与CEX_DEX合约价差梳理.md`。美股接口为`GET /api/markets?region=US`，A股为`region=CN`；切换时隔离旧请求，避免把两个市场报价混入同一表。
+
 ## 运行
 
 Node.js 22.13+，依赖由 Sites 官方安装器安装。已经安装依赖后：
@@ -31,7 +41,7 @@ USDC 产品按 Gate USDC/USDT 买卖边归一；缺少及时汇率时阻断组�
 
 手续费若无公开当前字段则使用可调整估计值，尚未确认个人费率等级。当前净损益是价格收敛情景，不含完整税费、资金回流、账户保证金和融券成本，不是锁定收益。每条腿未来费率和平仓价差可能变化。
 
-数值为双精度的监控估算；下单前必须增加 Decimal/定点订单模型与交易所逐项规格校验。本应用不包含执行器。浏览器历史最多2,200条摘要，不是完整逐笔回放；浏览器关闭期间不采样。后端缓存仅当前进程内10秒，不保证跨地区实例共享。
+数值为双精度的监控估算；下单前必须增加 Decimal/定点订单模型与交易所逐项规格校验。本应用不包含执行器。浏览器历史最多2,200条摘要，不是完整逐笔回放；浏览器关闭期间不采样。后端缓存仅当前进程内5秒，不保证跨地区实例共享。
 
 ## 验证
 
@@ -45,3 +55,18 @@ node --experimental-strip-types --test tests/spread-engine.test.ts
 核心文件：`lib/market-feed.ts` 采集，`lib/registry.ts` 证券映射，`lib/spread-engine.ts` 计算，`app/api/markets/route.ts` 只读 API，`app/page.tsx` 界面。
 
 完整研究计划位于上一级工作区的 `docs/A股跨CEX_DEX价差监控与套利研究计划.md`；原始研究证据在 `docs/research/`。
+
+
+### 美股全时段参考
+
+Binance、Bitget、MEXC已加入共享节流与冷却。生产通过 `MARKET_GOVERNOR` Durable Object按平台统一协调；本地代理复用相同规则。后续发布保留 `wrangler.cloudflare.json` 内的DO绑定和SQLite迁移。官方频率核验、实现预算及当前403状态见 `../docs/交易所调用频率与403退避调整.md`。
+
+正式Cloudflare地址：`https://ashare.date`，Worker为 `ashare-monitor`，独立部署配置为 `wrangler.cloudflare.json`。美股页面现并行请求reference/cex/dex三个采集分组以适应Workers限额；云端部分上游403/429仍未解决，详情见 `../docs/Cloudflare部署与运维.md`。这不改变本地开发时使用系统代理的方式。
+
+Binance、Gate、Bitget、MEXC现有公开行情读取已统一使用本地Node代理通道。Gate/Bitget盘口和MEXC目录及CXMT盘口均已恢复；MEXC美股仍只接目录，资格待核。最新验证见 `../docs/本地行情统一链路修复.md`；Binance早期根因见 `../docs/Binance行情接入排查与修复.md`。启动仍使用下述脚本。
+
+Windows本地建议用 `.\scripts\start-local.ps1` 启动（Node 24），会在当前服务进程使用已配置的系统代理。普通 `npm run dev` 不会自动继承Windows系统代理。该脚本不修改系统设置。
+
+美股按真实源时间选择腾讯常规盘快照与Yahoo盘前盘后分钟参考；休市保留最近价格。夜盘独立行情暂缺，界面明确显示缺失和沿用时段。分时不是逐笔执行报价。完整规则见 `../docs/美股全时段正股参考价规则.md`。
+
+新增测试：`node --experimental-strip-types --test tests/spread-engine.test.ts tests/equity-reference.test.ts tests/us-cash-reference.test.ts`（18项）。

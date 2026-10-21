@@ -1,0 +1,102 @@
+import { US_SECURITIES, SOURCES } from './registry';
+import type { AQuote, Health, Market, Snapshot } from './market-types';
+import { easternTimestamp } from './equity-reference';
+import { chartCashQuote, latestCashQuote } from './us-cash-reference';
+import { json, metadata, positive, numberOrNull, timestamp, levels, shell, safeBook } from './market-feed';
+import { getCashSettings } from './market-binding';
+import { loadAlpacaReference } from './alpaca-reference';
+import { loadLongbridgeReference } from './longbridge-reference';
+type Json=Record<string,any>;
+type Segment='all'|'reference'|'cex'|'dex';
+const snapshots=new Map<string,Snapshot>(),pending=new Map<string,Promise<Snapshot>>();
+const segmentSources:Record<Segment,string[]>={all:[],reference:['美股正股公开参考','美股盘前盘后公开分时','美股全时段授权行情','USDC/USDT'],cex:['Gate','Binance','Bitget'],dex:['trade.xyz','MEXC','Lighter']};
+const lastCash:Record<string,AQuote>={};
+const chartCache:Record<string,{at:number;quote:AQuote|null}>={};
+const US_GATE='https://www.gate.com/zh/announcements/article/101513';
+const US_BINANCE='https://www.binance.com/en/support/faq/detail/fe7dcdf24f1943d98b368f5f9f744398';
+const US_BITGET='https://www.bitget.com/support/articles/12560603835927';
+async function mapBounded<T>(items:T[],fn:(x:T)=>Promise<void>){
+ let index=0;const started=Date.now();
+ await Promise.all(Array.from({length:4},async()=>{while(index<items.length&&Date.now()-started<12000){const i=index++;await fn(items[i]);}}));
+}
+async function buildUsSnapshot(segment:Segment):Promise<Snapshot>{
+ const cash=getCashSettings(),useAlpaca=cash.provider==='alpaca',useLongbridge=cash.provider==='longbridge',authorized=useAlpaca||useLongbridge;
+ if(cash.provider&&!['legacy','alpaca','longbridge'].includes(cash.provider))throw new Error('未支持的美股正股数据源配置');
+ const markets:Market[]=[],health:Health[]=[];let aquotes:Record<string,AQuote>={},fx:Snapshot['fx']=null;
+ async function run(source:string,fn:()=>Promise<void>){if(segment!=='all'&&!segmentSources[segment].includes(source)||authorized&&['美股正股公开参考','美股盘前盘后公开分时'].includes(source)||!authorized&&source==='美股全时段授权行情')return;const start=Date.now();try{await fn();health.push({source,ok:true,elapsedMs:Date.now()-start,detail:'本轮请求完成',at:Date.now()});}catch(e){health.push({source,ok:false,elapsedMs:Date.now()-start,detail:e instanceof Error?e.message:'数据不可用',at:Date.now()});}}
+ const jobs:Promise<void>[]=[];
+ jobs.push(run('美股正股公开参考',async()=>{
+  const r=await fetch('https://qt.gtimg.cn/q='+US_SECURITIES.map(a=>'us'+a.id).join(','),{signal:AbortSignal.timeout(8000)});if(!r.ok)throw new Error(`HTTP ${r.status}`);
+  const body=await r.text();for(const line of body.split(';')){const m=line.match(/v_us([A-Z]+)="([\s\S]*?)"/);if(!m||!US_SECURITIES.some(a=>a.id===m[1]))continue;const f=m[2].split('~'),ts=easternTimestamp(f[30]??'');if(!positive(f[3])||!ts||ts>Date.now()+60000||f[35]!=='USD')continue;
+   // Bid/ask fields can belong to another US session than Last. Do not claim a synchronized cash book.
+   aquotes[m[1]]={price:Number(f[3]),bid:null,ask:null,sourceTime:ts,receivedAt:Date.now(),source:'腾讯美股常规盘公开快照 · 美国东部源时间 · 非执行行情',currency:'USD',session:'美股常规时段',priceKind:'trade'};
+  }if(!Object.keys(aquotes).length)throw new Error('美股正股参考为空或格式变化');
+ }));
+ jobs.push(run('美股盘前盘后公开分时',async()=>{
+  let failures=0,completed=0,lastError='';
+  await mapBounded(US_SECURITIES,async a=>{
+   try{
+    if(!chartCache[a.id]||Date.now()-chartCache[a.id].at>=60000){
+     const url=process.env.NODE_ENV==='development'?`http://127.0.0.1:5173/__local/us-chart?symbol=${a.id}`:`https://query1.finance.yahoo.com/v8/finance/chart/${a.id}?interval=1m&range=1d&includePrePost=true`;
+     const r=await fetch(url,{signal:AbortSignal.timeout(6000)});
+     if(!r.ok)throw new Error(`HTTP ${r.status}`);
+     const quote=chartCashQuote(await r.json(),a.id);if(!quote)throw new Error('无有效带时间戳分时数据');
+     chartCache[a.id]={at:Date.now(),quote};
+    }
+    completed++;
+   }catch(e){failures++;lastError=e instanceof Error?e.message:'请求异常';}
+  });
+  if(failures||completed<US_SECURITIES.length)throw new Error(`${completed}/${US_SECURITIES.length}分时可用，失败/未完成已标记；${lastError}；一分钟参考，不保证实时`);
+ }));
+ jobs.push(run('美股全时段授权行情',async()=>{const symbols=US_SECURITIES.map(a=>a.id);const ref=useLongbridge?await loadLongbridgeReference(symbols):await loadAlpacaReference(cash,symbols);aquotes=ref.aquotes;health.push(...ref.health);if(ref.health.some(h=>!h.ok))throw new Error('正股行情部分缺失或采集离线，详见来源状态');}));
+ jobs.push(run('USDC/USDT',async()=>{const b=await json('https://api.gateio.ws/api/v4/spot/order_book?currency_pair=USDC_USDT&limit=5');const bid=positive(b.bids?.[0]?.[0]),ask=positive(b.asks?.[0]?.[0]);if(!bid||!ask||bid>ask)throw new Error('汇率无有效双边');fx={bid,ask,sourceTime:timestamp(b.current),receivedAt:Date.now(),source:'Gate USDC_USDT 双边快照'};}));
+ jobs.push(run('Gate',async()=>{
+  const contracts=await metadata('gate',()=>json('https://api.gateio.ws/api/v4/futures/usdt/contracts'));if(!Array.isArray(contracts))throw new Error('目录格式变化');let failures=0;
+  await mapBounded(US_SECURITIES,async a=>{let m=shell(a.id,'Gate',a.id+'_USDT','USDT',US_GATE);const c=contracts.find((x:Json)=>x.name===m.symbol);if(!c){markets.push({...m,status:'unlisted',error:'目录无此合约'});return;}const mult=positive(c.quanto_multiplier);
+   m={...m,status:c.status==='trading'&&!c.in_delisting&&!c.is_pre_market&&c.contract_type==='stocks'?'trading':'restricted',fee:numberOrNull(c.taker_fee_rate),funding:numberOrNull(c.funding_rate),fundingHours:positive(c.funding_interval)?Number(c.funding_interval)/3600:null,mark:positive(c.mark_price),index:positive(c.index_price),quantityStep:mult,minShares:mult?Number(c.order_size_min)*mult:null,maxShares:mult?Number(c.market_order_size_max??c.order_size_max)*mult:null};
+   try{if(!mult)throw new Error('合约乘数缺失');const b=await json(`https://api.gateio.ws/api/v4/futures/usdt/order_book?contract=${m.symbol}&limit=20&with_id=true`);m={...m,bids:levels(b.bids,mult,true),asks:levels(b.asks,mult),sourceTime:timestamp(b.current),receivedAt:Date.now()};}catch(e){failures++;m={...m,status:'unavailable',error:String(e)};}markets.push(safeBook(m));
+  });if(failures)throw new Error(`${failures}个盘口失败，已单独隔离`);
+ }));
+ jobs.push(run('trade.xyz',async()=>{
+  const [meta,contexts]=await json('https://api.hyperliquid.xyz/info',{type:'metaAndAssetCtxs',dex:'xyz'});let failures=0;
+  await mapBounded(US_SECURITIES,async a=>{let m=shell(a.id,'trade.xyz','xyz:'+a.id,'USDC',SOURCES.xyz);const i=meta.universe.findIndex((x:Json)=>x.name===m.symbol),c=contexts[i],s=meta.universe[i];if(i<0||!c||s.isDelisted){markets.push({...m,status:'delisted',error:'目录无此活跃市场'});return;}
+   m={...m,status:'trading',funding:numberOrNull(c.funding),fundingHours:1,mark:positive(c.markPx),index:positive(c.oraclePx),quantityStep:10**-Number(s.szDecimals),minNotional:10};
+   try{const b=await json('https://api.hyperliquid.xyz/info',{type:'l2Book',coin:m.symbol});m={...m,bids:levels(b.levels?.[0],1,true),asks:levels(b.levels?.[1]),sourceTime:timestamp(b.time),receivedAt:Date.now()};}catch(e){failures++;m={...m,status:'unavailable',error:String(e)};}markets.push(safeBook(m));
+  });if(failures)throw new Error(`${failures}个盘口失败，已单独隔离`);
+ }));
+ jobs.push(run('Binance',async()=>{
+  const [info,book,premium,funding]=await Promise.all([metadata('binance',()=>json('https://fapi.binance.com/fapi/v1/exchangeInfo')),json('https://fapi.binance.com/fapi/v1/ticker/bookTicker'),json('https://fapi.binance.com/fapi/v1/premiumIndex'),metadata('binance_funding',()=>json('https://fapi.binance.com/fapi/v1/fundingInfo'))]);
+  for(const a of US_SECURITIES){let m=shell(a.id,'Binance',a.id+'USDT','USDT',US_BINANCE);const c=info.symbols?.find((x:Json)=>x.symbol===m.symbol),b=book.find((x:Json)=>x.symbol===m.symbol),p=premium.find((x:Json)=>x.symbol===m.symbol),f=funding.find((x:Json)=>x.symbol===m.symbol);if(!c||!b){markets.push({...m,status:'unlisted'});continue;}
+   m={...m,status:c.status==='TRADING'&&c.underlyingType==='EQUITY'?'trading':'restricted',bids:levels([[b.bidPrice,b.bidQty]],1,true),asks:levels([[b.askPrice,b.askQty]]),sourceTime:timestamp(b.time),receivedAt:Date.now(),mark:positive(p?.markPrice),index:positive(p?.indexPrice),funding:numberOrNull(p?.lastFundingRate),fundingHours:positive(f?.fundingIntervalHours),quantityStep:positive(c.filters?.find((x:Json)=>x.filterType==='LOT_SIZE')?.stepSize),minShares:positive(c.filters?.find((x:Json)=>x.filterType==='LOT_SIZE')?.minQty),minNotional:positive(c.filters?.find((x:Json)=>x.filterType==='MIN_NOTIONAL')?.notional),maxShares:positive(c.filters?.find((x:Json)=>x.filterType==='MARKET_LOT_SIZE')?.maxQty),error:'仅最优一档可见深度；超出该档的规模按深度不足处理'};markets.push(safeBook(m));
+  }
+ }));
+ jobs.push(run('Bitget',async()=>{
+  const [spec,tick]=await Promise.all([metadata('bitget_all',()=>json('https://api.bitget.com/api/v2/mix/market/contracts?productType=USDT-FUTURES')),json('https://api.bitget.com/api/v2/mix/market/tickers?productType=USDT-FUTURES')]);
+  for(const a of US_SECURITIES){let m=shell(a.id,'Bitget',a.id+'USDT','USDT',US_BITGET);const c=spec.data?.find((x:Json)=>x.symbol===m.symbol),b=tick.data?.find((x:Json)=>x.symbol===m.symbol);if(!c||!b){markets.push({...m,status:'unlisted'});continue;}
+   m={...m,status:c.symbolStatus==='normal'&&c.isRwa==='YES'?'trading':'restricted',bids:levels([[b.bidPr,b.bidSz]],1,true),asks:levels([[b.askPr,b.askSz]]),sourceTime:timestamp(b.ts),receivedAt:Date.now(),fee:numberOrNull(c.takerFeeRate),funding:numberOrNull(b.fundingRate),fundingHours:positive(c.fundInterval),mark:positive(b.markPrice),index:positive(b.indexPrice),quantityStep:positive(c.sizeMultiplier),minShares:positive(c.minTradeNum),minNotional:positive(c.minTradeUSDT),maxShares:positive(c.maxMarketOrderQty),error:'仅最优一档可见深度；股份/公司行动仍按具体合约核查'};markets.push(safeBook(m));
+  }
+ }));
+ jobs.push(run('MEXC',async()=>{
+  const specs=await metadata('mexc',()=>json('https://contract.mexc.com/api/v1/contract/detail'));
+  for(const a of US_SECURITIES){const c=specs.data?.find((x:Json)=>x.baseCoinName===a.id&&x.type===2&&x.quoteCoin==='USDT');if(!c)continue;let m=shell(a.id,'MEXC',c.symbol,'USDT','https://mexcdevelop.github.io/apidocs/contract_v1_en/','pending');
+   m={...m,status:c.state===0?'trading':'restricted',fee:numberOrNull(c.takerFeeRate),quantityStep:positive(c.contractSize)?Number(c.contractSize)*Number(c.volUnit):null,error:'目录已核实API别名；参考证券/公司行动及完整行情待核，仅观察'};
+   markets.push(m);
+  }
+ }));
+ jobs.push(run('Lighter',async()=>{
+  const d=await metadata('lighter',()=>json('https://mainnet.zklighter.elliot.ai/api/v1/orderBooks'));
+  for(const a of US_SECURITIES){const c=d.order_books?.find((x:Json)=>x.symbol===a.id&&x.market_type==='perp');if(!c)continue;markets.push({...shell(a.id,'Lighter',a.id+' / '+c.market_id,'USDC',SOURCES.lighter,'pending'),status:c.status==='active'?'trading':'restricted',error:'目录已确认；证券倍率、源时间与盘口接入待核，不纳入有效组合'});}
+ }));
+ await Promise.all(jobs);
+ if(segment==='all'||segment==='reference')for(const a of US_SECURITIES){
+  const key=cash.provider+':'+a.id;
+  const selected=latestCashQuote([aquotes[a.id],authorized?undefined:chartCache[a.id]?.quote,lastCash[key]]);
+  if(selected){aquotes[a.id]=selected;lastCash[key]=selected;}
+ }
+ if(!authorized&&(segment==='all'||segment==='reference'))health.push({source:'美股夜盘独立行情',ok:false,elapsedMs:0,detail:'尚未配置夜盘行情源；夜盘沿用最近有效正股参考，保留原时间，不视为实时夜盘报价',at:Date.now()});
+ const knownMexc:Record<string,string>={TSLA:'TESLA_USDT',NVDA:'NVIDIA_USDT',COIN:'COINBASE_USDT',HOOD:'ROBINHOOD_USDT'};
+ for(const a of US_SECURITIES)for(const venue of ['Gate','trade.xyz','Binance','Bitget','MEXC','Lighter'] as const){if(segment!=='all'&&!segmentSources[segment].includes(venue)||markets.some(m=>m.asset===a.id&&m.venue===venue)||venue==='Lighter'&&a.id==='NFLX')continue;const symbol=venue==='trade.xyz'?'xyz:'+a.id:venue==='Gate'?a.id+'_USDT':venue==='MEXC'?knownMexc[a.id]??a.id+'STOCK_USDT':venue==='Lighter'?a.id:a.id+'USDT';markets.push({...shell(a.id,venue,symbol,venue==='trade.xyz'||venue==='Lighter'?'USDC':'USDT',venue==='trade.xyz'?SOURCES.xyz:venue==='Gate'?US_GATE:venue==='Binance'?US_BINANCE:venue==='Bitget'?US_BITGET:venue==='Lighter'?SOURCES.lighter:'https://mexcdevelop.github.io/apidocs/contract_v1_en/',venue==='Lighter'||venue==='MEXC'?'pending':'verified'),error:health.find(h=>h.source===venue)?.detail??'未获取到有效市场数据'});}
+ return {at:Date.now(),assets:US_SECURITIES,aquotes,markets,health,fx,mode:'live',pollingSeconds:15,region:'US'};
+}
+export async function getUsSnapshot(segment:Segment='all'):Promise<Snapshot>{const cash=getCashSettings(),key=[cash.provider??'legacy',cash.dayFeed??'sip',cash.nightFeed??'boats',segment].join(':');const cached=snapshots.get(key);if(cached&&Date.now()-cached.at<5000)return cached;const running=pending.get(key);if(running)return running;const task=buildUsSnapshot(segment).then(s=>{snapshots.set(key,s);return s;}).finally(()=>pending.delete(key));pending.set(key,task);return task;}
+

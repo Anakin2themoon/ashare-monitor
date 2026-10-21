@@ -1,35 +1,48 @@
 import type { AQuote, Health, Level, Market, Snapshot, Venue } from './market-types';
 import { SECURITIES, SOURCES } from './registry';
+import { localPublicTarget } from '../scripts/public-market-route.mjs';
+import { getMarketBinding } from './market-binding';
+import { GOVERNED_PROVIDERS } from '../scripts/market-request-governor.mjs';
+import { publicMarketHosts } from '../scripts/public-market-route.mjs';
 
 // Public market data only. Each request has a deadline; failed feeds remain missing.
 type Json = Record<string, any>;
 let cached: Snapshot | null = null;
 let inFlight: Promise<Snapshot> | null = null;
 const metadataCache = new Map<string,{at:number; value:any}>();
-async function json(url:string, body?:unknown):Promise<any> {
-  const response=await fetch(url,{signal:AbortSignal.timeout(8000),headers:{Accept:'application/json',...(body?{'Content-Type':'application/json'}:{})},...(body?{method:'POST',body:JSON.stringify(body)}:{})});
-  if(!response.ok)throw new Error(`HTTP ${response.status}`);
+export async function json(url:string, body?:unknown):Promise<any> {
+  const target=body?url:localPublicTarget(url,process.env.NODE_ENV==='development');
+  const u=new URL(url),provider=GOVERNED_PROVIDERS.find(p=>publicMarketHosts[p as keyof typeof publicMarketHosts]===u.hostname);
+  const namespace=getMarketBinding();
+  const context=u.hostname+' '+u.pathname+': ';
+  let response:Response;
+  try{response=namespace&&provider&&!body?await namespace.get(namespace.idFromName(provider)).fetch('https://market.internal/?provider='+provider+'&target='+encodeURIComponent(u.pathname+u.search)):await fetch(target,{signal:AbortSignal.timeout(8000),headers:{Accept:'application/json',...(body?{'Content-Type':'application/json'}:{})},...(body?{method:'POST',body:JSON.stringify(body)}:{})});}
+  catch(e){throw new Error(`${context}${e instanceof Error?e.message:'请求失败'}`);}
+  if(!response.ok){let detail='';try{const e=await response.json() as Json;detail=String(e.error??e.msg??e.message??'').slice(0,220);}catch{}throw new Error(`${context}HTTP ${response.status}${detail?' · '+detail:''}`);}
   const data=await response.json() as Json;
   if(data.success===false || data.code && !['00000',200,0].includes(data.code))throw new Error(`接口拒绝 ${data.code}: ${String(data.msg??data.message??'').slice(0,100)}`);
   return data;
 }
-async function metadata(key:string,fn:()=>Promise<any>){
+export async function metadata(key:string,fn:()=>Promise<any>){
+  // The shared governor owns these TTLs. Layering another 60s cache here
+  // could extend metadata age and conceal a provider-wide cooldown.
+  if(['binance','binance_funding','bitget','bitget_all','mexc'].includes(key))return fn();
   const old=metadataCache.get(key);if(old&&Date.now()-old.at<60_000)return old.value;
   const value=await fn();metadataCache.set(key,{at:Date.now(),value});return value;
 }
-const positive=(v:unknown):number|null=>{const n=Number(v);return Number.isFinite(n)&&n>0?n:null;};
-const numberOrNull=(v:unknown):number|null=>v===null||v===undefined||v===''?null:Number.isFinite(Number(v))?Number(v):null;
-function timestamp(v:unknown){const n=positive(v);return n===null?null:n<1e12?n*1000:n;}
-function levels(raw:any[], multiplier=1, descending=false):Level[]{
+export const positive=(v:unknown):number|null=>{const n=Number(v);return Number.isFinite(n)&&n>0?n:null;};
+export const numberOrNull=(v:unknown):number|null=>v===null||v===undefined||v===''?null:Number.isFinite(Number(v))?Number(v):null;
+export function timestamp(v:unknown){const n=positive(v);return n===null?null:n<1e12?n*1000:n;}
+export function levels(raw:any[], multiplier=1, descending=false):Level[]{
   if(!Array.isArray(raw)||!positive(multiplier))return [];
   return raw.map(x=>({price:Number(x.p??x.px??x.price??x[0]),shares:Number(x.s??x.sz??x.remaining_base_amount??x[1])*multiplier}))
     .filter(x=>positive(x.price)&&positive(x.shares)).sort((a,b)=>descending?b.price-a.price:a.price-b.price).slice(0,100);
 }
-function safeBook(m:Market):Market {
+export function safeBook(m:Market):Market {
   if(m.bids[0]&&m.asks[0]&&m.bids[0].price>=m.asks[0].price)return {...m,status:'invalid',error:'交叉或锁定盘口，已隔离',bids:[],asks:[]};
   return m;
 }
-function shell(asset:string,venue:Venue,symbol:string,quote:'USDT'|'USDC',evidence:string,mapping:'verified'|'pending'='verified'):Market {
+export function shell(asset:string,venue:Venue,symbol:string,quote:'USDT'|'USDC',evidence:string,mapping:'verified'|'pending'='verified'):Market {
   return {id:`${venue}:${symbol}`,asset,venue,symbol,quote,evidence,mapping,bids:[],asks:[],status:'unavailable',sourceTime:null,receivedAt:Date.now(),fee:null,funding:null,fundingHours:null,mark:null,index:null,quantityStep:null};
 }
 async function buildSnapshot():Promise<Snapshot>{
@@ -123,10 +136,11 @@ async function buildSnapshot():Promise<Snapshot>{
   return {at:Date.now(),assets:SECURITIES,aquotes,markets,health,fx,mode:'live',pollingSeconds:15};
 }
 export async function getSnapshot():Promise<Snapshot>{
-  if(cached&&Date.now()-cached.at<10_000)return cached;
+  if(cached&&Date.now()-cached.at<5_000)return cached;
   if(inFlight)return inFlight;
   inFlight=buildSnapshot().then(s=>{cached=s;return s;}).finally(()=>{inFlight=null;});return inFlight;
 }
+
 
 
 

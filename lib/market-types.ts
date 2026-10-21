@@ -1,7 +1,7 @@
 export type Venue = 'Gate' | 'Binance' | 'Bitget' | 'MEXC' | 'trade.xyz' | 'Lighter';
 export type Level = { price: number; shares: number };
-export type Security = { id: string; name: string; code: string; gate: string; sector: string };
-export type AQuote = { price: number; bid: number | null; ask: number | null; sourceTime: number; receivedAt: number; source: string };
+export type Security = { id: string; name: string; code: string; gate: string; sector: string; region?: 'CN'|'US'; currency?:'CNY'|'USD'; kind?:'COMMON'|'ADS'; notes?:string };
+export type AQuote = { price: number; bid: number | null; ask: number | null; sourceTime: number; receivedAt: number; source: string; currency?:'CNY'|'USD'; session?:string; priceKind?:'trade'|'minute-close'; delayed?:boolean };
 export type Market = {
   id: string; asset: string; venue: Venue; symbol: string; quote: 'USDT' | 'USDC';
   bids: Level[]; asks: Level[]; sourceTime: number | null; receivedAt: number;
@@ -15,9 +15,10 @@ export type Snapshot = {
   at: number; assets: Security[]; aquotes: Record<string, AQuote>; markets: Market[]; health: Health[];
   fx: { bid: number; ask: number; sourceTime: number | null; receivedAt: number; source: string } | null;
   mode: 'live'; pollingSeconds: number;
+  region?:'CN'|'US';
 };
-export type Settings = { fx: number; budget: number; holdHours: number; residualBps: number; exitBps: number; bufferBps: number; feeBps: number; minGapPct: number; ttlSeconds: number; actualFx: number | null };
-export const DEFAULT_SETTINGS: Settings = { fx: 6.66, budget: 500, holdHours: 8, residualBps: 10, exitBps: 20, bufferBps: 10, feeBps: 9, minGapPct: 0, ttlSeconds: 30, actualFx: null };
+export type Settings = { fx: number; usdPerUsdt:number; budget: number; holdHours: number; residualBps: number; exitBps: number; bufferBps: number; feeBps: number; minGapPct: number; ttlSeconds: number; actualFx: number | null };
+export const DEFAULT_SETTINGS: Settings = { fx: 6.66, usdPerUsdt:1, budget: 500, holdHours: 8, residualBps: 10, exitBps: 20, bufferBps: 10, feeBps: 9, minGapPct: 0, ttlSeconds: 30, actualFx: null };
 export function normalizeSettings(value:unknown):Settings {
   const out={...DEFAULT_SETTINGS};
   if(!value||typeof value!=='object'||Array.isArray(value))return out;
@@ -25,7 +26,7 @@ export function normalizeSettings(value:unknown):Settings {
   for(const key of Object.keys(out) as (keyof Settings)[]){
     const n=data[key];
     if(typeof n!=='number'||!Number.isFinite(n)||n<0)continue;
-    if(key==='actualFx'||key==='fx'){if(n>0&&n<=1000)out[key]=n;}
+    if(key==='actualFx'||key==='fx'||key==='usdPerUsdt'){if(n>0&&n<=1000)out[key]=n;}
     else if(key==='ttlSeconds'){if(n>=1&&n<=120)out[key]=n;}
     else if(n<=10_000_000)out[key]=n;
   }
