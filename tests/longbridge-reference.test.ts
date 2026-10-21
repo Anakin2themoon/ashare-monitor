@@ -11,6 +11,7 @@ test('Longbridge rejects symbol mismatch, invalid future and unzoned timestamps 
  assert.deepEqual(longbridgeQuotes([{...row,symbol:'NVDA.HK'}],['NVDA'],now),{});
  assert.deepEqual(longbridgeQuotes([{symbol:'NVDA.US',last_done:1,timestamp:'2026-10-21T12:00:00Z'}],['NVDA'],now),{});
  assert.deepEqual(longbridgeQuotes([{symbol:'NVDA.US',last_done:1,timestamp:'2026-10-21 07:29:00'}],['NVDA'],now),{});
+ assert.deepEqual(longbridgeQuotes([{symbol:'NVDA.US',last_done:1,timestamp:'2026-10-21T07:29:00Z'}],['NVDA'],now),{});
  const q=longbridgeQuotes([{...row,overnight_quote:{last_done:100,timestamp:'2026-10-21T06:00:00Z'}}],['NVDA'],now).NVDA;assert.equal(q.price,100);
 });
 test('Longbridge heartbeat offline is explicit while source timestamps remain unchanged',async()=>{

@@ -14,6 +14,7 @@ export function longbridgeQuotes(payload:unknown,symbols:string[],now=Date.now()
    const ts=Date.parse(data.timestamp),price=Number(data.last_done);
    if(!Number.isFinite(ts)||ts<=0||ts>now+60000||!Number.isFinite(price)||price<=0)continue;
    const session=usSession(ts);
+   if(expected==='美股常规时段'&&!session.startsWith(expected)&&!usSession(ts-1).startsWith(expected))continue;
    // Closing auction prints can be stamped at exactly 16:00; retain them as regular closes.
    if(expected!=='美股常规时段'&&!session.startsWith(expected))continue;
    candidates.push({price,bid:null,ask:null,sourceTime:ts,receivedAt:now,currency:'USD',session:expected,priceKind:'trade',delayed:false,source:'长桥证券 · '+expected.replace('美股','')+'成交参考 · 非执行盘口'});
@@ -24,7 +25,8 @@ export function longbridgeQuotes(payload:unknown,symbols:string[],now=Date.now()
 }
 export async function loadLongbridgeReference(symbols:string[],fetcher:typeof fetch=fetch):Promise<{aquotes:Record<string,AQuote>;health:Health[]}>{
  const start=Date.now(),binding=getMarketBinding();
- const response=binding?await binding.get(binding.idFromName('longbridge-cash-v1')).fetch('https://internal/cash'):await fetcher('https://ashare.date/api/longbridge/reference',{signal:AbortSignal.timeout(8000)});
+ const local=process.env.NODE_ENV==='development';
+ const response=binding&&!local?await binding.get(binding.idFromName('longbridge-cash-v1')).fetch('https://internal/cash'):await fetcher(local?'http://127.0.0.1:5173/__local/longbridge-reference':'https://ashare.date/api/longbridge/reference',{signal:AbortSignal.timeout(8000)});
  if(!response.ok)throw new Error(`长桥采集服务 HTTP ${response.status}`);
  const data=await response.json() as {rows:unknown;collectedAt:number};
  const aquotes=longbridgeQuotes(data.rows,symbols),count=Object.keys(aquotes).length;

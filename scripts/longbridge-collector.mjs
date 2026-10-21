@@ -18,6 +18,7 @@ function connect(){
  const lines=createInterface({input:child.stdout});
  lines.on('line',line=>{try{const msg=JSON.parse(line),job=pending.get(msg.id);if(job){pending.delete(msg.id);clearTimeout(job.timer);msg.error?job.reject(Error('Longbridge quote request failed')):job.resolve(msg.result);}}catch{}});
  child.stderr.on('data',()=>{});
+ child.stdin.on('error',()=>{});
  child.on('error',()=>{});
  child.on('exit',()=>{child=null;for(const job of pending.values()){clearTimeout(job.timer);job.reject(Error('Longbridge connection exited'));}pending.clear();});
 }
