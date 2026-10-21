@@ -30,6 +30,31 @@ test('each leg targets 5000U independently and residual share exposure is explic
  assert.equal(p.hourly,(-50*100*.001+25*200*.002)/8);
  assert.equal(p.allCosts,75);assert.equal(p.annualNet,p.hourly!*8760-75);assert.equal(p.netApr,p.annualNet!/10000);
 });
+test('cost audit counts four taker fees once and separates quoted costs from 20U default reserves',()=>{
+ const p=calculateAnnualFundingPairs(snap(market('a',{fee:.0006}),market('b',{fee:.00075,mark:200,bids:[{price:200,shares:100}],asks:[{price:201,shares:100}]})),{...DEFAULT_SETTINGS},now).find(p=>p.long.id==='a')!;
+ assert.ok(Math.abs(p.longLeg.openFee!-3)<1e-12);assert.ok(Math.abs(p.longLeg.closeFee!-2.97)<1e-12);
+ assert.equal(p.shortLeg.openFee,3.75);assert.ok(Math.abs(p.shortLeg.closeFee!-3.76875)<1e-12);
+ assert.ok(Math.abs(p.feeTotal!-13.48875)<1e-12);assert.equal(p.spreadTotal,75);
+ assert.equal(p.residualReserve,5);assert.equal(p.exitReserve,10);assert.equal(p.bufferReserve,5);
+ assert.equal(p.reserveTotal,20);assert.ok(Math.abs(p.allCosts!-108.48875)<1e-10);
+ assert.equal(p.longLeg.feeEstimated,false);
+ const noReserves=calculateAnnualFundingPairs(snap(market('a',{fee:.0006}),market('b',{fee:.00075,mark:200,bids:[{price:200,shares:100}],asks:[{price:201,shares:100}]})),settings,now).find(p=>p.long.id==='a')!;
+ assert.equal(noReserves.reserveTotal,0);assert.equal(p.allCosts!-noReserves.allCosts!,20);
+});
+test('zero public fees stay zero, missing fees use bps/10000, and depth or FX gaps never invent total cost',()=>{
+ const p=calculateAnnualFundingPairs(snap(market('a',{fee:0}),market('b',{fee:null})),{...settings,feeBps:9},now).find(p=>p.long.id==='a')!;
+ assert.equal(p.longLeg.fees,0);assert.equal(p.longLeg.feeEstimated,false);assert.equal(p.shortLeg.feeRate,.0009);assert.equal(p.shortLeg.feeEstimated,true);
+ const q=calculateAnnualFundingPairs(snap(market('a',{asks:[]}),market('b')),settings,now).find(p=>p.long.id==='a')!;assert.equal(q.allCosts,null);
+ const f=calculateAnnualFundingPairs(snap(market('a',{quote:'USDC'}),market('b')),settings,now).find(p=>p.long.id==='a')!;assert.equal(f.allCosts,null);
+});
+test('USDC bid/ask conversion costs are in the roundtrip once, with fees on converted turnover',()=>{
+ const snapshot=snap(market('a',{quote:'USDC',fee:.001}),market('b',{fee:0}));
+ snapshot.fx={bid:.9,ask:1.1,sourceTime:now,receivedAt:now,source:'test'};
+ const p=calculateAnnualFundingPairs(snapshot,settings,now).find(p=>p.long.id==='a')!;
+ assert.ok(Math.abs(p.longLeg.amount!-4999.5)<1e-9);assert.ok(Math.abs(p.longLeg.exitAmount!-4049.595)<1e-9);
+ assert.ok(Math.abs(p.longLeg.spread!-949.905)<1e-9);assert.ok(Math.abs(p.longLeg.fees!-9.049095)<1e-9);
+ assert.ok(Math.abs(p.quotedCost!-(p.longLeg.spread!+p.shortLeg.spread!+9.049095))<1e-9);
+});
 test('lot rounding leaves cash in the 10000U denominator and each 5000U leg needs depth',()=>{
  const p=calculateAnnualFundingPairs(snap(market('a',{quantityStep:1,asks:[{price:103,shares:100}]}),market('b',{quantityStep:1,bids:[{price:107,shares:100}],asks:[{price:108,shares:100}]})),settings,now).find(p=>p.long.id==='a')!;
  assert.ok(p.longLeg.amount!<=5000);assert.ok(p.shortLeg.amount!<=5000);assert.ok(p.totalNotional!<10000);

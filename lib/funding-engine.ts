@@ -34,17 +34,28 @@ export function calculateAnnualFundingPairs(snap:Snapshot,s:Settings,now=Date.no
    if(entry!==null&&entry*shares<(m.minNotional??0))reasons.push(m.venue+'小于最小名义金额');
    const amount=entry!==null&&entryFX?shares*entry*entryFX:null;
    const exitAmount=exit!==null&&exitFX?shares*exit*exitFX:null;
-   const fees=amount!==null&&exitAmount!==null?(amount+exitAmount)*(m.fee??s.feeBps/10000):null;
+   const feeRate=m.fee??s.feeBps/10000;
+   const feeEstimated=m.fee===null;
+   const openFee=amount!==null?amount*feeRate:null,closeFee=exitAmount!==null?exitAmount*feeRate:null;
+   const fees=openFee!==null&&closeFee!==null?openFee+closeFee:null;
    const spread=amount!==null&&exitAmount!==null?(isLong?amount-exitAmount:exitAmount-amount):null;
    const sign=isLong?-1:1,rate=m.funding,base=m.fundingBase==='index'?m.index:m.mark,conversion=factor(m,(rate??0)*sign>=0);
    const hourly=shares>0&&base&&rate!==null&&m.fundingHours&&m.fundingHours>0&&conversion?sign*shares*base*rate*conversion/m.fundingHours:null;
-   return {shares,amount,fees,spread,hourly};
+   return {shares,amount,exitAmount,entryPrice:entry,exitPrice:exit,entryFX,exitFX,feeRate,feeEstimated,openFee,closeFee,fees,spread,hourly};
   };
   const longLeg=leg(p.long,true),shortLeg=leg(p.short,false);
   const totalNotional=longLeg.amount!==null&&shortLeg.amount!==null?longLeg.amount+shortLeg.amount:null;
-  const allCosts=totalNotional!==null&&longLeg.fees!==null&&shortLeg.fees!==null&&longLeg.spread!==null&&shortLeg.spread!==null?longLeg.fees+shortLeg.fees+longLeg.spread+shortLeg.spread+totalNotional/2*(s.residualBps+s.exitBps+s.bufferBps)/10000:null;
+  const feeTotal=longLeg.fees!==null&&shortLeg.fees!==null?longLeg.fees+shortLeg.fees:null;
+  const spreadTotal=longLeg.spread!==null&&shortLeg.spread!==null?longLeg.spread+shortLeg.spread:null;
+  const quotedCost=feeTotal!==null&&spreadTotal!==null?feeTotal+spreadTotal:null;
+  const reserveBase=totalNotional!==null?totalNotional/2:null;
+  const residualReserve=reserveBase!==null?reserveBase*s.residualBps/10000:null;
+  const exitReserve=reserveBase!==null?reserveBase*s.exitBps/10000:null;
+  const bufferReserve=reserveBase!==null?reserveBase*s.bufferBps/10000:null;
+  const reserveTotal=residualReserve!==null&&exitReserve!==null&&bufferReserve!==null?residualReserve+exitReserve+bufferReserve:null;
+  const allCosts=quotedCost!==null&&reserveTotal!==null?quotedCost+reserveTotal:null;
   const hourly=longLeg.hourly!==null&&shortLeg.hourly!==null?longLeg.hourly+shortLeg.hourly:null;
-  return {...p,longLeg,shortLeg,totalNotional,allCosts,hourly,capital:FUNDING_CAPITAL,shareExposure:longLeg.shares-shortLeg.shares,...annualFunding(hourly,FUNDING_CAPITAL,allCosts),reasons:[...new Set(reasons)]};
+  return {...p,longLeg,shortLeg,totalNotional,feeTotal,spreadTotal,quotedCost,reserveBase,residualReserve,exitReserve,bufferReserve,reserveTotal,allCosts,hourly,capital:FUNDING_CAPITAL,shareExposure:longLeg.shares-shortLeg.shares,...annualFunding(hourly,FUNDING_CAPITAL,allCosts),reasons:[...new Set(reasons)]};
  }).sort((a,b)=>(a.reasons.length?1:0)-(b.reasons.length?1:0)||(b.netApr??-Infinity)-(a.netApr??-Infinity));
 }
 export function settlementCount(next:number|null|undefined,hours:number|null,holdHours:number,now:number):number|null{
