@@ -1,5 +1,20 @@
 import type {Market,Settings,Snapshot} from './market-types';
 import {calculatePairs,vwap} from './spread-engine.ts';
+// A comparable, unlevered capital denominator: both legs' entry notionals.
+// Costs are one round trip per year, amortized daily for the APY scenario.
+export function annualFunding(hourly:number|null,capital:number|null,costs:number|null){
+ const valid=capital!==null&&Number.isFinite(capital)&&capital>0&&hourly!==null&&Number.isFinite(hourly);
+ const annualIncome=valid?hourly*24*365:null;
+ const apr=valid?annualIncome!/capital!:null;
+ const costRate=valid&&costs!==null&&Number.isFinite(costs)?costs/capital!:null;
+ const netApr=apr!==null&&costRate!==null?apr-costRate:null;
+ const compound=(r:number|null)=>{if(r===null||r/365<=-1)return null;const v=Math.expm1(365*Math.log1p(r/365));return Number.isFinite(v)?v:null;};
+ return {annualIncome,apr,costRate,netApr,apy:compound(apr),netApy:compound(netApr)};
+}
+export function calculateAnnualFundingPairs(snap:Snapshot,s:Settings,now=Date.now()){
+ return calculateFundingPairs(snap,{...s,holdHours:365*24},now).map(p=>({...p,...annualFunding(p.hourly,p.totalNotional,p.allCosts)}))
+ .sort((a,b)=>(a.reasons.length?1:0)-(b.reasons.length?1:0)||(b.netApy??-Infinity)-(a.netApy??-Infinity));
+}
 export function settlementCount(next:number|null|undefined,hours:number|null,holdHours:number,now:number):number|null{
  if(!next||!hours||hours<=0||!Number.isFinite(next)||next<=now||next-now>hours*3600000+60000)return null;
  const end=now+holdHours*3600000;return next>end?0:Math.floor((end-next)/(hours*3600000))+1;
