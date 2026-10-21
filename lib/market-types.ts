@@ -1,0 +1,33 @@
+export type Venue = 'Gate' | 'Binance' | 'Bitget' | 'MEXC' | 'trade.xyz' | 'Lighter';
+export type Level = { price: number; shares: number };
+export type Security = { id: string; name: string; code: string; gate: string; sector: string };
+export type AQuote = { price: number; bid: number | null; ask: number | null; sourceTime: number; receivedAt: number; source: string };
+export type Market = {
+  id: string; asset: string; venue: Venue; symbol: string; quote: 'USDT' | 'USDC';
+  bids: Level[]; asks: Level[]; sourceTime: number | null; receivedAt: number;
+  status: string; mapping: 'verified' | 'pending'; fee: number | null;
+  funding: number | null; fundingHours: number | null; mark: number | null; index: number | null;
+  error?: string; evidence: string; quantityStep: number | null;
+  minShares?: number | null; minNotional?: number | null; maxShares?: number | null;
+};
+export type Health = { source: string; ok: boolean; elapsedMs: number; detail: string; at: number };
+export type Snapshot = {
+  at: number; assets: Security[]; aquotes: Record<string, AQuote>; markets: Market[]; health: Health[];
+  fx: { bid: number; ask: number; sourceTime: number | null; receivedAt: number; source: string } | null;
+  mode: 'live'; pollingSeconds: number;
+};
+export type Settings = { fx: number; budget: number; holdHours: number; residualBps: number; exitBps: number; bufferBps: number; feeBps: number; minGapPct: number; ttlSeconds: number; actualFx: number | null };
+export const DEFAULT_SETTINGS: Settings = { fx: 6.66, budget: 500, holdHours: 8, residualBps: 10, exitBps: 20, bufferBps: 10, feeBps: 9, minGapPct: 0, ttlSeconds: 30, actualFx: null };
+export function normalizeSettings(value:unknown):Settings {
+  const out={...DEFAULT_SETTINGS};
+  if(!value||typeof value!=='object'||Array.isArray(value))return out;
+  const data=value as Record<string,unknown>;
+  for(const key of Object.keys(out) as (keyof Settings)[]){
+    const n=data[key];
+    if(typeof n!=='number'||!Number.isFinite(n)||n<0)continue;
+    if(key==='actualFx'||key==='fx'){if(n>0&&n<=1000)out[key]=n;}
+    else if(key==='ttlSeconds'){if(n>=1&&n<=120)out[key]=n;}
+    else if(n<=10_000_000)out[key]=n;
+  }
+  return out;
+}

@@ -1,0 +1,78 @@
+import type { Market, Settings, Snapshot } from './market-types';
+export type Pair = { id: string; asset: string; buy: Market; sell: Market; shares: number; buyPrice: number | null; sellPrice: number | null; gapPct: number | null; gross: number | null; fees: number | null; funding: number | null; net: number | null; reasons: string[]; costs: { residual: number; exit: number; buffer: number }; };
+const finitePositive = (x: number) => Number.isFinite(x) && x > 0;
+export function vwap(levels: {price:number; shares:number}[], shares: number): number | null {
+  if (!finitePositive(shares)) return null;
+  let rest=shares, value=0;
+  for (const level of levels) {
+    if (!finitePositive(level.price) || !finitePositive(level.shares)) return null;
+    const take=Math.min(rest,level.shares); value+=take*level.price;rest-=take;
+    if(rest <= Math.max(1e-10,shares*1e-10)) return value/shares;
+  }
+  return null;
+}
+export function ageSeconds(ts: number | null, now=Date.now()) { return ts === null ? Infinity : Math.max(0,(now-ts)/1000); }
+export function chinaSession(now=Date.now()): string {
+  const d=new Date(now+8*3600_000), day=d.getUTCDay(), m=d.getUTCHours()*60+d.getUTCMinutes();
+  if(day===0||day===6)return '周末参考';
+  if(m>=570&&m<690||m>=780&&m<897)return '交易时段 · 假日待核';
+  if(m>=690&&m<780)return '午间休市';
+  if(m>=897&&m<900)return '收盘集合竞价';
+  return 'A股休市';
+}
+function conversion(m: Market, snap: Snapshot, now: number, ttl: number, side:'buy'|'sell'): number | null {
+  if(m.quote==='USDT')return 1;
+  if(!snap.fx||ageSeconds(snap.fx.sourceTime,now)>ttl||!finitePositive(snap.fx.bid)||!finitePositive(snap.fx.ask)||snap.fx.bid>snap.fx.ask)return null;
+  return side==='buy'?snap.fx.ask:snap.fx.bid;
+}
+export function marketMid(m: Market, snap: Snapshot, now=Date.now()): number | null {
+  if(!m.bids[0]||!m.asks[0]||m.status!=='trading')return null;
+  const factor=m.quote==='USDT'?1:(snap.fx&&ageSeconds(snap.fx.sourceTime,now)<60?(snap.fx.bid+snap.fx.ask)/2:null);
+  return factor ? (m.bids[0].price+m.asks[0].price)/2*factor : null;
+}
+export function calculatePairs(snap: Snapshot, s: Settings, now=Date.now()): Pair[] {
+  const results:Pair[]=[];
+  for(const asset of snap.assets){
+    const markets=snap.markets.filter(m=>m.asset===asset.id);
+    for(const buy of markets)for(const sell of markets){
+      if(buy.id===sell.id)continue;
+      const reasons:string[]=[];
+      if(buy.status!=='trading'||sell.status!=='trading')reasons.push('市场不可开仓');
+      if(buy.mapping!=='verified'||sell.mapping!=='verified')reasons.push('证券/迁移规则待核');
+      if(ageSeconds(buy.sourceTime,now)>s.ttlSeconds||ageSeconds(sell.sourceTime,now)>s.ttlSeconds)reasons.push('盘口过期或缺少源时间');
+      if((buy.sourceTime??0)>now+5000||(sell.sourceTime??0)>now+5000)reasons.push('行情源时钟超前');
+      if(buy.sourceTime&&sell.sourceTime&&Math.abs(buy.sourceTime-sell.sourceTime)>5000)reasons.push('两所报价相差超过5秒');
+      const cb=conversion(buy,snap,now,s.ttlSeconds,'buy'),cs=conversion(sell,snap,now,s.ttlSeconds,'sell');
+      if(cb===null||cs===null)reasons.push('USDC/USDT汇率不可用');
+      if(!buy.quantityStep||!sell.quantityStep)reasons.push('数量步长待核');
+      const p=buy.asks[0]?.price;
+      if((buy.bids[0]&&buy.asks[0]&&buy.bids[0].price>=buy.asks[0].price)||(sell.bids[0]&&sell.asks[0]&&sell.bids[0].price>=sell.asks[0].price))reasons.push('盘口交叉或锁定');
+      // Common share lattice: all supported quantities are powers of ten; reject other grids until explicitly supported.
+      const steps=[buy.quantityStep,sell.quantityStep].filter((x):x is number=>!!x);
+      const step=Math.max(...steps,0.01);
+      if(steps.some(x=>Math.abs(Math.log10(x)-Math.round(Math.log10(x)))>1e-8))reasons.push('不支持的数量步长');
+      let q=p&&cb?Math.floor((s.budget/(p*cb)+1e-10)/step)*step:0;
+      let ap=vwap(buy.asks,q),bp=vwap(sell.bids,q);
+      if(ap&&cb&&q*ap*cb>s.budget){q=Math.floor((s.budget/(ap*cb)+1e-10)/step)*step;ap=vwap(buy.asks,q);bp=vwap(sell.bids,q);}
+      if(ap===null||bp===null||q<=0)reasons.push('目标规模深度不足');
+      if(q<(buy.minShares??0)||q<(sell.minShares??0))reasons.push('小于最小下单量');
+      if(buy.maxShares===0||sell.maxShares===0)reasons.push('市价单限额为0，IOC路径待核');
+      else if(q>(buy.maxShares??Infinity)||q>(sell.maxShares??Infinity))reasons.push('超过单笔数量限制');
+      if(ap!==null&&q*ap<(buy.minNotional??0)||bp!==null&&q*bp<(sell.minNotional??0))reasons.push('小于最小名义金额');
+      const a=ap!==null&&cb!==null?ap*cb:null,b=bp!==null&&cs!==null?bp*cs:null;
+      const gross=a!==null&&b!==null?(b-a)*q:null;
+      const gapPct=a!==null&&b!==null?(b/a-1)*100:null;
+      const notion=a!==null&&b!==null?(a+b)*q:null;
+      const feeBuy=buy.fee??s.feeBps/10000,feeSell=sell.fee??s.feeBps/10000;
+      const fees=a!==null&&b!==null?2*q*(a*feeBuy+b*feeSell):null;
+      const knownFunding=buy.funding!==null&&sell.funding!==null&&!!buy.fundingHours&&!!sell.fundingHours;
+      const funding=knownFunding&&a!==null&&b!==null?q*(-a*buy.funding!*s.holdHours/buy.fundingHours!+b*sell.funding!*s.holdHours/sell.fundingHours!):null;
+      if(!knownFunding)reasons.push('资金费数据不完整');
+      const base=notion!==null?notion/2:0;
+      const costs={residual:base*s.residualBps/10000,exit:base*s.exitBps/10000,buffer:base*s.bufferBps/10000};
+      const net=gross!==null&&fees!==null&&funding!==null?gross-fees+funding-costs.residual-costs.exit-costs.buffer:null;
+      results.push({id:buy.id+'>'+sell.id,asset:asset.id,buy,sell,shares:q,buyPrice:a,sellPrice:b,gapPct,gross,fees,funding,net,reasons:[...new Set(reasons)],costs});
+    }
+  }
+  return results.sort((a,b)=>(a.reasons.length?1:0)-(b.reasons.length?1:0)||(b.net??-Infinity)-(a.net??-Infinity));
+}
