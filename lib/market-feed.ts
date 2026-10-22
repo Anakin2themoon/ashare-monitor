@@ -5,6 +5,7 @@ import { getMarketBinding } from './market-binding';
 import { GOVERNED_PROVIDERS } from '../scripts/market-request-governor.mjs';
 import { publicMarketHosts } from '../scripts/public-market-route.mjs';
 import { loadBinanceSnapshot } from './binance-snapshot';
+import {zhongjiMarket} from './zhongji-market';
 import {loadExtraVenues} from './extra-venues';
 
 // Public market data only. Each request has a deadline; failed feeds remain missing.
@@ -108,6 +109,7 @@ async function buildSnapshot():Promise<Snapshot>{
     const f=fees.find((x:Json)=>x.symbol===m.symbol);
     m={...m,status:spec?.status==='TRADING'&&spec?.underlyingType==='CN_EQUITY'?'trading':'restricted',bids:levels(b.bids,1,true),asks:levels(b.asks),sourceTime:timestamp(b.E??b.T),receivedAt:Date.now(),mark:positive(p.markPrice),index:positive(p.indexPrice),funding:numberOrNull(p.lastFundingRate),fundingHours:positive(f?.fundingIntervalHours),quantityStep:positive(spec?.filters?.find((f:Json)=>f.filterType==='LOT_SIZE')?.stepSize),minShares:positive(spec?.filters?.find((f:Json)=>f.filterType==='LOT_SIZE')?.minQty),maxShares:positive(spec?.filters?.find((f:Json)=>f.filterType==='MARKET_LOT_SIZE')?.maxQty),minNotional:positive(spec?.filters?.find((f:Json)=>f.filterType==='MIN_NOTIONAL')?.notional)};
     markets.push(safeBook(m));
+    markets.push(safeBook(zhongjiMarket(data)));
     health.push({source:'Binance公共采集链路',ok:true,elapsedMs:0,at:Date.now(),detail:'本机现有网络 → 官方fapi公共行情 → Cloudflare；10秒采集，源时间保留；无需API Key'});
   }));
   jobs.push(run('Bitget',async()=>{
@@ -131,8 +133,8 @@ async function buildSnapshot():Promise<Snapshot>{
   }));
   await Promise.all(jobs);
   // Preserve failed sources as visible rows rather than silently dropping a venue.
-  const expected:[string,Venue,string,'USDT'|'USDC',string][]=[['CXMT','Binance','CXMTUSDT','USDT',SOURCES.binance],['CXMT','Bitget','CXMTUSDT','USDT',SOURCES.bitget],['CXMT','MEXC','CXMTSTOCK_USDT','USDT',SOURCES.mexc],['CXMT','Lighter','CXMT / 217','USDC',SOURCES.lighter],...['CXMT','CAMBRICON','GIGADEV'].map(a=>[a,'trade.xyz','xyz:'+a,'USDC',SOURCES.xyz] as [string,Venue,string,'USDT'|'USDC',string]),...SECURITIES.filter(s=>s.gate).map(s=>[s.id,'Gate',s.gate+'_USDT','USDT',SOURCES.gate] as [string,Venue,string,'USDT'|'USDC',string])];
-  for(const [asset,venue,symbol,quote,evidence] of expected)if(!markets.some(m=>m.venue===venue&&m.asset===asset))markets.push({...shell(asset,venue,symbol,quote,evidence),error:health.find(h=>h.source===venue)?.detail??'行情不可用'});
+  const expected:[string,Venue,string,'USDT'|'USDC',string][]=[['ZHONGJI','Binance','ZHONGJIUSDT','USDT',SOURCES.binanceZhongji],['CXMT','Binance','CXMTUSDT','USDT',SOURCES.binance],['CXMT','Bitget','CXMTUSDT','USDT',SOURCES.bitget],['CXMT','MEXC','CXMTSTOCK_USDT','USDT',SOURCES.mexc],['CXMT','Lighter','CXMT / 217','USDC',SOURCES.lighter],...['CXMT','CAMBRICON','GIGADEV'].map(a=>[a,'trade.xyz','xyz:'+a,'USDC',SOURCES.xyz] as [string,Venue,string,'USDT'|'USDC',string]),...SECURITIES.filter(s=>s.gate).map(s=>[s.id,'Gate',s.gate+'_USDT','USDT',SOURCES.gate] as [string,Venue,string,'USDT'|'USDC',string])];
+  for(const [asset,venue,symbol,quote,evidence] of expected)if(!markets.some(m=>m.venue===venue&&m.asset===asset))markets.push({...shell(asset,venue,symbol,quote,evidence,asset==='ZHONGJI'?'pending':'verified'),error:health.find(h=>h.source===venue)?.detail??'行情不可用'});
   return {at:Date.now(),assets:SECURITIES,aquotes,markets,health,fx,mode:'live',pollingSeconds:15};
 }
 export async function getSnapshot():Promise<Snapshot>{

@@ -1,11 +1,11 @@
 import {getMarketBinding} from './market-binding.ts';
-const symbols=['CXMT','AAPL','NVDA','TSLA','MSFT','AMZN','META','GOOGL','AMD','INTC','PLTR','COIN','HOOD','MSTR','CRCL','MU','ORCL','AVGO','NFLX','BABA','TSM'].map(s=>s+'USDT');
+import {BINANCE_SYMBOLS as symbols,binanceUnderlyingType} from '../scripts/binance-symbols.mjs';
 export function validateBinanceSnapshot(data:any,now=Date.now()):boolean{
  if(!data||!Number.isFinite(data.collectedAt)||Math.abs(now-data.collectedAt)>60000||!Number.isFinite(data.metaAt)||data.metaAt>now+60000||now-data.metaAt>180000||!Array.isArray(data.info?.symbols)||!Array.isArray(data.book)||!Array.isArray(data.premium)||!Array.isArray(data.funding)||!Array.isArray(data.depth?.bids)||!Array.isArray(data.depth?.asks))return false;
  if(data.info.symbols.length>symbols.length||data.book.length>symbols.length||data.premium.length>symbols.length||data.funding.length>symbols.length)return false;
  const known=new Set(data.info.symbols.map((s:any)=>s.symbol));
  if(known.size!==data.info.symbols.length||!known.has('CXMTUSDT'))return false;
- for(const s of data.info.symbols)if(!symbols.includes(s.symbol)||s.quoteAsset!=='USDT'||s.baseAsset!==s.symbol.replace(/USDT$/,'')||s.contractType!=='TRADIFI_PERPETUAL'||s.underlyingType!==(s.symbol==='CXMTUSDT'?'CN_EQUITY':'EQUITY'))return false;
+ for(const s of data.info.symbols)if(!symbols.includes(s.symbol)||s.quoteAsset!=='USDT'||s.baseAsset!==s.symbol.replace(/USDT$/,'')||s.contractType!=='TRADIFI_PERPETUAL'||s.underlyingType!==binanceUnderlyingType(s.symbol))return false;
  const validTime=(v:any)=>Number.isFinite(Number(v))&&Number(v)>0&&Number(v)<=now+60000;
  if(!validTime(data.depth.E??data.depth.T))return false;
  for(const rows of [data.book,data.premium]){

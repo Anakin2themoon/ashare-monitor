@@ -1,4 +1,5 @@
-const symbols=new Set(['CXMTUSDT',...['AAPL','NVDA','TSLA','MSFT','AMZN','META','GOOGL','AMD','INTC','PLTR','COIN','HOOD','MSTR','CRCL','MU','ORCL','AVGO','NFLX','BABA','TSM'].map(s=>s+'USDT')]);
+import {BINANCE_SYMBOLS} from './binance-symbols.mjs';
+const symbols=new Set(BINANCE_SYMBOLS);
 // Fixed public-data allowlist: never accept arbitrary hosts, signed endpoints,
 // credentials, trading methods, or unbounded depth parameters.
 export function binancePublicUrl(target) {

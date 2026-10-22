@@ -2,6 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {MarketRequestGovernor} from './market-request-governor.mjs';
+import {BINANCE_SYMBOLS} from './binance-symbols.mjs';
 const root=fileURLToPath(new URL('../',import.meta.url)),runtime=path.join(root,'.sites-runtime');
 const config=JSON.parse(fs.readFileSync(path.join(runtime,'binance-collector.json'),'utf8'));
 if(config.endpoint!=='https://ashare.date/api/binance/snapshot'||typeof config.ingestKey!=='string'||config.ingestKey.length<32)throw Error('Invalid Binance collector configuration');
@@ -12,7 +13,7 @@ process.on('exit',()=>{try{if(fs.readFileSync(lock,'utf8')===String(process.pid)
 const stateFile=path.join(runtime,'binance-governor-state.json');
 let state={};try{state=JSON.parse(fs.readFileSync(stateFile,'utf8'));}catch{}
 const governor=new MarketRequestGovernor({state,save:async data=>fs.writeFileSync(stateFile,JSON.stringify(data))});
-const wanted=new Set(['CXMT','AAPL','NVDA','TSLA','MSFT','AMZN','META','GOOGL','AMD','INTC','PLTR','COIN','HOOD','MSTR','CRCL','MU','ORCL','AVGO','NFLX','BABA','TSM'].map(s=>s+'USDT'));
+const wanted=new Set(BINANCE_SYMBOLS);
 async function read(target){const r=await governor.request('binance',target);if(r.status!==200){let e;try{e=JSON.parse(r.body);}catch{}throw Error(e?.error??'Binance HTTP '+r.status);}return JSON.parse(r.body);}
 let meta=null,stopping=false;
 async function sample(){

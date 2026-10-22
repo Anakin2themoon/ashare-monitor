@@ -15,3 +15,9 @@ test('old source book times remain old instead of being replaced by ingestion ti
  const data=fixture();data.book[0].time=now-600000;assert.equal(validateBinanceSnapshot(data,now),true);assert.equal(data.book[0].time,now-600000);
  data.book[0].time=now+120000;assert.equal(validateBinanceSnapshot(data,now),false);
 });
+test('ZHONGJI is explicitly allowed as HK_EQUITY and cannot be mislabeled as A-share equity',()=>{
+ const data=fixture();data.info.symbols.push({symbol:'ZHONGJIUSDT',baseAsset:'ZHONGJI',quoteAsset:'USDT',underlyingType:'HK_EQUITY',contractType:'TRADIFI_PERPETUAL'});
+ data.book.push({symbol:'ZHONGJIUSDT',time:now,bidPrice:'140',askPrice:'141',bidQty:'50',askQty:'50'});
+ assert.equal(validateBinanceSnapshot(data,now),true);
+ data.info.symbols[1].underlyingType='CN_EQUITY';assert.equal(validateBinanceSnapshot(data,now),false);
+});

@@ -88,3 +88,7 @@ Windows本地建议用 `.\scripts\start-local.ps1` 启动（Node 24），会在�
 
 ### 开平成本校验
 资金费表的成本列改为“开平成本情景（含预留）”，可展开核验四笔手续费、两腿当前盘口往返点差和三项风险预留。单腿开/平手续费分别按实际VWAP名义金额×单次taker费率，公开目录与设置估计逐腿标注，账户费率尚未核实。基差/退出/缓冲按双腿实际开仓额的一半计算：默认10+20+10bps，满额10,000U时合计20U；这些是风险预留，不是平台实收费用。当前VWAP已含可见深度冲击，退出冲击参数为额外未来压力，避免解释成同一笔冲击重复扣费。60项测试通过；独立现场复算报告见 ../docs/开平成本数据校验.md。
+
+### Binance中际旭创 ZHONGJI（2026-10-22）
+A股观察项新增中际旭创300308.SZ；Binance准确合约ticker为ZHONGJIUSDT。实时exchangeInfo已核验TRADIFI_PERPETUAL、TRADING、HK_EQUITY，官方公告底层为H股3308.HK；因此映射保留pending，仅A/H跨市场参考，不提供同股套利方向，也不参与有效套利或最大有效偏离统计。采集复用原bookTicker、premiumIndex和fundingInfo全量请求，不增加Binance请求频率；共享符号白名单22项，严格按symbol验证underlyingType，保留源时间。腾讯A股参考仍按设置6.66折算；禁止以该折算冒充H股现货参考。62项测试通过。
+官方来源：https://www.binance.com/en/support/announcement/detail/343eff2647754fb1bd0664bba24e9a36
