@@ -19,12 +19,14 @@ let meta=null,stopping=false;
 async function sample(){
  if(!meta||Date.now()-meta.metaAt>=60000){
   const info=await read('/fapi/v1/exchangeInfo'),funding=await read('/fapi/v1/fundingInfo');
-  meta={info:{rateLimits:info.rateLimits,symbols:info.symbols.filter(s=>wanted.has(s.symbol))},funding:funding.filter(s=>wanted.has(s.symbol)),metaAt:Date.now()};
+  const rawSchedule=await read('/fapi/v1/tradingSchedule'),schedule={updateTime:rawSchedule.updateTime,marketSchedules:{EQUITY:rawSchedule.marketSchedules?.EQUITY}},fundingHistory=(await read('/fapi/v1/fundingRate?limit=1000')).filter(s=>wanted.has(s.symbol));
+  meta={info:{rateLimits:info.rateLimits,symbols:info.symbols.filter(s=>wanted.has(s.symbol))},funding:funding.filter(s=>wanted.has(s.symbol)),schedule,fundingHistory,scheduleAt:Date.now(),historyAt:Date.now(),metaAt:Date.now()};
  }
  const book=(await read('/fapi/v1/ticker/bookTicker')).filter(s=>wanted.has(s.symbol));
  const premium=(await read('/fapi/v1/premiumIndex')).filter(s=>wanted.has(s.symbol));
  const depth=await read('/fapi/v1/depth?symbol=CXMTUSDT&limit=100');
- const data={...meta,book,premium,depth,collectedAt:Date.now(),transport:'local-official-public',diagnostics:governor.diagnostics('binance')};
+ const usdIndex=await read('/fapi/v1/assetIndex?symbol=USDTUSD');
+ const data={...meta,book,premium,depth,usdIndex,collectedAt:Date.now(),transport:'local-official-public',diagnostics:governor.diagnostics('binance')};
  const r=await fetch(config.endpoint,{method:'POST',headers:{Authorization:'Bearer '+config.ingestKey,'Content-Type':'application/json'},body:JSON.stringify(data),signal:AbortSignal.timeout(12000)});
  if(!r.ok)throw Error('Binance upload HTTP '+r.status);
  const receipt=await r.json();console.log(new Date().toISOString()+' Binance upload '+receipt.count+' contracts');

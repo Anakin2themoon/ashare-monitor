@@ -6,9 +6,10 @@ export function retryAfterMs(value,now){
  const date=Date.parse(value);return Number.isFinite(date)?Math.max(0,date-now):0;
 }
 export function requestPolicy(provider,url){
- const u=new URL(url),p=u.pathname,meta=/\/(exchangeInfo|fundingInfo|contracts|detail)$/.test(p);
- const weight=provider!=='binance'?1:p.endsWith('/fundingInfo')?0:p.endsWith('/bookTicker')?5:p.endsWith('/premiumIndex')?(u.searchParams.has('symbol')?1:10):p.endsWith('/depth')?5:1;
- return {interval:provider==='mexc'?500:250,ttl:meta?60000:3000,weight,funding:p.endsWith('/fundingInfo')};
+ const u=new URL(url),p=u.pathname,meta=/\/(exchangeInfo|fundingInfo|fundingRate|tradingSchedule|contracts|detail)$/.test(p);
+ const funding=p.endsWith('/fundingInfo')||p.endsWith('/fundingRate');
+ const weight=provider!=='binance'?1:funding?0:p.endsWith('/bookTicker')?5:p.endsWith('/premiumIndex')?(u.searchParams.has('symbol')?1:10):p.endsWith('/depth')||p.endsWith('/tradingSchedule')?5:1;
+ return {interval:provider==='mexc'?500:250,ttl:meta?60000:3000,weight,funding};
 }
 export class MarketRequestGovernor {
  diagnostics(provider){const s=this.state[provider];return s?{provider,requests:s.requests,lastStart:s.lastStart,retryAt:s.until,status:s.status,reason:s.reason,detail:s.detail??'',evidence:s.evidence??null,weightLimit:s.weightLimit,cooling:s.until>this.clock()}: {provider,requests:0,cooling:false};}

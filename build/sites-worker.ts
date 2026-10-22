@@ -2,11 +2,28 @@ import handler from "vinext/server/fetch-handler";
 import { runWithConnectorBinding } from "../lib/connector-context";
 import type { ConnectorBinding } from "../lib/connector-contract.mjs";
 import { runWithMarketBinding } from '../lib/market-binding';
+import {LIVE_STATUS} from '../lib/trading-modes';
 export { MarketGovernor } from '../workers/market-governor';
 
 export default {
+  async scheduled(_event:ScheduledController,env:Cloudflare.Env,ctx:ExecutionContext){
+    if(env.MARKET_GOVERNOR)ctx.waitUntil(env.MARKET_GOVERNOR.get(env.MARKET_GOVERNOR.idFromName('paper-engine-v1')).fetch(new Request('https://internal/paper/tick',{method:'POST'})).then(()=>{}));
+  },
   fetch(request: Request, env: Cloudflare.Env, ctx: ExecutionContext<{ CONNECTORS?: ConnectorBinding }>) {
     const pathname=new URL(request.url).pathname;
+    if(pathname==='/api/live/status')return request.method==='GET'?Response.json(LIVE_STATUS,{headers:{'Cache-Control':'no-store'}}):new Response('Live execution disabled',{status:403});
+    if(pathname.startsWith('/api/live/'))return new Response('Live execution disabled',{status:403});
+    if(pathname==='/api/paper/status'||pathname==='/api/paper/control'){
+      if(pathname.endsWith('/status')){
+        if(request.method!=='GET')return new Response('GET only',{status:405});
+        // The private Sites publication reads the canonical Cloudflare account, never starts another paper account.
+        if(new URL(request.url).hostname!=='ashare.date')return fetch('https://ashare.date/api/paper/status',{headers:{Accept:'application/json'},signal:AbortSignal.timeout(8000)});
+      }else if(request.method!=='POST'||!env.PAPER_CONTROL_KEY||request.headers.get('Authorization')!=='Bearer '+env.PAPER_CONTROL_KEY)return new Response('Unauthorized',{status:401});
+      if(!env.MARKET_GOVERNOR)return new Response('Paper storage unavailable',{status:503});
+      const stub=env.MARKET_GOVERNOR.get(env.MARKET_GOVERNOR.idFromName('paper-engine-v1'));
+      return stub.fetch(new Request('https://internal/paper/'+(pathname.endsWith('/status')?'status':'control'),{method:request.method,...(request.method==='POST'?{body:request.body,duplex:'half'}:{})} as RequestInit));
+    }
+    if(pathname.startsWith('/api/paper/'))return new Response('Unsupported paper operation',{status:403});
     if(pathname==='/api/venues/snapshot'){
       if(!env.MARKET_GOVERNOR)return new Response('Storage unavailable',{status:503});
       if(!['GET','POST'].includes(request.method))return new Response('Method not allowed',{status:405});

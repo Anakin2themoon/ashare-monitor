@@ -4,8 +4,35 @@ import { longbridgeQuotes } from '../lib/longbridge-reference';
 import { US_SECURITIES } from '../lib/registry';
 import { validateBinanceSnapshot } from '../lib/binance-snapshot';
 import {validateExtraVenues} from '../lib/extra-venues';
+import {advancePaper,initialPaper,type PaperState} from '../lib/paper-strategy';
+import {paperFrame} from '../lib/paper-inputs';
 export class MarketGovernor extends DurableObject<Cloudflare.Env> {
  private governor!:MarketRequestGovernor;
+ private paperPending:Promise<PaperState>|null=null;
+ private async tickPaper():Promise<PaperState>{
+  if(this.paperPending)return this.paperPending;
+  this.paperPending=(async()=>{
+   try{
+    const ns=this.env.MARKET_GOVERNOR;if(!ns)throw Error('行情存储未配置');
+    const read=async(name:string,path:string)=>{const r=await ns.get(ns.idFromName(name)).fetch('https://internal/'+path);if(!r.ok)throw Error(path+' HTTP '+r.status);return r.json();};
+    const [binance,cash]=await Promise.all([read('binance-public-snapshot-v1','binance'),read('longbridge-cash-v1','cash')]);
+    return await this.ctx.blockConcurrencyWhile(async()=>{
+     const old=await this.ctx.storage.get<PaperState>('paper')??initialPaper();const state=advancePaper(old,paperFrame(binance,cash));
+     await this.ctx.storage.put('paper',state);
+     const newEvents=state.events.filter(e=>e.id>old.sequence);for(const e of newEvents)await this.ctx.storage.put('paper-event:'+String(e.id).padStart(12,'0'),e);
+     for(const p of state.positions.filter(p=>p.closedAt&&(p.closedAt>old.lastTick||p.funding!==old.positions.find(o=>o.id===p.id)?.funding)))await this.ctx.storage.put('paper-trade:'+p.id,p);
+     // Keep active and recent closed positions for late funding reconciliation; journal persists independently.
+     const closed=state.positions.filter(p=>p.status==='CLOSED');if(closed.length>50){state.positions=state.positions.filter(p=>p.status==='OPEN'||closed.indexOf(p)>=closed.length-50);await this.ctx.storage.put('paper',state);}
+     return state;
+    });
+   }catch(e){
+    const state=await this.ctx.storage.get<PaperState>('paper')??initialPaper();state.feedError=e instanceof Error?e.message:'采集异常';
+    // Advance without executable input: keep positions open, flag deadline breach, never fabricate an exit.
+    const next=advancePaper(state,{now:Date.now(),binanceAt:0,cashCollectedAt:0,fx:null,scheduleAt:0,sessions:[],quotes:[],funding:[],historyAt:0,error:state.feedError});await this.ctx.storage.put('paper',next);return next;
+   }finally{await this.ctx.storage.setAlarm(Date.now()+10000);}
+  })().finally(()=>{this.paperPending=null;});return this.paperPending;
+ }
+ async alarm(){await this.tickPaper();}
  constructor(ctx:DurableObjectState,env:Cloudflare.Env){
   super(ctx,env);
   ctx.blockConcurrencyWhile(async()=>{
@@ -15,6 +42,17 @@ export class MarketGovernor extends DurableObject<Cloudflare.Env> {
  }
  async fetch(request:Request):Promise<Response>{
   const path=new URL(request.url).pathname;
+  if(path==='/paper/status'){
+   if(request.method!=='GET')return new Response('GET only',{status:405});
+   const state=await this.ctx.storage.get<PaperState>('paper');return Response.json({state:state??initialPaper(),persisted:!!state,nextAlarm:await this.ctx.storage.getAlarm(),serverTime:Date.now(),runtime:'cloudflare-durable-alarm',liveOrdersAllowed:false},{headers:{'Cache-Control':'no-store'}});
+  }
+  if(path==='/paper/tick'&&request.method==='POST')return Response.json(await this.tickPaper());
+  if(path==='/paper/control'&&request.method==='POST'){
+   let body:{action?:string;mode?:string};try{body=await request.json() as typeof body;}catch{return new Response('Invalid JSON',{status:400});}if(!body||Object.keys(body).some(k=>!['action','mode'].includes(k))||body.mode!=='paper'||!['pause','resume'].includes(body.action??''))return new Response('Paper pause/resume only',{status:400});
+   if(this.paperPending)await this.paperPending;
+   await this.ctx.blockConcurrencyWhile(async()=>{const state=await this.ctx.storage.get<PaperState>('paper')??initialPaper();state.enabled=body.action==='resume';const e={id:++state.sequence,at:Date.now(),type:'CONTROL',message:'模拟账户运维 '+body.action};state.events.push(e);state.events=state.events.slice(-150);await this.ctx.storage.put('paper-event:'+String(e.id).padStart(12,'0'),e);await this.ctx.storage.put('paper',state);});
+   return Response.json(await this.tickPaper());
+  }
   if(path==='/venues'){
    if(request.method==='POST'){
     const text=await request.text();if(text.length>250000)return new Response('Payload too large',{status:413});

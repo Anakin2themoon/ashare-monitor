@@ -92,3 +92,7 @@ Windows本地建议用 `.\scripts\start-local.ps1` 启动（Node 24），会在�
 ### Binance中际旭创 ZHONGJI（2026-10-22）
 A股观察项新增中际旭创300308.SZ；Binance准确合约ticker为ZHONGJIUSDT。实时exchangeInfo已核验TRADIFI_PERPETUAL、TRADING、HK_EQUITY，官方公告底层为H股3308.HK；因此映射保留pending，仅A/H跨市场参考，不提供同股套利方向，也不参与有效套利或最大有效偏离统计。采集复用原bookTicker、premiumIndex和fundingInfo全量请求，不增加Binance请求频率；共享符号白名单22项，严格按symbol验证underlyingType，保留源时间。腾讯A股参考仍按设置6.66折算；禁止以该折算冒充H股现货参考。62项测试通过。
 官方来源：https://www.binance.com/en/support/announcement/detail/343eff2647754fb1bd0664bba24e9a36
+
+### Binance美股收敛模拟账户
+新增“模拟套利”页面及独立10,000U持久化账本。规则：可成交侧严格偏离正股>2%，不同合约/正股源时间连续3次且持续20秒确认；每仓2,000U、最多3仓/6,000U，1倍名义敞口。美东20:00至09:15入场，09:25开始强制退出；使用Binance官方EQUITY交易日程及USDTUSD指数。开仓即挂虚拟reduce-only收敛限价单，目标剩余偏离0.2%，每30秒用有效正股参考修正；限价需后续穿价1tick且满足可见量25%才撮合，市价5bps冲击，手续费单笔9bps估计。
+Cloudflare每分钟Cron唤醒paper-engine-v1对象，持久化Alarm每10秒采样，浏览器不参与执行。GET /api/paper/status为只读状态；私有Sites读同一个ashare.date账户。POST /api/paper/control只接受Bearer PAPER_CONTROL_KEY及paper pause/resume，不能重置本金或开启实盘。GET /api/live/status始终禁用实盘，下单路径未实现、没有交易签名器。行情来自现有本机公共/长桥采集，本机需在线。完整设计与自检见 ../docs/Binance美股收敛模拟程序.md。
