@@ -7,7 +7,7 @@ import { publicMarketHosts } from '../scripts/public-market-route.mjs';
 import { loadBinanceSnapshot } from './binance-snapshot';
 import {zhongjiMarket} from './zhongji-market';
 import {unitreeBinanceMarket} from './unitree-market';
-import {lighterRate,lighterTime} from './extra-venues';
+import {chinaLighterMarket} from './china-lighter-market';
 import {loadExtraVenues} from './extra-venues';
 
 // Public market data only. Each request has a deadline; failed feeds remain missing.
@@ -129,14 +129,9 @@ async function buildSnapshot():Promise<Snapshot>{
     m={...m,status:c.state===0?'trading':'restricted',bids:levels(b.data?.bids,mult,true),asks:levels(b.data?.asks,mult),sourceTime:timestamp(b.data?.timestamp??b.data?.ts),receivedAt:Date.now(),quantityStep:positive(c.volUnit)?Number(c.volUnit)*mult:null,minShares:Number(c.minVol)*mult,maxShares:Number(c.maxVol)*mult,fee:numberOrNull(c.takerFeeRate),error:'盘前迁移与指数规则待核；缺少可靠源时间时不计算有效机会'};markets.push(safeBook(m));
   }));
   jobs.push(run('Lighter',async()=>{
-    let extra:any;try{extra=(await loadExtraVenues()).lighter;if(extra.error||Date.now()-extra.catalogAt>180000)throw Error(extra.error??'Lighter采集过期');}catch(e){health.push({source:'Lighter公共采集',ok:false,elapsedMs:0,at:Date.now(),detail:String(e)});}
-    const c=extra?.details.find((x:Json)=>x.symbol==='UNITREE'&&x.market_type==='perp');
-    if(c){const q=extra.quotes[c.market_id],f=q?.stats;const unitree:Market={...shell('UNITREE','Lighter','UNITREE / '+c.market_id,'USDC',SOURCES.lighter,Number(c.multiplier)===1?'verified':'pending'),status:c.status==='active'&&!c.is_frozen&&!c.market_config?.force_reduce_only?'trading':'restricted',bids:levels([[q?.ticker?.b?.price,q?.ticker?.b?.size]],1,true),asks:levels([[q?.ticker?.a?.price,q?.ticker?.a?.size]]),sourceTime:lighterTime(q?.bookTime),receivedAt:Date.now(),quantityStep:10**-Number(c.supported_size_decimals),minShares:positive(c.min_base_amount),minNotional:positive(c.min_quote_amount),fee:c.is_taker_fee_enabled===false?0:lighterRate(c.taker_fee),mark:positive(f?.mark_price),index:positive(f?.index_price),funding:lighterRate(f?.current_funding_rate),fundingLast:lighterRate(f?.funding_rate),fundingHours:1,fundingBase:'index',fundingObservedAt:lighterTime(q?.statsTime),fundingNext:f?.funding_timestamp?(Math.floor(Number(f.funding_timestamp)/3600000)+1)*3600000:null,fundingKind:'predicted'};markets.push(safeBook(unitree));}
-    if(!c)markets.push({...shell('UNITREE','Lighter','UNITREE / 220','USDC',SOURCES.lighter),error:health.find(h=>h.source==='Lighter公共采集')?.detail??'官方目录无此合约'});
-    let m=shell('CXMT','Lighter','CXMT / 217','USDC',SOURCES.lighter,'pending');
-    const [directory,b]=await Promise.all([metadata('lighter',()=>json('https://mainnet.zklighter.elliot.ai/api/v1/orderBooks')),json('https://mainnet.zklighter.elliot.ai/api/v1/orderBookOrders?market_id=217&limit=100')]);
-    const spec=directory.order_books?.find((x:Json)=>x.market_id===217&&x.symbol==='CXMT');
-    m={...m,status:spec?.status==='active'?'trading':'restricted',bids:levels(b.bids,1,true),asks:levels(b.asks),receivedAt:Date.now(),error:'证券倍率与源快照时间待核，暂不列为有效组合'};markets.push(safeBook(m));
+    const extra=(await loadExtraVenues()).lighter;
+    if(extra.error||Date.now()-extra.catalogAt>180000)throw Error(extra.error??'Lighter目录过期');
+    for(const asset of ['CXMT','UNITREE'] as const)markets.push(safeBook(chinaLighterMarket(extra,asset)));
   }));
   await Promise.all(jobs);
   // Preserve failed sources as visible rows rather than silently dropping a venue.
