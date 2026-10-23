@@ -17,7 +17,7 @@ export type Snapshot = {
   at: number; assets: Security[]; aquotes: Record<string, AQuote>; markets: Market[]; health: Health[];
   fx: { bid: number; ask: number; sourceTime: number | null; receivedAt: number; source: string } | null;
   mode: 'live'; pollingSeconds: number;
-  region?:'CN'|'US';
+  region?:'CN'|'US'|'ALL';
   hkdFx?:HkdFx|null;
 };
 export type Settings = { fx: number; usdPerUsdt:number; budget: number; holdHours: number; residualBps: number; exitBps: number; bufferBps: number; feeBps: number; minGapPct: number; ttlSeconds: number; actualFx: number | null };
