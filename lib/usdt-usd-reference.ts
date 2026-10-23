@@ -1,0 +1,13 @@
+export function usdtUsdQuote(data:any,source:'Kraken'|'Coinbase',now=Date.now()){
+ const row=source==='Kraken'?data.error?.length?null:data.result?.USDTZUSD:data;
+ const bid=Number(source==='Kraken'?row?.b?.[0]:row?.bid),ask=Number(source==='Kraken'?row?.a?.[0]:row?.ask);
+ if(!Number.isFinite(bid)||!Number.isFinite(ask)||bid<=0||ask<bid)return null;
+ const tradeTime=source==='Kraken'?null:Date.parse(row?.time);if(tradeTime!==null&&(!Number.isFinite(tradeTime)||tradeTime>now+60000))return null;
+ return {bid,ask,source,tradeTime,observedAt:now};
+}
+export async function fetchUsdtUsd(fetcher:typeof fetch=fetch){
+ for(const [source,url] of [['Kraken','https://api.kraken.com/0/public/Ticker?pair=USDTUSD'],['Coinbase','https://api.exchange.coinbase.com/products/USDT-USD/ticker']] as const){
+  try{const r=await fetcher(url,{signal:AbortSignal.timeout(5000)});if(!r.ok)continue;const q=usdtUsdQuote(await r.json(),source);if(q)return q;}catch{}
+ }
+ throw Error('USD/USDT public bid/ask sources unavailable');
+}

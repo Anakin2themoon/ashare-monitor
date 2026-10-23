@@ -1,6 +1,7 @@
 import { DurableObject } from 'cloudflare:workers';
 import { MarketRequestGovernor } from '../scripts/market-request-governor.mjs';
 import { longbridgeQuotes } from '../lib/longbridge-reference';
+import {HK_SYMBOL,validHkdFx} from '../lib/hk-reference';
 import { US_SECURITIES } from '../lib/registry';
 import { validateBinanceSnapshot } from '../lib/binance-snapshot';
 import {validateExtraVenues} from '../lib/extra-venues';
@@ -76,14 +77,14 @@ export class MarketGovernor extends DurableObject<Cloudflare.Env> {
     const text=await request.text();if(text.length>250000)return new Response('Payload too large',{status:413});
     try{
      const data=JSON.parse(text),symbols=US_SECURITIES.map(a=>a.id),aquotes=longbridgeQuotes(data.rows,symbols);
-     if(!Number.isFinite(data.collectedAt)||Math.abs(Date.now()-data.collectedAt)>60000||!Object.keys(aquotes).length||!Array.isArray(data.rows)||data.rows.length>symbols.length||new Set(data.rows.map((r:any)=>r.symbol)).size!==data.rows.length||data.rows.some((r:any)=>!US_SECURITIES.some(a=>a.code===r.symbol)))return new Response('Invalid or incomplete quotes',{status:400});
+     if(!Number.isFinite(data.collectedAt)||Math.abs(Date.now()-data.collectedAt)>60000||!Object.keys(aquotes).length||!Array.isArray(data.rows)||data.rows.length>symbols.length+1||new Set(data.rows.map((r:any)=>r.symbol)).size!==data.rows.length||data.rows.some((r:any)=>r.symbol!==HK_SYMBOL&&!US_SECURITIES.some(a=>a.code===r.symbol))||(data.hkdFx!=null&&!validHkdFx(data.hkdFx)))return Response.json({error:'Invalid or incomplete quotes',schemaVersion:3,ageMs:Date.now()-data.collectedAt,rows:data.rows?.length,limit:symbols.length+1,usParsed:Object.keys(aquotes).length,fxValid:data.hkdFx==null||validHkdFx(data.hkdFx)},{status:400});
      const previous=await this.ctx.storage.get<{collectedAt:number}>('cash');
      if(previous&&previous.collectedAt>=data.collectedAt)return new Response('Out of order',{status:409});
      const rows=data.rows.map((r:any)=>({symbol:r.symbol,last_done:r.last_done,timestamp:r.timestamp,pre_market_quote:r.pre_market_quote,post_market_quote:r.post_market_quote,overnight_quote:r.overnight_quote}));
-     await this.ctx.storage.put('cash',{rows,collectedAt:data.collectedAt});return Response.json({ok:true,count:Object.keys(aquotes).length});
+     await this.ctx.storage.put('cash',{rows,collectedAt:data.collectedAt,hkdFx:data.hkdFx??null});return Response.json({ok:true,count:Object.keys(aquotes).length});
     }catch{return new Response('Invalid quotes',{status:400});}
    }
-   const data=await this.ctx.storage.get('cash');return data?Response.json(data,{headers:{'Cache-Control':'no-store'}}):Response.json({error:'长桥采集尚未上传'},{status:503});
+   const data=await this.ctx.storage.get<Record<string,unknown>>('cash');return data?Response.json({...data,schemaVersion:3},{headers:{'Cache-Control':'no-store'}}):Response.json({error:'长桥采集尚未上传',schemaVersion:3},{status:503});
   }
   if(request.method!=='GET')return new Response('GET only',{status:405});
   const u=new URL(request.url),provider=u.searchParams.get('provider')??'',target=u.searchParams.get('target')??'';

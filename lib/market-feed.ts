@@ -7,6 +7,7 @@ import { publicMarketHosts } from '../scripts/public-market-route.mjs';
 import { loadBinanceSnapshot } from './binance-snapshot';
 import {zhongjiMarket} from './zhongji-market';
 import {unitreeBinanceMarket} from './unitree-market';
+import {hkCashReference} from './hk-reference';
 import {chinaLighterMarket} from './china-lighter-market';
 import {loadExtraVenues} from './extra-venues';
 
@@ -52,11 +53,11 @@ export function shell(asset:string,venue:Venue,symbol:string,quote:'USDT'|'USDC'
   return {id:`${venue}:${symbol}`,asset,venue,symbol,quote,evidence,mapping,bids:[],asks:[],status:'unavailable',sourceTime:null,receivedAt:Date.now(),fee:null,funding:null,fundingHours:null,mark:null,index:null,quantityStep:null};
 }
 async function buildSnapshot():Promise<Snapshot>{
-  const health:Health[]=[],markets:Market[]=[];let aquotes:Record<string,AQuote>={};let fx:Snapshot['fx']=null;
+  const health:Health[]=[],markets:Market[]=[];let aquotes:Record<string,AQuote>={};let fx:Snapshot['fx']=null;let hkdFx:Snapshot['hkdFx']=null;
   async function run(source:string,fn:()=>Promise<void>){const start=Date.now();try{await fn();health.push({source,ok:true,elapsedMs:Date.now()-start,detail:'本轮请求完成',at:Date.now()});}catch(e){health.push({source,ok:false,elapsedMs:Date.now()-start,detail:e instanceof Error?e.message:'数据不可用',at:Date.now()});}}
   const jobs:Promise<void>[]=[];
   jobs.push(run('A股公开参考',async()=>{
-    const symbols=SECURITIES.map(s=>s.code.endsWith('.SH')?'sh'+s.code.slice(0,6):'sz'+s.code.slice(0,6));
+    const symbols=SECURITIES.filter(s=>/\.(SH|SZ)$/.test(s.code)).map(s=>s.code.endsWith('.SH')?'sh'+s.code.slice(0,6):'sz'+s.code.slice(0,6));
     const r=await fetch('https://qt.gtimg.cn/q='+symbols.join(','),{signal:AbortSignal.timeout(8000)});
     if(!r.ok)throw new Error(`HTTP ${r.status}`);
     const body=await r.text();const parsed:Record<string,AQuote>={};
@@ -68,7 +69,13 @@ async function buildSnapshot():Promise<Snapshot>{
       if(!Number.isFinite(ts)||ts>Date.now()+60_000)continue;
       parsed[asset.id]={price:Number(fields[3]),bid:positive(fields[9]),ask:positive(fields[19]),sourceTime:ts,receivedAt:Date.now(),source:'腾讯公开快照 · 非授权执行行情'};
     }
-    if(!Object.keys(parsed).length)throw new Error('参考报价为空或格式变化');aquotes=parsed;
+    if(!Object.keys(parsed).length)throw new Error('参考报价为空或格式变化');Object.assign(aquotes,parsed);
+  }));
+  jobs.push(run('港股3308.HK与汇率',async()=>{
+    const binding=getMarketBinding(),local=process.env.NODE_ENV==='development';
+    const response=binding&&!local?await binding.get(binding.idFromName('longbridge-cash-v1')).fetch('https://internal/cash'):await fetch(local?'http://127.0.0.1:5173/__local/longbridge-reference':'https://ashare.date/api/longbridge/reference',{signal:AbortSignal.timeout(8000)});
+    if(!response.ok)throw Error('长桥港股采集 HTTP '+response.status);
+    const d=hkCashReference(await response.json());if(d.quote)aquotes.ZHONGJI=d.quote;hkdFx=d.fx;if(d.error)throw Error(d.error);
   }));
   jobs.push(run('USDC/USDT',async()=>{
     const b=await json('https://api.gateio.ws/api/v4/spot/order_book?currency_pair=USDC_USDT&limit=5');
@@ -137,7 +144,7 @@ async function buildSnapshot():Promise<Snapshot>{
   // Preserve failed sources as visible rows rather than silently dropping a venue.
   const expected:[string,Venue,string,'USDT'|'USDC',string][]=[['UNITREE','Binance','UNITREEUSDT','USDT',SOURCES.binanceUnitree],['UNITREE','Bitget','UNITREEUSDT','USDT','https://www.bitget.com/support/articles/12560603892507'],['UNITREE','Lighter','UNITREE / 220','USDC',SOURCES.lighter],['ZHONGJI','Binance','ZHONGJIUSDT','USDT',SOURCES.binanceZhongji],['CXMT','Binance','CXMTUSDT','USDT',SOURCES.binance],['CXMT','Bitget','CXMTUSDT','USDT',SOURCES.bitget],['CXMT','MEXC','CXMTSTOCK_USDT','USDT',SOURCES.mexc],['CXMT','Lighter','CXMT / 217','USDC',SOURCES.lighter],...['CXMT','CAMBRICON','GIGADEV','UNITREE'].map(a=>[a,'trade.xyz','xyz:'+a,'USDC',SOURCES.xyz] as [string,Venue,string,'USDT'|'USDC',string]),...SECURITIES.filter(s=>s.gate).map(s=>[s.id,'Gate',s.gate+'_USDT','USDT',SOURCES.gate] as [string,Venue,string,'USDT'|'USDC',string])];
   for(const [asset,venue,symbol,quote,evidence] of expected)if(!markets.some(m=>m.venue===venue&&m.asset===asset))markets.push({...shell(asset,venue,symbol,quote,evidence,asset==='ZHONGJI'?'pending':'verified'),error:health.find(h=>h.source===venue)?.detail??'行情不可用'});
-  return {at:Date.now(),assets:SECURITIES,aquotes,markets,health,fx,mode:'live',pollingSeconds:15};
+  return {at:Date.now(),assets:SECURITIES,aquotes,markets,health,fx,hkdFx,mode:'live',pollingSeconds:15};
 }
 export async function getSnapshot():Promise<Snapshot>{
   if(cached&&Date.now()-cached.at<5_000)return cached;

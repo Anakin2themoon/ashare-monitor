@@ -2,7 +2,7 @@ import type { Security } from './market-types';
 import {US_UNIVERSE} from '../scripts/us-universe.mjs';
 export const SECURITIES: Security[] = [
   ['CXMT','长鑫科技','688825.SH','CXMT','存储芯片'],
-  ['ZHONGJI','中际旭创','300308.SZ','','光通信'],
+  ['ZHONGJI','中际旭创 H股','3308.HK','','光通信'],
   ['UNITREE','宇树科技','688836.SH','UNITREE','机器人'],
   ['CAMBRICON','寒武纪','688256.SH','CAMBRICON','AI 芯片'],
   ['GIGADEV','兆易创新','603986.SH','','存储芯片'],
@@ -25,7 +25,7 @@ export const SECURITIES: Security[] = [
   ['BIWIN','佰维存储','688525.SH','BIWIN','存储芯片'],
   ['DEMINGLI','德明利','001309.SZ','DEMINGLI','存储芯片'],
   ['TAIJI','太极实业','600667.SH','TAIJI','半导体'],
-].map(([id,name,code,gate,sector])=>({id,name,code,gate,sector,...(id==='ZHONGJI'?{notes:'A股参考300308.SZ；Binance ZHONGJIUSDT官方底层为H股3308.HK，A/H跨市场参考，不能视为同股套利。'}:{})}));
+].map(([id,name,code,gate,sector])=>({id,name,code,gate,sector,...(id==='ZHONGJI'?{region:'HK' as const,currency:'HKD' as const,notes:'Binance ZHONGJIUSDT底层为港股3308.HK；以HKD股价经HKD/USD与USD/USDT换算。A股300308.SZ不参与本合约偏离计算。'}:{})}));
 export const SOURCES = {
   gate: 'https://www.gate.com/zh/announcements/article/101195',
   gateFirst: 'https://www.gate.com/zh/news/detail/gate-futures-stock-zone-will-initially-launch-10-a-share-perpetual-23190065',

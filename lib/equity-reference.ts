@@ -1,7 +1,10 @@
 import type { Security, Settings, Snapshot } from './market-types';
+import {hkdConversion} from './hk-reference.ts';
 
 export function referenceInUsdt(snapshot:Snapshot,asset:Security,settings:Settings):number|null {
  const q=snapshot.aquotes[asset.id];if(!q||!Number.isFinite(q.price)||q.price<=0)return null;
+ if(asset.currency==='HKD'&&q.currency!=='HKD')return null;
+ if((q.currency??asset.currency)==='HKD'){const fx=hkdConversion(snapshot.hkdFx);return fx?q.price*fx.usdtPerHkd:null;}
  const divisor=(q.currency??asset.currency)==='USD'?settings.usdPerUsdt:settings.fx;
  return Number.isFinite(divisor)&&divisor>0?q.price/divisor:null;
 }

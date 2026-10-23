@@ -5,7 +5,7 @@ import {getMarketBinding} from './market-binding.ts';
 import {US_IDS,canonicalUsTicker} from '../scripts/us-universe.mjs';
 export function longbridgeQuotes(payload:unknown,symbols:string[],now=Date.now()):Record<string,AQuote>{
  const result:Record<string,AQuote>={};
- if(!Array.isArray(payload)||payload.length>Math.max(100,US_IDS.length))return result;
+ if(!Array.isArray(payload)||payload.length>Math.max(100,US_IDS.length+1))return result;
  for(const row of payload){
   const raw=typeof row?.symbol==='string'?row.symbol:'';
   const symbol=canonicalUsTicker(raw.replace(/\.US$/,''));
