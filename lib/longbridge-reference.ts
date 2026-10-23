@@ -2,12 +2,14 @@ import type {AQuote,Health} from './market-types';
 import {usSession} from './equity-reference.ts';
 import {latestCashQuote} from './us-cash-reference.ts';
 import {getMarketBinding} from './market-binding.ts';
+import {US_IDS,canonicalUsTicker} from '../scripts/us-universe.mjs';
 export function longbridgeQuotes(payload:unknown,symbols:string[],now=Date.now()):Record<string,AQuote>{
  const result:Record<string,AQuote>={};
- if(!Array.isArray(payload)||payload.length>100)return result;
+ if(!Array.isArray(payload)||payload.length>Math.max(100,US_IDS.length))return result;
  for(const row of payload){
-  const symbol=typeof row?.symbol==='string'?row.symbol.replace(/\.US$/,''):'';
-  if(row?.symbol!==symbol+'.US'||!symbols.includes(symbol))continue;
+  const raw=typeof row?.symbol==='string'?row.symbol:'';
+  const symbol=canonicalUsTicker(raw.replace(/\.US$/,''));
+  if(!raw.endsWith('.US')||!symbols.includes(symbol))continue;
   const candidates:AQuote[]=[];
   for(const [data,expected] of [[row,'美股常规时段'],[row.pre_market_quote,'美股盘前'],[row.post_market_quote,'美股盘后'],[row.overnight_quote,'美股夜盘']] as const){
    if(!data||typeof data.timestamp!=='string'||!/(Z|[+-]\d{2}:\d{2})$/.test(data.timestamp))continue;

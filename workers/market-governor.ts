@@ -55,10 +55,10 @@ export class MarketGovernor extends DurableObject<Cloudflare.Env> {
   }
   if(path==='/venues'){
    if(request.method==='POST'){
-    const text=await request.text();if(text.length>250000)return new Response('Payload too large',{status:413});
-    try{const data=JSON.parse(text);if(!validateExtraVenues(data))return new Response('Invalid snapshot',{status:400});const old=await this.ctx.storage.get<{collectedAt:number}>('venues');if(old&&old.collectedAt>=data.collectedAt)return new Response('Out of order',{status:409});await this.ctx.storage.put('venues',data);return Response.json({ok:true});}catch{return new Response('Invalid snapshot',{status:400});}
+    const text=await request.text();if(text.length>1000000)return new Response('Payload too large',{status:413});
+    try{const data=JSON.parse(text);if(!validateExtraVenues(data))return new Response('Invalid snapshot',{status:400});const old=await this.ctx.storage.get<{collectedAt:number}>('venues-meta')??await this.ctx.storage.get<{collectedAt:number}>('venues');if(old&&old.collectedAt>=data.collectedAt)return new Response('Out of order',{status:409});const writes:Record<string,unknown>={'venues-meta':{collectedAt:data.collectedAt}};for(const name of ['bitget','lighter','gate','xyz']){const value=data[name]??null;if(JSON.stringify(value).length>125000)return new Response('Provider snapshot too large',{status:413});writes['venues-'+name]=value;}await this.ctx.storage.put(writes);return Response.json({ok:true});}catch{return new Response('Invalid snapshot',{status:400});}
    }
-   const data=await this.ctx.storage.get('venues');return data?Response.json(data,{headers:{'Cache-Control':'no-store'}}):new Response('Not collected yet',{status:503});
+   const meta=await this.ctx.storage.get<{collectedAt:number}>('venues-meta');if(meta){const data:Record<string,unknown>={...meta,schemaVersion:2};for(const name of ['bitget','lighter','gate','xyz'])data[name]=await this.ctx.storage.get('venues-'+name);return Response.json(data,{headers:{'Cache-Control':'no-store'}});}const data=await this.ctx.storage.get<Record<string,unknown>>('venues');return data?Response.json({...data,schemaVersion:2},{headers:{'Cache-Control':'no-store'}}):new Response('Not collected yet',{status:503});
   }
   if(path==='/diagnostics')return Response.json(this.governor.diagnostics(new URL(request.url).searchParams.get('provider')??'binance'),{headers:{'Cache-Control':'no-store'}});
   if(path==='/binance'){
@@ -73,14 +73,14 @@ export class MarketGovernor extends DurableObject<Cloudflare.Env> {
   }
   if(new URL(request.url).pathname==='/cash'){
    if(request.method==='POST'){
-    const text=await request.text();if(text.length>100000)return new Response('Payload too large',{status:413});
+    const text=await request.text();if(text.length>250000)return new Response('Payload too large',{status:413});
     try{
      const data=JSON.parse(text),symbols=US_SECURITIES.map(a=>a.id),aquotes=longbridgeQuotes(data.rows,symbols);
-     if(!Number.isFinite(data.collectedAt)||Math.abs(Date.now()-data.collectedAt)>60000||Object.keys(aquotes).length!==symbols.length)return new Response('Invalid or incomplete quotes',{status:400});
+     if(!Number.isFinite(data.collectedAt)||Math.abs(Date.now()-data.collectedAt)>60000||!Object.keys(aquotes).length||!Array.isArray(data.rows)||data.rows.length>symbols.length||new Set(data.rows.map((r:any)=>r.symbol)).size!==data.rows.length||data.rows.some((r:any)=>!US_SECURITIES.some(a=>a.code===r.symbol)))return new Response('Invalid or incomplete quotes',{status:400});
      const previous=await this.ctx.storage.get<{collectedAt:number}>('cash');
      if(previous&&previous.collectedAt>=data.collectedAt)return new Response('Out of order',{status:409});
      const rows=data.rows.map((r:any)=>({symbol:r.symbol,last_done:r.last_done,timestamp:r.timestamp,pre_market_quote:r.pre_market_quote,post_market_quote:r.post_market_quote,overnight_quote:r.overnight_quote}));
-     await this.ctx.storage.put('cash',{rows,collectedAt:data.collectedAt});return Response.json({ok:true,count:symbols.length});
+     await this.ctx.storage.put('cash',{rows,collectedAt:data.collectedAt});return Response.json({ok:true,count:Object.keys(aquotes).length});
     }catch{return new Response('Invalid quotes',{status:400});}
    }
    const data=await this.ctx.storage.get('cash');return data?Response.json(data,{headers:{'Cache-Control':'no-store'}}):Response.json({error:'长桥采集尚未上传'},{status:503});

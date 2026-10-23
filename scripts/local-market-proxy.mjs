@@ -1,11 +1,12 @@
 import { publicMarketUrl, publicMarketHosts } from './public-market-route.mjs';
 import { MarketRequestGovernor, GOVERNED_PROVIDERS } from './market-request-governor.mjs';
+import {US_IDS} from './us-universe.mjs';
 // Local development transport only. The worker fetch implementation does not
 // inherit Node's Windows proxy transport; keep the public-data request in Node.
 export function localMarketProxy() {
  const governor=new MarketRequestGovernor();
  const cache=new Map(),inFlight=new Map();
- const symbols=new Set(['AAPL','NVDA','TSLA','MSFT','AMZN','META','GOOGL','AMD','INTC','PLTR','COIN','HOOD','MSTR','CRCL','MU','ORCL','AVGO','NFLX','BABA','TSM']);
+ const symbols=new Set(US_IDS);
  return {name:'local-public-market-transport',configureServer(server){
   server.middlewares.use('/__local/extra-venues',async(req,res)=>{
    res.setHeader('Cache-Control','no-store');res.setHeader('Content-Type','application/json');

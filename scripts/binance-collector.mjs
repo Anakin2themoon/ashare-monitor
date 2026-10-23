@@ -2,7 +2,8 @@ import fs from 'node:fs';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {MarketRequestGovernor} from './market-request-governor.mjs';
-import {BINANCE_SYMBOLS} from './binance-symbols.mjs';
+import {BINANCE_SYMBOLS,binanceUnderlyingType} from './binance-symbols.mjs';
+import {pick} from './expanded-venues.mjs';
 const root=fileURLToPath(new URL('../',import.meta.url)),runtime=path.join(root,'.sites-runtime');
 const config=JSON.parse(fs.readFileSync(path.join(runtime,'binance-collector.json'),'utf8'));
 if(config.endpoint!=='https://ashare.date/api/binance/snapshot'||typeof config.ingestKey!=='string'||config.ingestKey.length<32)throw Error('Invalid Binance collector configuration');
@@ -19,11 +20,13 @@ let meta=null,stopping=false;
 async function sample(){
  if(!meta||Date.now()-meta.metaAt>=60000){
   const info=await read('/fapi/v1/exchangeInfo'),funding=await read('/fapi/v1/fundingInfo');
-  const rawSchedule=await read('/fapi/v1/tradingSchedule'),schedule={updateTime:rawSchedule.updateTime,marketSchedules:{EQUITY:rawSchedule.marketSchedules?.EQUITY}},fundingHistory=(await read('/fapi/v1/fundingRate?limit=1000')).filter(s=>wanted.has(s.symbol));
-  meta={info:{rateLimits:info.rateLimits,symbols:info.symbols.filter(s=>wanted.has(s.symbol))},funding:funding.filter(s=>wanted.has(s.symbol)),schedule,fundingHistory,scheduleAt:Date.now(),historyAt:Date.now(),metaAt:Date.now()};
+  const specs=info.symbols.filter(s=>wanted.has(s.symbol)&&s.contractType==='TRADIFI_PERPETUAL'&&s.quoteAsset==='USDT'&&s.underlyingType===binanceUnderlyingType(s.symbol)).map(s=>({...pick(s,['symbol','baseAsset','quoteAsset','underlyingType','contractType','status']),filters:s.filters.filter(f=>['PRICE_FILTER','LOT_SIZE','MARKET_LOT_SIZE','MIN_NOTIONAL'].includes(f.filterType)).map(f=>pick(f,['filterType','tickSize','stepSize','minQty','maxQty','notional']))}));const known=new Set(specs.map(s=>s.symbol));
+  const rawSchedule=await read('/fapi/v1/tradingSchedule'),schedule={updateTime:rawSchedule.updateTime,marketSchedules:{EQUITY:rawSchedule.marketSchedules?.EQUITY}},fundingHistory=(await read('/fapi/v1/fundingRate?limit=1000')).filter(s=>known.has(s.symbol));
+  meta={info:{rateLimits:info.rateLimits,symbols:specs},funding:funding.filter(s=>known.has(s.symbol)),schedule,fundingHistory,scheduleAt:Date.now(),historyAt:Date.now(),metaAt:Date.now()};
  }
- const book=(await read('/fapi/v1/ticker/bookTicker')).filter(s=>wanted.has(s.symbol));
- const premium=(await read('/fapi/v1/premiumIndex')).filter(s=>wanted.has(s.symbol));
+ const known=new Set(meta.info.symbols.map(s=>s.symbol));
+ const book=(await read('/fapi/v1/ticker/bookTicker')).filter(s=>known.has(s.symbol));
+ const premium=(await read('/fapi/v1/premiumIndex')).filter(s=>known.has(s.symbol)).map(s=>pick(s,['symbol','time','markPrice','indexPrice','lastFundingRate','nextFundingTime']));
  const depth=await read('/fapi/v1/depth?symbol=CXMTUSDT&limit=100');
  const usdIndex=await read('/fapi/v1/assetIndex?symbol=USDTUSD');
  const data={...meta,book,premium,depth,usdIndex,collectedAt:Date.now(),transport:'local-official-public',diagnostics:governor.diagnostics('binance')};
