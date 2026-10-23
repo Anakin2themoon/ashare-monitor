@@ -6,6 +6,8 @@ import { GOVERNED_PROVIDERS } from '../scripts/market-request-governor.mjs';
 import { publicMarketHosts } from '../scripts/public-market-route.mjs';
 import { loadBinanceSnapshot } from './binance-snapshot';
 import {zhongjiMarket} from './zhongji-market';
+import {unitreeBinanceMarket} from './unitree-market';
+import {lighterRate,lighterTime} from './extra-venues';
 import {loadExtraVenues} from './extra-venues';
 
 // Public market data only. Each request has a deadline; failed feeds remain missing.
@@ -78,10 +80,10 @@ async function buildSnapshot():Promise<Snapshot>{
     if(!Array.isArray(contracts))throw new Error('合约目录格式变化');
     let failures=0;
     await Promise.all(SECURITIES.filter(s=>s.gate).map(async asset=>{
-      let m=shell(asset.id,'Gate',asset.gate+'_USDT','USDT',asset.id==='CXMT'?'https://www.gate.com/zh/help/annlist/others/100836/gate-announcement-on-migration-of-cxmtusdt-pre-market-perpetual-contract-to-official-perpetual-contract-trading':(['CAMBRICON','EOPTOLINK','IEIT','MONTAGE','FII','NAURA','AMEC','SUNGROW','CMOC','BLUEFOCUS'].includes(asset.id)?SOURCES.gateFirst:SOURCES.gate));
+      let m=shell(asset.id,'Gate',asset.gate+'_USDT','USDT',asset.id==='UNITREE'?SOURCES.gateUnitree:asset.id==='CXMT'?'https://www.gate.com/zh/help/annlist/others/100836/gate-announcement-on-migration-of-cxmtusdt-pre-market-perpetual-contract-to-official-perpetual-contract-trading':(['CAMBRICON','EOPTOLINK','IEIT','MONTAGE','FII','NAURA','AMEC','SUNGROW','CMOC','BLUEFOCUS'].includes(asset.id)?SOURCES.gateFirst:SOURCES.gate));
       const c=contracts.find((x:Json)=>x.name===m.symbol);
       if(!c){markets.push({...m,error:'目录无此合约'});return;}
-      m={...m,status:c.status==='trading'&&!c.in_delisting&&!c.is_pre_market?'trading':'restricted',fee:numberOrNull(c.taker_fee_rate),funding:numberOrNull(c.funding_rate),fundingHours:positive(c.funding_interval)?Number(c.funding_interval)/3600:null,mark:positive(c.mark_price),index:positive(c.index_price),quantityStep:positive(c.quanto_multiplier),minShares:Number(c.order_size_min)*Number(c.quanto_multiplier),maxShares:Number(c.market_order_size_max??c.order_size_max)*Number(c.quanto_multiplier)};
+      m={...m,status:c.status==='trading'&&!c.in_delisting&&!c.is_pre_market?'trading':'restricted',fee:numberOrNull(c.taker_fee_rate),fundingObservedAt:metadataObservedAt('gate'),fundingNext:timestamp(c.funding_next_apply),fundingKind:'predicted',funding:numberOrNull(c.funding_rate),fundingHours:positive(c.funding_interval)?Number(c.funding_interval)/3600:null,mark:positive(c.mark_price),index:positive(c.index_price),quantityStep:positive(c.quanto_multiplier),minShares:Number(c.order_size_min)*Number(c.quanto_multiplier),maxShares:Number(c.market_order_size_max??c.order_size_max)*Number(c.quanto_multiplier)};
       try{const b=await json(`https://api.gateio.ws/api/v4/futures/usdt/order_book?contract=${m.symbol}&limit=20&with_id=true`);const mult=positive(c.quanto_multiplier);if(!mult)throw new Error('合约乘数缺失');m={...m,bids:levels(b.bids,mult,true),asks:levels(b.asks,mult),sourceTime:timestamp(b.current),receivedAt:Date.now()};}catch(e){failures++;m={...m,status:'unavailable',error:String(e)};}
       markets.push(safeBook(m));
     }));
@@ -89,11 +91,11 @@ async function buildSnapshot():Promise<Snapshot>{
   }));
   jobs.push(run('trade.xyz',async()=>{
     const [meta,contexts]=await json('https://api.hyperliquid.xyz/info',{type:'metaAndAssetCtxs',dex:'xyz'});
-    await Promise.all(['CXMT','CAMBRICON','GIGADEV'].map(async asset=>{
+    await Promise.all(['CXMT','CAMBRICON','GIGADEV','UNITREE'].map(async asset=>{
       let m=shell(asset,'trade.xyz','xyz:'+asset,'USDC',SOURCES.xyz);
       const i=meta.universe.findIndex((x:Json)=>x.name===m.symbol),c=contexts[i],spec=meta.universe[i];
       if(i<0||!c||spec.isDelisted){markets.push({...m,status:'delisted',error:'未上市或已下架'});return;}
-      m={...m,status:'trading',funding:numberOrNull(c.funding),fundingHours:1,mark:positive(c.markPx),index:positive(c.oraclePx),quantityStep:10**-Number(spec.szDecimals),minNotional:10};
+      m={...m,status:'trading',funding:numberOrNull(c.funding),fundingHours:1,fundingBase:'index',fundingObservedAt:Date.now(),fundingNext:(Math.floor(Date.now()/3600000)+1)*3600000,fundingKind:'predicted',mark:positive(c.markPx),index:positive(c.oraclePx),quantityStep:10**-Number(spec.szDecimals),minNotional:10};
       try{const b=await json('https://api.hyperliquid.xyz/info',{type:'l2Book',coin:m.symbol});m={...m,bids:levels(b.levels?.[0],1,true),asks:levels(b.levels?.[1]),sourceTime:timestamp(b.time),receivedAt:Date.now()};}catch(e){m={...m,status:'unavailable',error:String(e)};}
       markets.push(safeBook(m));
     }));
@@ -107,17 +109,18 @@ async function buildSnapshot():Promise<Snapshot>{
     // Funding cadence is read from the current endpoint, never inferred from an old listing.
     const fees=data.funding;
     const f=fees.find((x:Json)=>x.symbol===m.symbol);
-    m={...m,status:spec?.status==='TRADING'&&spec?.underlyingType==='CN_EQUITY'?'trading':'restricted',bids:levels(b.bids,1,true),asks:levels(b.asks),sourceTime:timestamp(b.E??b.T),receivedAt:Date.now(),mark:positive(p.markPrice),index:positive(p.indexPrice),funding:numberOrNull(p.lastFundingRate),fundingHours:positive(f?.fundingIntervalHours),quantityStep:positive(spec?.filters?.find((f:Json)=>f.filterType==='LOT_SIZE')?.stepSize),minShares:positive(spec?.filters?.find((f:Json)=>f.filterType==='LOT_SIZE')?.minQty),maxShares:positive(spec?.filters?.find((f:Json)=>f.filterType==='MARKET_LOT_SIZE')?.maxQty),minNotional:positive(spec?.filters?.find((f:Json)=>f.filterType==='MIN_NOTIONAL')?.notional)};
+    m={...m,status:spec?.status==='TRADING'&&spec?.underlyingType==='CN_EQUITY'?'trading':'restricted',bids:levels(b.bids,1,true),asks:levels(b.asks),sourceTime:timestamp(b.E??b.T),receivedAt:Date.now(),mark:positive(p.markPrice),index:positive(p.indexPrice),funding:numberOrNull(p.lastFundingRate),fundingObservedAt:timestamp(p.time),fundingNext:timestamp(p.nextFundingTime),fundingKind:'predicted',fundingHours:positive(f?.fundingIntervalHours),quantityStep:positive(spec?.filters?.find((f:Json)=>f.filterType==='LOT_SIZE')?.stepSize),minShares:positive(spec?.filters?.find((f:Json)=>f.filterType==='LOT_SIZE')?.minQty),maxShares:positive(spec?.filters?.find((f:Json)=>f.filterType==='MARKET_LOT_SIZE')?.maxQty),minNotional:positive(spec?.filters?.find((f:Json)=>f.filterType==='MIN_NOTIONAL')?.notional)};
     markets.push(safeBook(m));
     markets.push(safeBook(zhongjiMarket(data)));
+    markets.push(safeBook(unitreeBinanceMarket(data)));
     health.push({source:'Binance公共采集链路',ok:true,elapsedMs:0,at:Date.now(),detail:'本机现有网络 → 官方fapi公共行情 → Cloudflare；10秒采集，源时间保留；无需API Key'});
   }));
   jobs.push(run('Bitget',async()=>{
-    let m=shell('CXMT','Bitget','CXMTUSDT','USDT',SOURCES.bitget);
     const d=(await loadExtraVenues()).bitget;if(d.error||Date.now()-d.observedAt>30000)throw Error(d.error??'Bitget采集过期');
-    const c=d.specs.find((x:Json)=>x.symbol===m.symbol),p=d.tickers.find((x:Json)=>x.symbol===m.symbol);if(!c||!p)throw Error('Bitget缺少CXMT规格或盘口');
-    const b={data:{bids:[[p.bidPr,p.bidSz]],asks:[[p.askPr,p.askSz]],ts:p.ts}};
-    m={...m,status:c.symbolStatus==='normal'?'trading':'restricted',bids:levels(b.data?.bids,1,true),asks:levels(b.data?.asks),sourceTime:timestamp(b.data?.ts),receivedAt:Date.now(),fee:numberOrNull(c.takerFeeRate),quantityStep:positive(c.sizeMultiplier),minShares:positive(c.minTradeNum),minNotional:positive(c.minTradeUSDT),maxShares:positive(c.maxMarketOrderQty),funding:numberOrNull(p?.fundingRate),fundingHours:positive(c.fundInterval),mark:positive(p?.markPrice),index:positive(p?.indexPrice)};markets.push(safeBook(m));
+    for(const asset of ['CXMT','UNITREE']){let m=shell(asset,'Bitget',asset+'USDT','USDT',asset==='UNITREE'?'https://www.bitget.com/support/articles/12560603892507':SOURCES.bitget);
+     const c=d.specs.find((x:Json)=>x.symbol===m.symbol),p=d.tickers.find((x:Json)=>x.symbol===m.symbol),f=d.funding.find((x:Json)=>x.symbol===m.symbol);if(!c||!p){markets.push({...m,error:'目录或盘口缺失'});continue;}
+     m={...m,status:c.symbolStatus==='normal'&&c.isRwa==='YES'&&c.baseCoin===asset?'trading':'restricted',bids:levels([[p.bidPr,p.bidSz]],1,true),asks:levels([[p.askPr,p.askSz]]),sourceTime:timestamp(p.ts),receivedAt:Date.now(),fee:numberOrNull(c.takerFeeRate),quantityStep:positive(c.sizeMultiplier),minShares:positive(c.minTradeNum),minNotional:positive(c.minTradeUSDT),maxShares:positive(c.maxMarketOrderQty),funding:numberOrNull(f?.fundingRate),fundingHours:positive(f?.fundingRateInterval),fundingObservedAt:timestamp(d.fundingAt),fundingNext:timestamp(f?.nextUpdate),fundingKind:'predicted',mark:positive(p.markPrice),index:positive(p.indexPrice)};markets.push(safeBook(m));
+    }
   }));
   jobs.push(run('MEXC',async()=>{
     let m=shell('CXMT','MEXC','CXMTSTOCK_USDT','USDT',SOURCES.mexc,'pending');
@@ -126,6 +129,10 @@ async function buildSnapshot():Promise<Snapshot>{
     m={...m,status:c.state===0?'trading':'restricted',bids:levels(b.data?.bids,mult,true),asks:levels(b.data?.asks,mult),sourceTime:timestamp(b.data?.timestamp??b.data?.ts),receivedAt:Date.now(),quantityStep:positive(c.volUnit)?Number(c.volUnit)*mult:null,minShares:Number(c.minVol)*mult,maxShares:Number(c.maxVol)*mult,fee:numberOrNull(c.takerFeeRate),error:'盘前迁移与指数规则待核；缺少可靠源时间时不计算有效机会'};markets.push(safeBook(m));
   }));
   jobs.push(run('Lighter',async()=>{
+    let extra:any;try{extra=(await loadExtraVenues()).lighter;if(extra.error||Date.now()-extra.catalogAt>180000)throw Error(extra.error??'Lighter采集过期');}catch(e){health.push({source:'Lighter公共采集',ok:false,elapsedMs:0,at:Date.now(),detail:String(e)});}
+    const c=extra?.details.find((x:Json)=>x.symbol==='UNITREE'&&x.market_type==='perp');
+    if(c){const q=extra.quotes[c.market_id],f=q?.stats;const unitree:Market={...shell('UNITREE','Lighter','UNITREE / '+c.market_id,'USDC',SOURCES.lighter,Number(c.multiplier)===1?'verified':'pending'),status:c.status==='active'&&!c.is_frozen&&!c.market_config?.force_reduce_only?'trading':'restricted',bids:levels([[q?.ticker?.b?.price,q?.ticker?.b?.size]],1,true),asks:levels([[q?.ticker?.a?.price,q?.ticker?.a?.size]]),sourceTime:lighterTime(q?.bookTime),receivedAt:Date.now(),quantityStep:10**-Number(c.supported_size_decimals),minShares:positive(c.min_base_amount),minNotional:positive(c.min_quote_amount),fee:c.is_taker_fee_enabled===false?0:lighterRate(c.taker_fee),mark:positive(f?.mark_price),index:positive(f?.index_price),funding:lighterRate(f?.current_funding_rate),fundingLast:lighterRate(f?.funding_rate),fundingHours:1,fundingBase:'index',fundingObservedAt:lighterTime(q?.statsTime),fundingNext:f?.funding_timestamp?(Math.floor(Number(f.funding_timestamp)/3600000)+1)*3600000:null,fundingKind:'predicted'};markets.push(safeBook(unitree));}
+    if(!c)markets.push({...shell('UNITREE','Lighter','UNITREE / 220','USDC',SOURCES.lighter),error:health.find(h=>h.source==='Lighter公共采集')?.detail??'官方目录无此合约'});
     let m=shell('CXMT','Lighter','CXMT / 217','USDC',SOURCES.lighter,'pending');
     const [directory,b]=await Promise.all([metadata('lighter',()=>json('https://mainnet.zklighter.elliot.ai/api/v1/orderBooks')),json('https://mainnet.zklighter.elliot.ai/api/v1/orderBookOrders?market_id=217&limit=100')]);
     const spec=directory.order_books?.find((x:Json)=>x.market_id===217&&x.symbol==='CXMT');
@@ -133,7 +140,7 @@ async function buildSnapshot():Promise<Snapshot>{
   }));
   await Promise.all(jobs);
   // Preserve failed sources as visible rows rather than silently dropping a venue.
-  const expected:[string,Venue,string,'USDT'|'USDC',string][]=[['ZHONGJI','Binance','ZHONGJIUSDT','USDT',SOURCES.binanceZhongji],['CXMT','Binance','CXMTUSDT','USDT',SOURCES.binance],['CXMT','Bitget','CXMTUSDT','USDT',SOURCES.bitget],['CXMT','MEXC','CXMTSTOCK_USDT','USDT',SOURCES.mexc],['CXMT','Lighter','CXMT / 217','USDC',SOURCES.lighter],...['CXMT','CAMBRICON','GIGADEV'].map(a=>[a,'trade.xyz','xyz:'+a,'USDC',SOURCES.xyz] as [string,Venue,string,'USDT'|'USDC',string]),...SECURITIES.filter(s=>s.gate).map(s=>[s.id,'Gate',s.gate+'_USDT','USDT',SOURCES.gate] as [string,Venue,string,'USDT'|'USDC',string])];
+  const expected:[string,Venue,string,'USDT'|'USDC',string][]=[['UNITREE','Binance','UNITREEUSDT','USDT',SOURCES.binanceUnitree],['UNITREE','Bitget','UNITREEUSDT','USDT','https://www.bitget.com/support/articles/12560603892507'],['UNITREE','Lighter','UNITREE / 220','USDC',SOURCES.lighter],['ZHONGJI','Binance','ZHONGJIUSDT','USDT',SOURCES.binanceZhongji],['CXMT','Binance','CXMTUSDT','USDT',SOURCES.binance],['CXMT','Bitget','CXMTUSDT','USDT',SOURCES.bitget],['CXMT','MEXC','CXMTSTOCK_USDT','USDT',SOURCES.mexc],['CXMT','Lighter','CXMT / 217','USDC',SOURCES.lighter],...['CXMT','CAMBRICON','GIGADEV','UNITREE'].map(a=>[a,'trade.xyz','xyz:'+a,'USDC',SOURCES.xyz] as [string,Venue,string,'USDT'|'USDC',string]),...SECURITIES.filter(s=>s.gate).map(s=>[s.id,'Gate',s.gate+'_USDT','USDT',SOURCES.gate] as [string,Venue,string,'USDT'|'USDC',string])];
   for(const [asset,venue,symbol,quote,evidence] of expected)if(!markets.some(m=>m.venue===venue&&m.asset===asset))markets.push({...shell(asset,venue,symbol,quote,evidence,asset==='ZHONGJI'?'pending':'verified'),error:health.find(h=>h.source===venue)?.detail??'行情不可用'});
   return {at:Date.now(),assets:SECURITIES,aquotes,markets,health,fx,mode:'live',pollingSeconds:15};
 }

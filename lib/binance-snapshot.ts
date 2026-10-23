@@ -20,6 +20,8 @@ export async function loadBinanceSnapshot():Promise<any>{
  const r=binding&&!local?await binding.get(binding.idFromName('binance-public-snapshot-v1')).fetch('https://internal/binance'):await fetch(local?'http://127.0.0.1:5173/__local/binance-snapshot':'https://ashare.date/api/binance/snapshot',{signal:AbortSignal.timeout(8000)});
  if(!r.ok)throw Error('Binance公共采集 HTTP '+r.status);
  const data=await r.json() as any;
- if(!validateBinanceSnapshot(data)||Date.now()-data.collectedAt>30000)throw Error('Binance公共采集离线、过期或响应不完整；禁止当作实时盘口');
+ const age=Number.isFinite(data?.collectedAt)?Math.floor((Date.now()-data.collectedAt)/1000):null;
+ if(age===null||age>30)throw Error(`Binance采集未更新：${age===null?'缺少上传时间':`距上次成功上传${age}秒（${new Date(data.collectedAt).toISOString()}）`}；本机采集离线或网络中断，旧盘口已停用`);
+ if(!validateBinanceSnapshot(data))throw Error('Binance采集校验失败：目录身份、元数据时效或响应结构异常；旧盘口已停用');
  return data;
 }

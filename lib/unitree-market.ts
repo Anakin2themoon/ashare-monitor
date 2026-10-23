@@ -1,0 +1,9 @@
+import type {Market} from './market-types';
+export const UNITREE_EVIDENCE='https://www.binance.com/en/support/announcement/detail/3e662272597c44b7939f5db5c8c86d4f';
+export function unitreeBinanceMarket(data:any,now=Date.now()):Market{
+ const symbol='UNITREEUSDT',s=data.info?.symbols?.find((s:any)=>s.symbol===symbol),b=data.book?.find((s:any)=>s.symbol===symbol),p=data.premium?.find((s:any)=>s.symbol===symbol),f=data.funding?.find((s:any)=>s.symbol===symbol);
+ const numeric=(v:any)=>v===null||v===undefined||v===''||!Number.isFinite(Number(v))?null:Number(v),positive=(v:any)=>{const n=numeric(v);return n!==null&&n>0?n:null;};
+ const level=(price:any,size:any)=>positive(price)&&positive(size)?[{price:Number(price),shares:Number(size)}]:[];
+ const verified=s?.baseAsset==='UNITREE'&&s?.quoteAsset==='USDT'&&s?.underlyingType==='CN_EQUITY'&&s?.contractType==='TRADIFI_PERPETUAL';
+ return {id:'Binance:'+symbol,asset:'UNITREE',venue:'Binance',symbol,quote:'USDT',evidence:UNITREE_EVIDENCE,mapping:verified?'verified':'pending',status:!s?'unlisted':verified&&s.status==='TRADING'&&b?'trading':'restricted',bids:level(b?.bidPrice,b?.bidQty),asks:level(b?.askPrice,b?.askQty),sourceTime:positive(b?.time),receivedAt:now,fee:null,mark:positive(p?.markPrice),index:positive(p?.indexPrice),funding:numeric(p?.lastFundingRate),fundingHours:positive(f?.fundingIntervalHours),fundingObservedAt:positive(p?.time),fundingNext:positive(p?.nextFundingTime),fundingKind:'predicted',quantityStep:positive(s?.filters?.find((f:any)=>f.filterType==='LOT_SIZE')?.stepSize),minShares:positive(s?.filters?.find((f:any)=>f.filterType==='LOT_SIZE')?.minQty),maxShares:positive(s?.filters?.find((f:any)=>f.filterType==='MARKET_LOT_SIZE')?.maxQty),minNotional:positive(s?.filters?.find((f:any)=>f.filterType==='MIN_NOTIONAL')?.notional),error:'底层A股688836.SH；按实际源时间与一档深度核验；固定6.66只作正股参考换算。'};
+}

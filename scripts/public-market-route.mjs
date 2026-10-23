@@ -1,6 +1,6 @@
 import { binancePublicUrl } from './binance-public-route.mjs';
 import {US_IDS as us} from './us-universe.mjs';
-const cn=['CXMT','CAMBRICON','EOPTOLINK','IEIT','MONTAGE','FII','NAURA','AMEC','SUNGROW','CMOC','BLUEFOCUS','SHENHUA','YANGTZE','HYGON','MIDEA','BEIGENE','MOUTAI','HENGRUI','BIWIN','DEMINGLI','TAIJI'];
+const cn=['CXMT','UNITREE','CAMBRICON','EOPTOLINK','IEIT','MONTAGE','FII','NAURA','AMEC','SUNGROW','CMOC','BLUEFOCUS','SHENHUA','YANGTZE','HYGON','MIDEA','BEIGENE','MOUTAI','HENGRUI','BIWIN','DEMINGLI','TAIJI'];
 const gateSymbols=new Set([...us,...cn].map(s=>s+'_USDT'));
 export const publicMarketHosts={binance:'fapi.binance.com',gate:'api.gateio.ws',bitget:'api.bitget.com',mexc:'contract.mexc.com'};
 export function publicMarketUrl(provider,target){

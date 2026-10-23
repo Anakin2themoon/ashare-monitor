@@ -3,6 +3,7 @@ import {US_UNIVERSE} from '../scripts/us-universe.mjs';
 export const SECURITIES: Security[] = [
   ['CXMT','长鑫科技','688825.SH','CXMT','存储芯片'],
   ['ZHONGJI','中际旭创','300308.SZ','','光通信'],
+  ['UNITREE','宇树科技','688836.SH','UNITREE','机器人'],
   ['CAMBRICON','寒武纪','688256.SH','CAMBRICON','AI 芯片'],
   ['GIGADEV','兆易创新','603986.SH','','存储芯片'],
   ['EOPTOLINK','新易盛','300502.SZ','EOPTOLINK','光通信'],
@@ -31,6 +32,8 @@ export const SOURCES = {
   xyz: 'https://docs.trade.xyz/perpetuals/specifications-and-schedules/specification-index.md',
   binance: 'https://www.binance.com/en/support/announcement/detail/0872245db74c4daaabd4f11984ba52c1',
   binanceZhongji: 'https://www.binance.com/en/support/announcement/detail/343eff2647754fb1bd0664bba24e9a36',
+  binanceUnitree: 'https://www.binance.com/en/support/announcement/detail/3e662272597c44b7939f5db5c8c86d4f',
+  gateUnitree: 'https://www.gate.com/zh/announcements/article/101203',
   bitget: 'https://www.bitget.com/zh-CN/support/articles/12560603892214',
   lighter: 'https://apidocs.lighter.xyz/reference/orderbooks',
   mexc: 'https://www.mexc.com/zh-MY/announcements/article/new-pre-ipo-futures-listings-17827791536877',
