@@ -10,6 +10,7 @@ import {unitreeBinanceMarket} from './unitree-market';
 import {hkCashReference} from './hk-reference';
 import {chinaLighterMarket} from './china-lighter-market';
 import {loadExtraVenues} from './extra-venues';
+import {DATA_POLICY} from '../scripts/data-policy.mjs';
 
 // Public market data only. Each request has a deadline; failed feeds remain missing.
 type Json = Record<string, any>;
@@ -58,7 +59,8 @@ async function buildSnapshot():Promise<Snapshot>{
   const jobs:Promise<void>[]=[];
   jobs.push(run('A股公开参考',async()=>{
     const symbols=SECURITIES.filter(s=>/\.(SH|SZ)$/.test(s.code)).map(s=>s.code.endsWith('.SH')?'sh'+s.code.slice(0,6):'sz'+s.code.slice(0,6));
-    const r=await fetch('https://qt.gtimg.cn/q='+symbols.join(','),{signal:AbortSignal.timeout(8000)});
+    const url='https://qt.gtimg.cn/q='+symbols.join(','),ns=getMarketBinding();
+    const r=ns&&process.env.NODE_ENV!=='development'?await ns.get(ns.idFromName('tencent')).fetch('https://internal/?provider=tencent&target='+encodeURIComponent('/q='+symbols.join(','))):await fetch(localPublicTarget(url,process.env.NODE_ENV==='development'),{signal:AbortSignal.timeout(8000)});
     if(!r.ok)throw new Error(`HTTP ${r.status}`);
     const body=await r.text();const parsed:Record<string,AQuote>={};
     for(const line of body.split(';')){
@@ -83,29 +85,27 @@ async function buildSnapshot():Promise<Snapshot>{
     fx={bid,ask,sourceTime:timestamp(b.current),receivedAt:Date.now(),source:'Gate USDC_USDT 可交易盘口'};
   }));
   jobs.push(run('Gate',async()=>{
-    const contracts=await metadata('gate',()=>json('https://api.gateio.ws/api/v4/futures/usdt/contracts'));
-    if(!Array.isArray(contracts))throw new Error('合约目录格式变化');
-    let failures=0;
-    await Promise.all(SECURITIES.filter(s=>s.gate).map(async asset=>{
-      let m=shell(asset.id,'Gate',asset.gate+'_USDT','USDT',asset.id==='UNITREE'?SOURCES.gateUnitree:asset.id==='CXMT'?'https://www.gate.com/zh/help/annlist/others/100836/gate-announcement-on-migration-of-cxmtusdt-pre-market-perpetual-contract-to-official-perpetual-contract-trading':(['CAMBRICON','EOPTOLINK','IEIT','MONTAGE','FII','NAURA','AMEC','SUNGROW','CMOC','BLUEFOCUS'].includes(asset.id)?SOURCES.gateFirst:SOURCES.gate));
-      const c=contracts.find((x:Json)=>x.name===m.symbol);
-      if(!c){markets.push({...m,error:'目录无此合约'});return;}
-      m={...m,status:c.status==='trading'&&!c.in_delisting&&!c.is_pre_market?'trading':'restricted',fee:numberOrNull(c.taker_fee_rate),fundingObservedAt:metadataObservedAt('gate'),fundingNext:timestamp(c.funding_next_apply),fundingKind:'predicted',funding:numberOrNull(c.funding_rate),fundingHours:positive(c.funding_interval)?Number(c.funding_interval)/3600:null,mark:positive(c.mark_price),index:positive(c.index_price),quantityStep:positive(c.quanto_multiplier),minShares:Number(c.order_size_min)*Number(c.quanto_multiplier),maxShares:Number(c.market_order_size_max??c.order_size_max)*Number(c.quanto_multiplier)};
-      try{const b=await json(`https://api.gateio.ws/api/v4/futures/usdt/order_book?contract=${m.symbol}&limit=20&with_id=true`);const mult=positive(c.quanto_multiplier);if(!mult)throw new Error('合约乘数缺失');m={...m,bids:levels(b.bids,mult,true),asks:levels(b.asks,mult),sourceTime:timestamp(b.current),receivedAt:Date.now()};}catch(e){failures++;m={...m,status:'unavailable',error:String(e)};}
-      markets.push(safeBook(m));
-    }));
-    if(failures)throw new Error(`${failures} 个盘口请求失败，已保留缺失状态`);
+    const data=(await loadExtraVenues()).gate;
+    if(!data||Date.now()-data.metaAt>180000||data.error)throw Error(data?.error??'Gate共享采集目录过期/未就绪');let ready=0;
+    for(const asset of SECURITIES.filter(s=>s.gate)){
+      let m=shell(asset.id,'Gate',asset.gate+'_USDT','USDT',asset.id==='UNITREE'?SOURCES.gateUnitree:SOURCES.gate);
+      const c=data.specs.find((x:Json)=>x.name===m.symbol),b=data.quotes[m.symbol];
+      if(!c){markets.push({...m,error:'共享目录尚无此合约'});continue;}
+      const mult=positive(c.quanto_multiplier);
+      m={...m,status:c.status==='trading'&&!c.in_delisting&&!c.is_pre_market?'trading':'restricted',fee:numberOrNull(c.taker_fee_rate),fundingObservedAt:timestamp(data.metaAt),fundingNext:timestamp(c.funding_next_apply),fundingKind:'predicted',funding:numberOrNull(c.funding_rate),fundingHours:positive(c.funding_interval)?Number(c.funding_interval)/3600:null,mark:positive(c.mark_price),index:positive(c.index_price),quantityStep:mult,minShares:mult?Number(c.order_size_min)*mult:null,maxShares:mult?Number(c.market_order_size_max??c.order_size_max)*mult:null,bids:mult?levels(b?.bids,mult,true):[],asks:mult?levels(b?.asks,mult):[],sourceTime:timestamp(b?.t),receivedAt:Date.now(),error:'A股/美股共用公共WS十档；不逐股REST轮询，深度不足不外推'};
+      if(m.bids.length&&m.asks.length)ready++;markets.push(safeBook(m));
+    }if(!ready)throw Error('Gate中国标的共享WS尚未获得盘口');
   }));
   jobs.push(run('trade.xyz',async()=>{
-    const [meta,contexts]=await json('https://api.hyperliquid.xyz/info',{type:'metaAndAssetCtxs',dex:'xyz'});
-    await Promise.all(['CXMT','CAMBRICON','GIGADEV','UNITREE'].map(async asset=>{
+    const data=(await loadExtraVenues()).xyz;
+    if(!data||Date.now()-data.observedAt>90000||data.error)throw Error(data?.error??'trade.xyz共享资金费上下文过期/未就绪');let ready=0;
+    for(const asset of ['CXMT','CAMBRICON','GIGADEV','UNITREE']){
       let m=shell(asset,'trade.xyz','xyz:'+asset,'USDC',SOURCES.xyz);
-      const i=meta.universe.findIndex((x:Json)=>x.name===m.symbol),c=contexts[i],spec=meta.universe[i];
-      if(i<0||!c||spec.isDelisted){markets.push({...m,status:'delisted',error:'未上市或已下架'});return;}
-      m={...m,status:'trading',funding:numberOrNull(c.funding),fundingHours:1,fundingBase:'index',fundingObservedAt:Date.now(),fundingNext:(Math.floor(Date.now()/3600000)+1)*3600000,fundingKind:'predicted',mark:positive(c.markPx),index:positive(c.oraclePx),quantityStep:10**-Number(spec.szDecimals),minNotional:10};
-      try{const b=await json('https://api.hyperliquid.xyz/info',{type:'l2Book',coin:m.symbol});m={...m,bids:levels(b.levels?.[0],1,true),asks:levels(b.levels?.[1]),sourceTime:timestamp(b.time),receivedAt:Date.now()};}catch(e){m={...m,status:'unavailable',error:String(e)};}
-      markets.push(safeBook(m));
-    }));
+      const spec=data.specs.find((x:Json)=>x.name===m.symbol),c=data.contexts[m.symbol],b=data.quotes[m.symbol];
+      if(!spec||!c||spec.isDelisted){markets.push({...m,status:'unavailable',error:'共享目录缺失或下架'});continue;}
+      m={...m,status:'trading',funding:numberOrNull(c.funding),fundingHours:1,fundingBase:'index',fundingObservedAt:timestamp(data.observedAt),fundingNext:(Math.floor(data.observedAt/3600000)+1)*3600000,fundingKind:'predicted',mark:positive(c.markPx),index:positive(c.oraclePx),quantityStep:10**-Number(spec.szDecimals),minNotional:10,bids:levels(b?.levels?.[0],1,true),asks:levels(b?.levels?.[1]),sourceTime:timestamp(b?.time),receivedAt:Date.now()};
+      if(m.bids.length&&m.asks.length)ready++;markets.push(safeBook(m));
+    }if(!ready)throw Error('trade.xyz中国标的共享WS尚未获得盘口');
   }));
   jobs.push(run('Binance',async()=>{
     let m=shell('CXMT','Binance','CXMTUSDT','USDT',SOURCES.binance);
@@ -120,7 +120,7 @@ async function buildSnapshot():Promise<Snapshot>{
     markets.push(safeBook(m));
     markets.push(safeBook(zhongjiMarket(data)));
     markets.push(safeBook(unitreeBinanceMarket(data)));
-    health.push({source:'Binance公共采集链路',ok:true,elapsedMs:0,at:Date.now(),detail:'本机现有网络 → 官方fapi公共行情 → Cloudflare；10秒采集，源时间保留；无需API Key'});
+    health.push({source:'Binance公共采集链路',ok:true,elapsedMs:0,at:Date.now(),detail:'本机现有网络 → 官方fapi公共行情 → Cloudflare；20秒采集，源时间保留；无需API Key'});
   }));
   jobs.push(run('Bitget',async()=>{
     const d=(await loadExtraVenues()).bitget;if(d.error||Date.now()-d.observedAt>30000)throw Error(d.error??'Bitget采集过期');
@@ -144,10 +144,10 @@ async function buildSnapshot():Promise<Snapshot>{
   // Preserve failed sources as visible rows rather than silently dropping a venue.
   const expected:[string,Venue,string,'USDT'|'USDC',string][]=[['UNITREE','Binance','UNITREEUSDT','USDT',SOURCES.binanceUnitree],['UNITREE','Bitget','UNITREEUSDT','USDT','https://www.bitget.com/support/articles/12560603892507'],['UNITREE','Lighter','UNITREE / 220','USDC',SOURCES.lighter],['ZHONGJI','Binance','ZHONGJIUSDT','USDT',SOURCES.binanceZhongji],['CXMT','Binance','CXMTUSDT','USDT',SOURCES.binance],['CXMT','Bitget','CXMTUSDT','USDT',SOURCES.bitget],['CXMT','MEXC','CXMTSTOCK_USDT','USDT',SOURCES.mexc],['CXMT','Lighter','CXMT / 217','USDC',SOURCES.lighter],...['CXMT','CAMBRICON','GIGADEV','UNITREE'].map(a=>[a,'trade.xyz','xyz:'+a,'USDC',SOURCES.xyz] as [string,Venue,string,'USDT'|'USDC',string]),...SECURITIES.filter(s=>s.gate).map(s=>[s.id,'Gate',s.gate+'_USDT','USDT',SOURCES.gate] as [string,Venue,string,'USDT'|'USDC',string])];
   for(const [asset,venue,symbol,quote,evidence] of expected)if(!markets.some(m=>m.venue===venue&&m.asset===asset))markets.push({...shell(asset,venue,symbol,quote,evidence,asset==='ZHONGJI'?'pending':'verified'),error:health.find(h=>h.source===venue)?.detail??'行情不可用'});
-  return {at:Date.now(),assets:SECURITIES,aquotes,markets,health,fx,hkdFx,mode:'live',pollingSeconds:15};
+  return {at:Date.now(),assets:SECURITIES,aquotes,markets,health,fx,hkdFx,mode:'live',pollingSeconds:DATA_POLICY.browserMs/1000};
 }
 export async function getSnapshot():Promise<Snapshot>{
-  if(cached&&Date.now()-cached.at<5_000)return cached;
+  if(cached&&Date.now()-cached.at<DATA_POLICY.snapshotMs)return cached;
   if(inFlight)return inFlight;
   inFlight=buildSnapshot().then(s=>{cached=s;return s;}).finally(()=>{inFlight=null;});return inFlight;
 }

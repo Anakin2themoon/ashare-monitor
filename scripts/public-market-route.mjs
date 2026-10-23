@@ -1,10 +1,19 @@
 import { binancePublicUrl } from './binance-public-route.mjs';
-import {US_IDS as us} from './us-universe.mjs';
-const cn=['CXMT','UNITREE','CAMBRICON','EOPTOLINK','IEIT','MONTAGE','FII','NAURA','AMEC','SUNGROW','CMOC','BLUEFOCUS','SHENHUA','YANGTZE','HYGON','MIDEA','BEIGENE','MOUTAI','HENGRUI','BIWIN','DEMINGLI','TAIJI'];
+import {US_IDS as us,US_MARKETS} from './us-universe.mjs';
+export const CN_GATE_IDS=['CXMT','UNITREE','CAMBRICON','EOPTOLINK','IEIT','MONTAGE','FII','NAURA','AMEC','SUNGROW','CMOC','BLUEFOCUS','SHENHUA','YANGTZE','HYGON','MIDEA','BEIGENE','MOUTAI','HENGRUI','BIWIN','DEMINGLI','TAIJI'];
+export const CN_XYZ_IDS=['CXMT','CAMBRICON','GIGADEV','UNITREE'];
+const cn=CN_GATE_IDS;
 const gateSymbols=new Set([...us,...cn].map(s=>s+'_USDT'));
-export const publicMarketHosts={binance:'fapi.binance.com',gate:'api.gateio.ws',bitget:'api.bitget.com',mexc:'contract.mexc.com'};
+export const publicMarketHosts={binance:'fapi.binance.com',gate:'api.gateio.ws',bitget:'api.bitget.com',mexc:'contract.mexc.com',tencent:'qt.gtimg.cn'};
+export function compactPublicPayload(provider,url,data){
+ if(provider!=='mexc'||new URL(url).pathname!=='/api/v1/contract/detail'||!Array.isArray(data?.data))return data;
+ const wanted=new Set(['CXMTSTOCK_USDT',...Object.values(US_MARKETS).map(m=>m.MEXC).filter(Boolean)]);
+ const keys=['symbol','baseCoinName','type','quoteCoin','state','contractSize','volUnit','minVol','maxVol','takerFeeRate'];
+ return {...data,data:data.data.filter(s=>wanted.has(s.symbol)).map(s=>Object.fromEntries(keys.filter(k=>s[k]!==undefined).map(k=>[k,s[k]])))};
+}
 export function publicMarketUrl(provider,target){
  if(provider==='binance')return binancePublicUrl(target);
+ if(provider==='tencent')return typeof target==='string'&&/^\/q=(?:sh|sz)\d{6}(?:,(?:sh|sz)\d{6}){0,29}$/.test(target)?'https://qt.gtimg.cn'+target:null;
  if(!Object.hasOwn(publicMarketHosts,provider)||typeof target!=='string'||!target.startsWith('/')||target.startsWith('//'))return null;
  let u;try{u=new URL(target,'http://localhost');}catch{return null;}
  const q=u.searchParams,keys=[...q.keys()],only=allowed=>keys.every(k=>allowed.includes(k));

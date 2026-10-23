@@ -3,6 +3,7 @@ import { runWithConnectorBinding } from "../lib/connector-context";
 import type { ConnectorBinding } from "../lib/connector-contract.mjs";
 import { runWithMarketBinding } from '../lib/market-binding';
 import {LIVE_STATUS} from '../lib/trading-modes';
+import {marketRoute} from '../lib/market-route';
 export { MarketGovernor } from '../workers/market-governor';
 
 export default {
@@ -11,6 +12,16 @@ export default {
   },
   fetch(request: Request, env: Cloudflare.Env, ctx: ExecutionContext<{ CONNECTORS?: ConnectorBinding }>) {
     const pathname=new URL(request.url).pathname;
+    if((pathname==='/api/markets'||pathname==='/api/data/status')&&!import.meta.env.DEV){
+      if(request.method!=='GET')return new Response('GET only',{status:405});
+      const route=pathname==='/api/markets'?marketRoute(request.url):null;
+      if(pathname==='/api/markets'&&!route)return Response.json({error:'请使用CN或US的reference、cex、dex分组'},{status:400});
+      // All publications consume the canonical data plane. Visitors and Sites
+      // versions cannot create a second set of exchange polling loops.
+      if(new URL(request.url).hostname!=='ashare.date')return fetch('https://ashare.date'+pathname+new URL(request.url).search,{headers:{Accept:'application/json'},signal:AbortSignal.timeout(25000)});
+      if(!env.MARKET_GOVERNOR)return Response.json({error:'共享行情存储不可用'},{status:503});
+      return env.MARKET_GOVERNOR.get(env.MARKET_GOVERNOR.idFromName(pathname==='/api/markets'?'shared-market-snapshots-v2':'data-health-v2')).fetch('https://internal/'+(pathname==='/api/markets'?'snapshot'+new URL(request.url).search:'data/status'));
+    }
     if(pathname==='/api/live/status')return request.method==='GET'?Response.json(LIVE_STATUS,{headers:{'Cache-Control':'no-store'}}):new Response('Live execution disabled',{status:403});
     if(pathname.startsWith('/api/live/'))return new Response('Live execution disabled',{status:403});
     if(pathname==='/api/paper/status'||pathname==='/api/paper/control'){

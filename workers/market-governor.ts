@@ -7,6 +7,14 @@ import { validateBinanceSnapshot } from '../lib/binance-snapshot';
 import {validateExtraVenues} from '../lib/extra-venues';
 import {advancePaper,initialPaper,type PaperState} from '../lib/paper-strategy';
 import {paperFrame} from '../lib/paper-inputs';
+import {getSnapshot} from '../lib/market-feed';
+import {getUsSnapshot} from '../lib/us-market-feed';
+import {runWithMarketBinding} from '../lib/market-binding';
+import {marketRoute} from '../lib/market-route';
+import {venueStorageWrites,readVenueStorage} from '../lib/venue-storage';
+import {readResponseCache,writeResponseCache} from '../lib/response-cache-storage';
+import {collectorHealth} from '../lib/data-health';
+import {GOVERNED_PROVIDERS} from '../scripts/market-request-governor.mjs';
 export class MarketGovernor extends DurableObject<Cloudflare.Env> {
  private governor!:MarketRequestGovernor;
  private paperPending:Promise<PaperState>|null=null;
@@ -38,11 +46,23 @@ export class MarketGovernor extends DurableObject<Cloudflare.Env> {
   super(ctx,env);
   ctx.blockConcurrencyWhile(async()=>{
    const state=await ctx.storage.get<Record<string,any>>('state')??{};
-   this.governor=new MarketRequestGovernor({state,save:async value=>{await ctx.storage.put('state',value);}});
+   this.governor=new MarketRequestGovernor({state,save:async value=>{await ctx.storage.put('state',value);},loadCache:key=>readResponseCache(ctx.storage,key),saveCache:(key,value)=>writeResponseCache(ctx.storage,key,value)});
   });
  }
  async fetch(request:Request):Promise<Response>{
   const path=new URL(request.url).pathname;
+  if(path==='/snapshot'){
+   if(request.method!=='GET')return new Response('GET only',{status:405});
+   const route=marketRoute(request.url);if(!route)return Response.json({error:'不支持的采集分组'},{status:400});
+   try{const s=await runWithMarketBinding(this.env.MARKET_GOVERNOR,()=>route.region==='CN'?getSnapshot():getUsSnapshot(route.segment!),{provider:this.env.US_CASH_PROVIDER??'longbridge',key:this.env.ALPACA_API_KEY,secret:this.env.ALPACA_API_SECRET,dayFeed:this.env.ALPACA_DAY_FEED,nightFeed:this.env.ALPACA_NIGHT_FEED});return Response.json(s,{headers:{'Cache-Control':'no-store','X-Market-Shared':'durable-single-flight'}});}catch{return Response.json({error:'共享行情暂不可用'},{status:503});}
+  }
+  if(path==='/data/status'){
+   if(request.method!=='GET')return new Response('GET only',{status:405});
+   const read=async(name:string,path:string)=>{try{const r=await this.env.MARKET_GOVERNOR!.get(this.env.MARKET_GOVERNOR!.idFromName(name)).fetch('https://internal/'+path);return r.ok?await r.json():null;}catch{return null;}};
+   const [binance,venues,cash]=await Promise.all([read('binance-public-snapshot-v1','binance'),read('extra-venues-v1','venues'),read('longbridge-cash-v1','cash')]);
+   const governors=await Promise.all(GOVERNED_PROVIDERS.map((p:string)=>read(p,'diagnostics?provider='+p)));
+   return Response.json({...collectorHealth(binance,venues,cash),governors},{headers:{'Cache-Control':'no-store'}});
+  }
   if(path==='/paper/status'){
    if(request.method!=='GET')return new Response('GET only',{status:405});
    const state=await this.ctx.storage.get<PaperState>('paper');return Response.json({state:state??initialPaper(),persisted:!!state,nextAlarm:await this.ctx.storage.getAlarm(),serverTime:Date.now(),runtime:'cloudflare-durable-alarm',liveOrdersAllowed:false},{headers:{'Cache-Control':'no-store'}});
@@ -54,13 +74,13 @@ export class MarketGovernor extends DurableObject<Cloudflare.Env> {
    await this.ctx.blockConcurrencyWhile(async()=>{const state=await this.ctx.storage.get<PaperState>('paper')??initialPaper();state.enabled=body.action==='resume';const e={id:++state.sequence,at:Date.now(),type:'CONTROL',message:'模拟账户运维 '+body.action};state.events.push(e);state.events=state.events.slice(-150);await this.ctx.storage.put('paper-event:'+String(e.id).padStart(12,'0'),e);await this.ctx.storage.put('paper',state);});
    return Response.json(await this.tickPaper());
   }
-  if(path==='/venues'){
+  if(path==='/venues')return this.ctx.blockConcurrencyWhile(async()=>{
    if(request.method==='POST'){
     const text=await request.text();if(text.length>1000000)return new Response('Payload too large',{status:413});
-    try{const data=JSON.parse(text);if(!validateExtraVenues(data))return new Response('Invalid snapshot',{status:400});const old=await this.ctx.storage.get<{collectedAt:number}>('venues-meta')??await this.ctx.storage.get<{collectedAt:number}>('venues');if(old&&old.collectedAt>=data.collectedAt)return new Response('Out of order',{status:409});const writes:Record<string,unknown>={'venues-meta':{collectedAt:data.collectedAt}};for(const name of ['bitget','lighter','gate','xyz']){const value=data[name]??null;if(JSON.stringify(value).length>125000)return new Response('Provider snapshot too large',{status:413});writes['venues-'+name]=value;}await this.ctx.storage.put(writes);return Response.json({ok:true});}catch{return new Response('Invalid snapshot',{status:400});}
+    try{const data=JSON.parse(text);if(!validateExtraVenues(data))return new Response('Invalid snapshot',{status:400});const old=await this.ctx.storage.get<{collectedAt:number}>('venues-meta')??await this.ctx.storage.get<{collectedAt:number}>('venues');if(old&&old.collectedAt>=data.collectedAt)return new Response('Out of order',{status:409});await this.ctx.storage.put(venueStorageWrites(data));return Response.json({ok:true});}catch{return new Response('Invalid snapshot',{status:400});}
    }
-   const meta=await this.ctx.storage.get<{collectedAt:number}>('venues-meta');if(meta){const data:Record<string,unknown>={...meta,schemaVersion:2};for(const name of ['bitget','lighter','gate','xyz'])data[name]=await this.ctx.storage.get('venues-'+name);return Response.json(data,{headers:{'Cache-Control':'no-store'}});}const data=await this.ctx.storage.get<Record<string,unknown>>('venues');return data?Response.json({...data,schemaVersion:2},{headers:{'Cache-Control':'no-store'}}):new Response('Not collected yet',{status:503});
-  }
+   const meta=await this.ctx.storage.get<{collectedAt:number}>('venues-meta');if(meta)return Response.json(await readVenueStorage(meta,key=>this.ctx.storage.get(key)),{headers:{'Cache-Control':'no-store'}});const data=await this.ctx.storage.get<Record<string,unknown>>('venues');return data?Response.json({...data,schemaVersion:2},{headers:{'Cache-Control':'no-store'}}):new Response('Not collected yet',{status:503});
+  });
   if(path==='/diagnostics')return Response.json(this.governor.diagnostics(new URL(request.url).searchParams.get('provider')??'binance'),{headers:{'Cache-Control':'no-store'}});
   if(path==='/binance'){
    if(request.method==='POST'){

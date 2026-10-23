@@ -6349,9 +6349,7 @@
       "Bitget": "CIENUSDT",
       "MEXC": "CIENSTOCK_USDT"
     },
-    "CL": {
-      "trade.xyz": "xyz:CL"
-    },
+    "CL": {},
     "CMCSA": {
       "Gate": "CMCSA_USDT",
       "Bitget": "CMCSAUSDT",
@@ -6431,9 +6429,7 @@
     "DAL": {
       "MEXC": "DALSTOCK_USDT"
     },
-    "DASH": {
-      "Lighter": "DASH"
-    },
+    "DASH": {},
     "DDOG": {
       "Binance": "DDOGUSDT",
       "Gate": "DDOG_USDT",
@@ -7216,6 +7212,16 @@
       "venue": "Lighter",
       "symbol": "MET",
       "reason": "crypto token, not MetLife"
+    },
+    {
+      "venue": "Lighter",
+      "symbol": "DASH",
+      "reason": "DASH / 127 has no verified DoorDash equity identity; ticker collision quarantined 2026-10-23"
+    },
+    {
+      "venue": "trade.xyz",
+      "symbol": "xyz:CL",
+      "reason": "No confirmed Colgate-Palmolive share specification; energy ticker collision quarantined 2026-10-23"
     }
   ],
   "checkedAt": "2026-10-23T04:03:18.843Z"

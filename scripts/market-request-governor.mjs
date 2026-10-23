@@ -1,20 +1,23 @@
-import { publicMarketUrl } from './public-market-route.mjs';
-export const GOVERNED_PROVIDERS=['binance','bitget','mexc'];
+import { publicMarketUrl,compactPublicPayload } from './public-market-route.mjs';
+import {DATA_POLICY,referenceInterval} from './data-policy.mjs';
+export const GOVERNED_PROVIDERS=['binance','bitget','mexc','gate','tencent'];
 export function retryAfterMs(value,now){
  if(!value)return 0;
  if(/^\d+(\.\d+)?$/.test(value))return Math.ceil(Number(value)*1000);
  const date=Date.parse(value);return Number.isFinite(date)?Math.max(0,date-now):0;
 }
-export function requestPolicy(provider,url){
+export function requestPolicy(provider,url,now=Date.now()){
  const u=new URL(url),p=u.pathname,meta=/\/(exchangeInfo|fundingInfo|fundingRate|tradingSchedule|contracts|detail)$/.test(p);
  const funding=p.endsWith('/fundingInfo')||p.endsWith('/fundingRate');
  const weight=provider!=='binance'?1:funding?0:p.endsWith('/bookTicker')?5:p.endsWith('/premiumIndex')?(u.searchParams.has('symbol')?1:10):p.endsWith('/depth')||p.endsWith('/tradingSchedule')?5:1;
- return {interval:provider==='mexc'?500:250,ttl:meta?60000:3000,weight,funding};
+ const ttl=provider==='tencent'?referenceInterval(now):p.endsWith('/detail')?DATA_POLICY.staticMs:meta?DATA_POLICY.fundingMs:DATA_POLICY.snapshotMs;
+ return {interval:provider==='mexc'?5000:provider==='tencent'?1000:250,ttl,weight,funding};
 }
 export class MarketRequestGovernor {
- diagnostics(provider){const s=this.state[provider];return s?{provider,requests:s.requests,lastStart:s.lastStart,retryAt:s.until,status:s.status,reason:s.reason,detail:s.detail??'',evidence:s.evidence??null,weightLimit:s.weightLimit,cooling:s.until>this.clock()}: {provider,requests:0,cooling:false};}
- constructor({fetcher=(url,options)=>fetch(url,options),clock=Date.now,sleep=ms=>new Promise(r=>setTimeout(r,ms)),state={},save=async(_state)=>{}}={}){
+ diagnostics(provider){const s=this.state[provider];return s?{provider,requests:s.requests,cacheHits:s.cacheHits??0,lastStart:s.lastStart,retryAt:s.until,status:s.status,reason:s.reason,detail:s.detail??'',evidence:s.evidence??null,weightLimit:s.weightLimit,cooling:s.until>this.clock()}: {provider,requests:0,cacheHits:0,cooling:false};}
+ constructor({fetcher=(url,options)=>fetch(url,options),clock=Date.now,sleep=ms=>new Promise(r=>setTimeout(r,ms)),state={},save=async(_state)=>{},loadCache=async(_key)=>/** @type {any} */(undefined),saveCache=async(_key,_value)=>{}}={}){
   this.fetcher=fetcher;this.clock=clock;this.sleep=sleep;this.state=state;this.save=save;this.cache=new Map();this.pending=new Map();this.queues=new Map();
+  this.loadCache=loadCache;this.saveCache=saveCache;
  }
  async request(provider,target){
   const url=publicMarketUrl(provider,target);
@@ -26,12 +29,12 @@ export class MarketRequestGovernor {
   try{return await task;}finally{this.pending.delete(key);}
  }
  async execute(provider,url){
-  const policy=requestPolicy(provider,url);let now=this.clock();
+  let now=this.clock();const policy=requestPolicy(provider,url,now);
   const s=this.state[provider]??={lastStart:0,until:0,status:0,reason:'',failures:0,events:[],requests:0,weightLimit:1200};
   // A host-wide circuit takes precedence over cached values: never serve old
   // prices as recovery after an upstream refusal.
   if(s.until>now)return this.blocked(provider,s,now);
-  const cached=this.cache.get(url);if(cached&&now-cached.at<policy.ttl)return {...cached.result,headers:{...cached.result.headers,'X-Market-Cache':'HIT'}};
+  const cached=this.cache.get(url)??await this.loadCache(url);if(cached&&cached.at<=now&&now-cached.at<policy.ttl){this.cache.set(url,cached);s.cacheHits=(s.cacheHits??0)+1;return {...cached.result,headers:{...cached.result.headers,'X-Market-Cache':'HIT','X-Market-Observed-At':String(cached.at)}};}
   await this.sleep(Math.max(0,s.lastStart+policy.interval-now));now=this.clock();
   s.events=s.events.filter(e=>now-e.at<300000);
   const weight=s.events.filter(e=>now-e.at<60000).reduce((sum,e)=>sum+e.weight,0),funding=s.events.filter(e=>e.funding).length;
@@ -41,7 +44,7 @@ export class MarketRequestGovernor {
   s.lastStart=now;s.requests++;s.events.push({at:now,weight:policy.weight,funding:policy.funding});await this.save(this.state);
   let response,body,data;
   try{response=await this.fetcher(url,{signal:AbortSignal.timeout(6000),headers:{Accept:'application/json'}});body=await response.text();try{data=JSON.parse(body);}catch{}}
-  catch(error){s.failures++;s.until=this.clock()+30000;s.status=502;s.reason='network';s.detail=String(error?.message??'network error').slice(0,140);await this.save(this.state);return this.blocked(provider,s,this.clock());}
+  catch(error){s.failures++;s.until=this.clock()+Math.min(300000,30000*2**Math.min(s.failures-1,4));s.status=502;s.reason='network';s.detail=String(error?.message??'network error').slice(0,140);await this.save(this.state);return this.blocked(provider,s,this.clock());}
   let status=response.status;
   s.evidence={at:this.clock(),path:new URL(url).pathname+new URL(url).search,httpStatus:status,contentType:response.headers.get('content-type'),server:response.headers.get('server'),retryAfter:response.headers.get('retry-after'),usedWeight:response.headers.get('x-mbx-used-weight-1m'),businessCode:data?.code??null};
   if(response.ok&&data&&[-1003,429,510].includes(Number(data.code)))status=429;
@@ -57,7 +60,7 @@ export class MarketRequestGovernor {
    const detail=String(data?.msg??data?.message??body??'').replace(/<[^>]*>/g,' ').replace(/\s+/g,' ').slice(0,180);s.detail=detail;
    await this.save(this.state);return this.blocked(provider,s,this.clock());
   }
-  if(!data||data.success===false||data.code&&!['00000',0,200].includes(data.code)){
+  if(provider==='tencent'?!/v_(sh|sz)\d{6}=/.test(body):!data||data.success===false||data.code&&!['00000',0,200].includes(data.code)){
    s.until=this.clock()+30000;s.status=502;s.reason='invalid-response';await this.save(this.state);return this.blocked(provider,s,this.clock());
   }
   s.failures=0;s.until=0;s.status=0;s.reason='';s.detail='';
@@ -69,8 +72,9 @@ export class MarketRequestGovernor {
   const used=Number(response.headers.get('x-mbx-used-weight-1m'));
   if(provider==='binance'&&!url.includes('/bookTicker')&&used>=s.weightLimit){s.until=this.clock()+60000;s.status=429;s.reason='observed-weight';}
   await this.save(this.state);
-  const result={status:200,body,headers:{'Content-Type':'application/json','Cache-Control':'no-store','X-Market-Cache':'MISS','X-Market-Upstream-Requests':String(s.requests)}};
-  this.cache.set(url,{at:this.clock(),result});return result;
+  if(provider==='mexc')body=JSON.stringify(compactPublicPayload(provider,url,data));
+  const result={status:200,body,headers:{'Content-Type':provider==='tencent'?'text/plain; charset=utf-8':'application/json','Cache-Control':'no-store','X-Market-Cache':'MISS','X-Market-Observed-At':String(this.clock()),'X-Market-Upstream-Requests':String(s.requests)}};
+  const entry={at:this.clock(),result};if(policy.ttl>=30000)await this.saveCache(url,entry);this.cache.set(url,entry);return result;
  }
  blocked(provider,s,now){
   const seconds=Math.max(1,Math.ceil((s.until-now)/1000));

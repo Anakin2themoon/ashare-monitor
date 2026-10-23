@@ -1,0 +1,13 @@
+import {DATA_POLICY,SOURCE_POLICIES} from '../scripts/data-policy.mjs';
+const age=(v:unknown,now:number)=>typeof v==='number'&&Number.isFinite(v)&&v>0&&v<=now+5000?Math.max(0,Math.floor((now-v)/1000)):null;
+export function collectorHealth(binance:any,venues:any,cash:any,now=Date.now()){
+ const item=(source:string,at:unknown,limit:number,detail:string,error?:string)=>{const seconds=age(at,now);return {source,ageSeconds:seconds,lastUpload:at??null,online:seconds!==null&&seconds<=limit&&!error,detail,error:error??null};};
+ return {at:now,policy:DATA_POLICY,policies:SOURCE_POLICIES,localGovernors:[binance?.diagnostics,venues?.collectionStats?.bitget].filter(Boolean),metadataReaders:venues?.collectionStats?.metadata??null,collectors:[
+  item('Binance',binance?.collectedAt,30,`${binance?.book?.length??0}个盘口；上传在线不等于每只盘口实时`),
+  item('Bitget',venues?.bitget?.observedAt,30,`${venues?.bitget?.tickers?.length??0}个盘口；资金费独立60秒`,venues?.bitget?.error),
+  item('Gate',venues?.collectedAt,30,`${Object.keys(venues?.gate?.quotes??{}).length}个WS盘口；目录年龄${age(venues?.gate?.metaAt,now)??'未知'}秒`,venues?.gate?.error??(age(venues?.gate?.metaAt,now)===null||age(venues?.gate?.metaAt,now)!>180?'目录过期或缺失':undefined)),
+  item('trade.xyz',venues?.collectedAt,30,`${Object.keys(venues?.xyz?.quotes??{}).length}个WS盘口；资金费年龄${age(venues?.xyz?.observedAt,now)??'未知'}秒`,venues?.xyz?.error??(age(venues?.xyz?.observedAt,now)===null||age(venues?.xyz?.observedAt,now)!>90?'资金费上下文过期或缺失':undefined)),
+  item('Lighter',venues?.collectedAt,30,`${Object.keys(venues?.lighter?.quotes??{}).length}个已收到推送的市场；目录年龄${age(venues?.lighter?.catalogAt,now)??'未知'}秒`,venues?.lighter?.error??(age(venues?.lighter?.catalogAt,now)===null||age(venues?.lighter?.catalogAt,now)!>180?'目录过期或缺失':undefined)),
+  item('长桥',cash?.collectedAt,45,`${cash?.rows?.length??0}个正股参考；休市成交时间不会刷新`),
+ ]};
+}

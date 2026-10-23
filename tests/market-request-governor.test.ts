@@ -8,13 +8,13 @@ test('concurrent visitors coalesce the same request and cache retains source tim
  const results=await Promise.all(Array.from({length:20},()=>x.governor.request('binance',path)));
  assert.equal(x.starts.length,1);assert.equal(results.length,20);
  const cached=await x.governor.request('binance',path);assert.equal(cached.headers['X-Market-Cache'],'HIT');assert.equal(JSON.parse(cached.body).time,123);
- x.advance(3001);await x.governor.request('binance',path);assert.equal(x.starts.length,2);
+ x.advance(10001);await x.governor.request('binance',path);assert.equal(x.starts.length,2);
 });
-test('provider requests are paced at conservative 4/sec and MEXC 2/sec',async()=>{
+test('provider requests are paced at conservative 4/sec and MEXC one per 5 seconds',async()=>{
  const x=setup(()=>Response.json({code:0}));
  await Promise.all([x.governor.request('binance',path),x.governor.request('binance','/fapi/v1/premiumIndex'),x.governor.request('binance','/fapi/v1/fundingInfo')]);
  assert.deepEqual(x.starts,[1000000,1000250,1000500]);
- const m=setup(()=>Response.json({code:0}));await Promise.all([m.governor.request('mexc','/api/v1/contract/detail'),m.governor.request('mexc','/api/v1/contract/depth/CXMTSTOCK_USDT')]);assert.deepEqual(m.starts,[1000000,1000500]);
+ const m=setup(()=>Response.json({code:0}));await Promise.all([m.governor.request('mexc','/api/v1/contract/detail'),m.governor.request('mexc','/api/v1/contract/depth/CXMTSTOCK_USDT')]);assert.deepEqual(m.starts,[1000000,1005000]);
 });
 test('429 honors Retry-After and persists cooldown across governor restart',async()=>{
  const x=setup(()=>new Response('{"msg":"limited"}',{status:429,headers:{'Retry-After':'180'}}));
@@ -65,4 +65,13 @@ test('invalid symbol cannot poison other endpoints and diagnostics do not send r
 });
 test('observed weight uses configured safety budget, ignoring bookTicker header',async()=>{
  const x=setup(()=>Response.json({ok:true},{headers:{'X-MBX-USED-WEIGHT-1M':'1200'}}));await x.governor.request('binance','/fapi/v1/premiumIndex');assert.equal(x.state.binance.reason,'observed-weight');
+});
+test('MEXC static directory is reused for five minutes but cannot bypass a host cooldown',async()=>{
+ const x=setup(()=>Response.json({code:0,data:[]}));await x.governor.request('mexc','/api/v1/contract/detail');x.advance(299000);assert.equal((await x.governor.request('mexc','/api/v1/contract/detail')).headers['X-Market-Cache'],'HIT');assert.equal(x.starts.length,1);x.advance(1001);await x.governor.request('mexc','/api/v1/contract/detail');assert.equal(x.starts.length,2);
+ x.state.mexc.until=x.now()+60000;x.state.mexc.status=403;x.state.mexc.reason='access-denied';assert.equal((await x.governor.request('mexc','/api/v1/contract/detail')).status,403);
+});
+test('Tencent text and Gate quotes coalesce across viewers without rewriting source fields',async()=>{
+ const x=setup((url:string)=>url.includes('gtimg')?new Response('v_sh600519="x~x~x~100~20261023150000";'):Response.json({current:123,bids:[['1','2']],asks:[['2','2']]}));
+ const out=await Promise.all(Array.from({length:10},()=>x.governor.request('tencent','/q=sh600519')));assert.equal(x.starts.length,1);assert.ok(out.every(r=>r.body.includes('20261023150000')));
+ const gate='/api/v4/spot/order_book?currency_pair=USDC_USDT&limit=5';await Promise.all(Array.from({length:10},()=>x.governor.request('gate',gate)));assert.equal(x.starts.length,2);assert.equal(JSON.parse((await x.governor.request('gate',gate)).body).current,123);
 });

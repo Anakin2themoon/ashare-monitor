@@ -1,4 +1,5 @@
 import fs from 'node:fs';
+import {DATA_POLICY,nextSampleDelay} from './data-policy.mjs';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {MarketRequestGovernor} from './market-request-governor.mjs';
@@ -37,5 +38,5 @@ async function sample(){
 for(const sig of ['SIGINT','SIGTERM'])process.on(sig,()=>{stopping=true;});
 do{const start=Date.now();try{await sample();}catch(e){console.error(new Date().toISOString()+' '+e.message);}
  if(process.argv.includes('--once'))break;
- if(!stopping)await new Promise(resolve=>setTimeout(resolve,Math.max(1000,10000-(Date.now()-start))));
+ if(!stopping)await new Promise(resolve=>setTimeout(resolve,nextSampleDelay(DATA_POLICY.collectorMs)));
 }while(!stopping);

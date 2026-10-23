@@ -1,5 +1,6 @@
 import type {Snapshot,Security} from './market-types';
 import {SECURITIES,US_SECURITIES} from './registry.ts';
+import {DATA_POLICY} from '../scripts/data-policy.mjs';
 export type FundingScope='ALL'|'CN'|'US';
 export const fundingAssets=[...SECURITIES,...US_SECURITIES];
 export function inFundingScope(a:Security,scope:FundingScope){return scope==='ALL'||(a.region==='US'?'US':'CN')===scope;}
@@ -14,7 +15,7 @@ export function mergeFundingSnapshots(parts:{label:string;snapshot?:Snapshot;err
   health.push(...s.health.map(h=>({...h,source:p.label+' · '+h.source})));Object.assign(aquotes,s.aquotes);
   if(s.fx&&(!fx||(s.fx.sourceTime??0)>(fx.sourceTime??0)))fx=s.fx;
  }
- return {region:'ALL',assets:fundingAssets,aquotes,markets,health,fx,at:now,mode:'live',pollingSeconds:15};
+ return {region:'ALL',assets:fundingAssets,aquotes,markets,health,fx,at:now,mode:'live',pollingSeconds:DATA_POLICY.browserMs/1000};
 }
 export async function loadFundingSnapshot(fetcher:typeof fetch=fetch):Promise<Snapshot>{
  const groups=[['A股/港股','/api/markets?region=CN','CN'],['美股CEX','/api/markets?region=US&segment=cex','US'],['美股DEX','/api/markets?region=US&segment=dex','US']] as const;
