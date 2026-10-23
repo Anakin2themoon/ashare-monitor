@@ -1,12 +1,13 @@
 import type { Security, Settings, Snapshot } from './market-types';
 import {hkdConversion} from './hk-reference.ts';
+import {usdReferenceRate} from './usdt-usd-reference.ts';
 
-export function referenceInUsdt(snapshot:Snapshot,asset:Security,settings:Settings):number|null {
+export function referenceInUsdt(snapshot:Snapshot,asset:Security,settings:Settings,now=Date.now()):number|null {
  const q=snapshot.aquotes[asset.id];if(!q||!Number.isFinite(q.price)||q.price<=0)return null;
  if(asset.currency==='HKD'&&q.currency!=='HKD')return null;
- if((q.currency??asset.currency)==='HKD'){const fx=hkdConversion(snapshot.hkdFx);return fx?q.price*fx.usdtPerHkd:null;}
- const divisor=(q.currency??asset.currency)==='USD'?settings.usdPerUsdt:settings.fx;
- return Number.isFinite(divisor)&&divisor>0?q.price/divisor:null;
+ if((q.currency??asset.currency)==='HKD'){const fx=hkdConversion(snapshot.hkdFx,now);return fx?q.price*fx.usdtPerHkd:null;}
+ const divisor=(q.currency??asset.currency)==='USD'?usdReferenceRate(snapshot,settings,now):settings.fx;
+ return divisor!==null&&Number.isFinite(divisor)&&divisor>0?q.price/divisor:null;
 }
 // Quote wall times from the US source are Eastern Time. Resolve DST with IANA rules,
 // never with the execution host timezone or a fixed Beijing offset.

@@ -22,12 +22,13 @@ export function chinaSession(now=Date.now()): string {
 }
 function conversion(m: Market, snap: Snapshot, now: number, ttl: number, side:'buy'|'sell'): number | null {
   if(m.quote==='USDT')return 1;
-  if(!snap.fx||ageSeconds(snap.fx.sourceTime,now)>ttl||!finitePositive(snap.fx.bid)||!finitePositive(snap.fx.ask)||snap.fx.bid>snap.fx.ask)return null;
+  if(!snap.fx||!snap.fx.sourceTime||snap.fx.sourceTime>now+5000||ageSeconds(snap.fx.sourceTime,now)>ttl||!finitePositive(snap.fx.bid)||!finitePositive(snap.fx.ask)||snap.fx.bid>snap.fx.ask)return null;
   return side==='buy'?snap.fx.ask:snap.fx.bid;
 }
 export function marketMid(m: Market, snap: Snapshot, now=Date.now()): number | null {
-  if(!m.bids[0]||!m.asks[0]||m.status!=='trading')return null;
-  const factor=m.quote==='USDT'?1:(snap.fx&&ageSeconds(snap.fx.sourceTime,now)<60?(snap.fx.bid+snap.fx.ask)/2:null);
+  if(!m.bids[0]||!m.asks[0]||m.status!=='trading'||!finitePositive(m.bids[0].price)||!finitePositive(m.asks[0].price)||m.bids[0].price>=m.asks[0].price||!m.sourceTime||m.sourceTime>now+5000)return null;
+  const buy=conversion(m,snap,now,60,'buy'),sell=conversion(m,snap,now,60,'sell');
+  const factor=buy!==null&&sell!==null?(buy+sell)/2:null;
   return factor ? (m.bids[0].price+m.asks[0].price)/2*factor : null;
 }
 export function calculatePairs(snap: Snapshot, s: Settings, now=Date.now()): Pair[] {

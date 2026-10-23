@@ -3,6 +3,7 @@ export type Level = { price: number; shares: number };
 export type Security = { id: string; name: string; code: string; gate: string; sector: string; region?: 'CN'|'US'|'HK'; currency?:'CNY'|'USD'|'HKD'; kind?:'COMMON'|'ADS'; notes?:string };
 export type AQuote = { price: number; bid: number | null; ask: number | null; sourceTime: number; receivedAt: number; source: string; currency?:'CNY'|'USD'|'HKD'; session?:string; priceKind?:'trade'|'minute-close'; delayed?:boolean };
 export type HkdFx={usdPerHkd:number;hkdObservedAt:number;usdPerUsdtBid:number;usdPerUsdtAsk:number;usdtObservedAt:number;usdtTradeTime:number|null;usdtSource?:'Kraken'|'Coinbase'};
+export type UsdFx={bid:number;ask:number;observedAt:number;tradeTime:number|null;source:'Kraken'|'Coinbase'};
 export type Market = {
   id: string; asset: string; venue: Venue; symbol: string; quote: 'USDT' | 'USDC';
   bids: Level[]; asks: Level[]; sourceTime: number | null; receivedAt: number;
@@ -19,14 +20,17 @@ export type Snapshot = {
   mode: 'live'; pollingSeconds: number;
   region?:'CN'|'US'|'ALL';
   hkdFx?:HkdFx|null;
+  usdFx?:UsdFx|null;
 };
-export type Settings = { fx: number; usdPerUsdt:number; budget: number; holdHours: number; residualBps: number; exitBps: number; bufferBps: number; feeBps: number; minGapPct: number; ttlSeconds: number; actualFx: number | null };
-export const DEFAULT_SETTINGS: Settings = { fx: 6.66, usdPerUsdt:1, budget: 500, holdHours: 8, residualBps: 10, exitBps: 20, bufferBps: 10, feeBps: 9, minGapPct: 0, ttlSeconds: 30, actualFx: null };
+export type Settings = { fx: number; usdPerUsdt:number; usdFxMode:'live'|'manual'; budget: number; holdHours: number; residualBps: number; exitBps: number; bufferBps: number; feeBps: number; minGapPct: number; ttlSeconds: number; actualFx: number | null };
+export const DEFAULT_SETTINGS: Settings = { fx: 6.66, usdPerUsdt:1, usdFxMode:'live', budget: 500, holdHours: 8, residualBps: 10, exitBps: 20, bufferBps: 10, feeBps: 9, minGapPct: 0, ttlSeconds: 30, actualFx: null };
 export function normalizeSettings(value:unknown):Settings {
   const out={...DEFAULT_SETTINGS};
   if(!value||typeof value!=='object'||Array.isArray(value))return out;
   const data=value as Record<string,unknown>;
+  if(data.usdFxMode==='manual')out.usdFxMode='manual';
   for(const key of Object.keys(out) as (keyof Settings)[]){
+    if(key==='usdFxMode')continue;
     const n=data[key];
     if(typeof n!=='number'||!Number.isFinite(n)||n<0)continue;
     if(key==='actualFx'||key==='fx'||key==='usdPerUsdt'){if(n>0&&n<=1000)out[key]=n;}

@@ -1,4 +1,5 @@
-import type {AQuote,Health} from './market-types';
+import type {AQuote,Health,UsdFx} from './market-types';
+import {collectedUsdFx} from './usdt-usd-reference.ts';
 import {usSession} from './equity-reference.ts';
 import {latestCashQuote} from './us-cash-reference.ts';
 import {getMarketBinding} from './market-binding.ts';
@@ -25,7 +26,7 @@ export function longbridgeQuotes(payload:unknown,symbols:string[],now=Date.now()
  }
  return result;
 }
-export async function loadLongbridgeReference(symbols:string[],fetcher:typeof fetch=fetch):Promise<{aquotes:Record<string,AQuote>;health:Health[]}>{
+export async function loadLongbridgeReference(symbols:string[],fetcher:typeof fetch=fetch):Promise<{aquotes:Record<string,AQuote>;health:Health[];usdFx:UsdFx|null}>{
  const start=Date.now(),binding=getMarketBinding();
  const local=process.env.NODE_ENV==='development';
  const response=binding&&!local?await binding.get(binding.idFromName('longbridge-cash-v1')).fetch('https://internal/cash'):await fetcher(local?'http://127.0.0.1:5173/__local/longbridge-reference':'https://ashare.date/api/longbridge/reference',{signal:AbortSignal.timeout(8000)});
@@ -33,5 +34,6 @@ export async function loadLongbridgeReference(symbols:string[],fetcher:typeof fe
  const data=await response.json() as {rows:unknown;collectedAt:number};
  const aquotes=longbridgeQuotes(data.rows,symbols),count=Object.keys(aquotes).length;
  const active=Number.isFinite(data.collectedAt)&&data.collectedAt<=Date.now()+60000&&Date.now()-data.collectedAt<45000;
- return {aquotes,health:[{source:'长桥全时段正股',ok:active&&count===symbols.length,elapsedMs:Date.now()-start,at:Date.now(),detail:`${count}/${symbols.length}正股参考；${active?'本机授权采集在线':'采集离线或超过45秒未更新'}；各标的时效以成交源时间为准；盘口未用于执行价差`}]};
+ const usdFx=collectedUsdFx(data);
+ return {aquotes,usdFx,health:[{source:'长桥全时段正股',ok:active&&count===symbols.length,elapsedMs:Date.now()-start,at:Date.now(),detail:`${count}/${symbols.length}正股参考；${active?'本机授权采集在线':'采集离线或超过45秒未更新'}；各标的时效以成交源时间为准；盘口未用于执行价差`},{source:'USD/USDT市场估值',ok:!!usdFx,elapsedMs:0,at:Date.now(),detail:usdFx?`${usdFx.source} USDT/USD双边报价；1 USDT = ${(usdFx.bid+usdFx.ask)/2} USD；共享已有采集，不增加上游请求`:'汇率缺失、过期或采集离线；自动模式暂停美股偏离，不回退到1美元'}]};
 }

@@ -7067,9 +7067,7 @@
       "Bitget": "TERUSDT",
       "MEXC": "TERSTOCK_USDT"
     },
-    "TFC": {
-      "Gate": "TFC_USDT"
-    },
+    "TFC": {},
     "TGT": {
       "MEXC": "TGTSTOCK_USDT"
     },
@@ -7222,6 +7220,12 @@
       "venue": "trade.xyz",
       "symbol": "xyz:CL",
       "reason": "No confirmed Colgate-Palmolive share specification; energy ticker collision quarantined 2026-10-23"
+    },
+    {
+      "venue": "Gate",
+      "symbol": "TFC_USDT",
+      "reason": "TFC Optical 300394.SZ (China), not Truist Financial TFC.US",
+      "evidence": "https://www.gate.com/zh/price/tfc-optical-300394.sz-tfc"
     }
   ],
   "checkedAt": "2026-10-23T04:03:18.843Z"
