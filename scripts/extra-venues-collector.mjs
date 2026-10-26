@@ -1,6 +1,6 @@
 import fs from 'node:fs';
 import {createMetadataReader} from './metadata-reader.mjs';
-import {DATA_POLICY,nextSampleDelay} from './data-policy.mjs';import path from 'node:path';import {fileURLToPath} from 'node:url';
+import {DATA_POLICY,nextSampleDelay,sampleDue} from './data-policy.mjs';import path from 'node:path';import {fileURLToPath} from 'node:url';
 import {reconnectDelay,subscribePaced} from './ws-retry.mjs';
 import {MarketRequestGovernor} from './market-request-governor.mjs';
 import {US_IDS,US_MARKETS} from './us-universe.mjs';
@@ -15,10 +15,10 @@ const governor=new MarketRequestGovernor({state,save:async s=>fs.writeFileSync(s
 let bitget={specs:[],tickers:[],funding:[],metaAt:0,observedAt:0,error:'warming'},lighter={details:[],quotes:{},catalogAt:0,error:'warming'},ws=null,lastWS=0,nextWS=0,wsFailures=0,stopping=false;
 async function read(target){const r=await governor.request('bitget',target);if(r.status!==200)throw Error(JSON.parse(r.body).error??'Bitget request failed');const d=JSON.parse(r.body);if(d.code!=='00000')throw Error('Bitget business error '+d.code);return d;}
 async function bitgetSample(){try{
- if(Date.now()-bitget.metaAt>=DATA_POLICY.catalogMs){const s=await read('/api/v2/mix/market/contracts?productType=USDT-FUTURES');const wanted=new Set(['CXMTUSDT','UNITREEUSDT',...Object.values(US_MARKETS).map(m=>m.Bitget).filter(Boolean)]);bitget.specs=s.data.filter(x=>wanted.has(x.symbol)&&x.isRwa==='YES').map(x=>pick(x,['symbol','baseCoin','quoteCoin','symbolStatus','isRwa','takerFeeRate','sizeMultiplier','minTradeNum','minTradeUSDT','maxMarketOrderQty']));bitget.metaAt=Date.now();}
+ if(sampleDue(bitget.metaAt,DATA_POLICY.catalogMs)){const s=await read('/api/v2/mix/market/contracts?productType=USDT-FUTURES');const wanted=new Set(['CXMTUSDT','UNITREEUSDT',...Object.values(US_MARKETS).map(m=>m.Bitget).filter(Boolean)]);bitget.specs=s.data.filter(x=>wanted.has(x.symbol)&&x.isRwa==='YES').map(x=>pick(x,['symbol','baseCoin','quoteCoin','symbolStatus','isRwa','takerFeeRate','sizeMultiplier','minTradeNum','minTradeUSDT','maxMarketOrderQty']));bitget.metaAt=Date.now();}
  const t=await read('/api/v2/mix/market/tickers?productType=USDT-FUTURES');
  const symbols=new Set(bitget.specs.map(s=>s.symbol));
- if(!bitget.fundingAt||Date.now()-bitget.fundingAt>=DATA_POLICY.fundingMs){const f=await read('/api/v2/mix/market/current-fund-rate?productType=USDT-FUTURES');bitget.funding=f.data.filter(x=>symbols.has(x.symbol)).map(x=>pick(x,['symbol','fundingRate','fundingRateInterval','nextUpdate']));bitget.fundingAt=Number(f.requestTime);}
+ if(sampleDue(bitget.fundingAt,DATA_POLICY.fundingMs)){const f=await read('/api/v2/mix/market/current-fund-rate?productType=USDT-FUTURES');bitget.funding=f.data.filter(x=>symbols.has(x.symbol)).map(x=>pick(x,['symbol','fundingRate','fundingRateInterval','nextUpdate']));bitget.fundingAt=Number(f.requestTime);}
  bitget={...bitget,tickers:t.data.filter(x=>symbols.has(x.symbol)).map(x=>pick(x,['symbol','bidPr','bidSz','askPr','askSz','ts','markPrice','indexPrice'])),observedAt:Number(t.requestTime),error:null};
  }catch(e){bitget.error=e.message;}}
 function connect(){
@@ -34,8 +34,8 @@ function connect(){
  socket.onclose=()=>{if(ws===socket)ws=null;wsFailures++;nextWS=Date.now()+reconnectDelay(wsFailures);lighter.error='Lighter WebSocket断开，等待重连';};
 }
 async function lighterSample(){try{
- if(Date.now()-lighter.catalogAt>=DATA_POLICY.catalogMs){const d=await metadataReader.read('lighter','https://mainnet.zklighter.elliot.ai/api/v1/orderBookDetails');const before=lighter.details.map(s=>s.market_id).sort().join(',');lighter.details=d.order_book_details.filter(s=>(['CXMT','UNITREE'].includes(s.symbol)||US_MARKETS[s.symbol]?.Lighter===s.symbol)&&s.market_type==='perp').map(s=>({...pick(s,['symbol','market_id','market_type','status','taker_fee','is_taker_fee_enabled','multiplier','supported_size_decimals','min_base_amount','min_quote_amount','is_frozen']),market_config:{force_reduce_only:s.market_config?.force_reduce_only}}));lighter.quotes=Object.fromEntries(Object.entries(lighter.quotes).filter(([id])=>lighter.details.some(s=>String(s.market_id)===id)));lighter.catalogAt=Date.now();if(before&&before!==lighter.details.map(s=>s.market_id).sort().join(','))ws?.close();}
- if(ws?.readyState===WebSocket.OPEN){ws.send(JSON.stringify({type:'ping'}));if(lastWS&&Date.now()-lastWS>60000)ws.close();}else connect();
+ if(sampleDue(lighter.catalogAt,DATA_POLICY.catalogMs)){const d=await metadataReader.read('lighter','https://mainnet.zklighter.elliot.ai/api/v1/orderBookDetails');const before=lighter.details.map(s=>s.market_id).sort().join(',');lighter.details=d.order_book_details.filter(s=>(['CXMT','UNITREE'].includes(s.symbol)||US_MARKETS[s.symbol]?.Lighter===s.symbol)&&s.market_type==='perp').map(s=>({...pick(s,['symbol','market_id','market_type','status','taker_fee','is_taker_fee_enabled','multiplier','supported_size_decimals','min_base_amount','min_quote_amount','is_frozen']),market_config:{force_reduce_only:s.market_config?.force_reduce_only}}));lighter.quotes=Object.fromEntries(Object.entries(lighter.quotes).filter(([id])=>lighter.details.some(s=>String(s.market_id)===id)));lighter.catalogAt=Date.now();if(before&&before!==lighter.details.map(s=>s.market_id).sort().join(','))ws?.close();}
+ if(ws?.readyState===WebSocket.OPEN){ws.send(JSON.stringify({type:'ping'}));if(lastWS&&Date.now()-lastWS>DATA_POLICY.fxTtlMs)ws.close();}else connect();
  }catch(e){lighter.error=e.message;}}
 for(const sig of ['SIGTERM','SIGINT'])process.on(sig,()=>{stopping=true;ws?.close();expanded.close();});
 do{const start=Date.now();await Promise.all([bitgetSample(),lighterSample(),expanded.sample()]);

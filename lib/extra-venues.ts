@@ -1,8 +1,9 @@
+import {DATA_POLICY} from '../scripts/data-policy.mjs';
 import {getMarketBinding} from './market-binding.ts';
 import {CN_GATE_IDS,CN_XYZ_IDS} from '../scripts/public-market-route.mjs';
 import {US_IDS,US_MARKETS} from '../scripts/us-universe.mjs';
 export function validateExtraVenues(d:any,now=Date.now()):boolean{
- if(!d||!Number.isFinite(d.collectedAt)||Math.abs(now-d.collectedAt)>60000)return false;
+ if(!d||!Number.isFinite(d.collectedAt)||Math.abs(now-d.collectedAt)>DATA_POLICY.collectorTtlMs)return false;
  if(d.collectionStats!=null&&(typeof d.collectionStats!=='object'||JSON.stringify(d.collectionStats).length>10000))return false;
  const b=d.bitget,l=d.lighter;
  const max=US_IDS.length+CN_GATE_IDS.length+CN_XYZ_IDS.length;
@@ -17,12 +18,12 @@ export function validateExtraVenues(d:any,now=Date.now()):boolean{
 }
 let cached:any=null,readAt=0,pending:Promise<any>|null=null;
 export async function loadExtraVenues():Promise<any>{
- if(cached&&Date.now()-readAt<2000&&Date.now()-cached.collectedAt<30000)return cached;
+ if(cached&&Date.now()-readAt<2000&&Date.now()-cached.collectedAt<DATA_POLICY.collectorTtlMs)return cached;
  if(pending)return pending;
  pending=(async()=>{const b=getMarketBinding(),local=process.env.NODE_ENV==='development';
   const r=b&&!local?await b.get(b.idFromName('extra-venues-v1')).fetch('https://internal/venues'):await fetch(local?'http://127.0.0.1:5173/__local/extra-venues':'https://ashare.date/api/venues/snapshot',{signal:AbortSignal.timeout(8000)});
   if(!r.ok)throw Error('平台公共采集 HTTP '+r.status);const d=await r.json() as any;
-  if(!validateExtraVenues(d)||Date.now()-d.collectedAt>30000)throw Error(`平台公共采集离线或过期：距上次上传${Number.isFinite(d?.collectedAt)?Math.floor((Date.now()-d.collectedAt)/1000):'未知'}秒；旧盘口停用`);cached=d;readAt=Date.now();return d;
+  if(!validateExtraVenues(d)||Date.now()-d.collectedAt>DATA_POLICY.collectorTtlMs)throw Error(`平台公共采集离线或过期：距上次上传${Number.isFinite(d?.collectedAt)?Math.floor((Date.now()-d.collectedAt)/1000):'未知'}秒；旧盘口停用`);cached=d;readAt=Date.now();return d;
  })().finally(()=>{pending=null;});return pending;
 }
 export function lighterTime(value:unknown):number|null{const n=Number(value);if(!Number.isFinite(n)||n<=0)return null;return n>1e14?n/1000:n<1e11?n*1000:n;}

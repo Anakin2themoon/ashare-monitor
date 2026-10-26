@@ -1,3 +1,4 @@
+import {DATA_POLICY} from '../scripts/data-policy.mjs';
 import type {Market,Settings,Snapshot} from './market-types';
 import {calculatePairs,vwap} from './spread-engine.ts';
 export const FUNDING_CAPITAL=10000;
@@ -67,7 +68,7 @@ export function calculateFundingPairs(snap:Snapshot,s:Settings,now=Date.now()){
   const reasons=[...p.reasons],notes:string[]=[];const long=p.buy,short=p.sell;
   for(const m of [long,short]){
    if(m.fundingKind!=='predicted')reasons.push(m.venue+'缺少下一期预估费率');
-   if(!m.fundingObservedAt||now-m.fundingObservedAt>90000||m.fundingObservedAt>now+5000)reasons.push(m.venue+'费率采集过期/缺失');
+   if(!m.fundingObservedAt||now-m.fundingObservedAt>DATA_POLICY.fundingTtlMs||m.fundingObservedAt>now+5000)reasons.push(m.venue+'费率采集过期/缺失');
   }
   const fx=(m:Market,receipt:boolean)=>m.quote==='USDT'?1:snap.fx?(receipt?snap.fx.bid:snap.fx.ask):null;
   const basis=(m:Market)=>m.fundingBase==='index'?m.index:m.mark;

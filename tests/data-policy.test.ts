@@ -16,9 +16,9 @@ import {readResponseCache,writeResponseCache} from '../lib/response-cache-storag
 import {MarketRequestGovernor} from '../scripts/market-request-governor.mjs';
 import {compactPublicPayload} from '../scripts/public-market-route.mjs';
 import {marketDataStatus} from '../lib/market-data-status.ts';
-test('monitor cadence reduces calls without weakening execution freshness; wall-clock loops never overlap',()=>{
- assert.equal(DATA_POLICY.browserMs,30000);assert.equal(DATA_POLICY.collectorMs,20000);assert.equal(nextSampleDelay(20000,41000),19000);assert.equal(nextSampleDelay(20000,40000),20000);
- assert.equal(referenceInterval(Date.parse('2026-10-23T09:30:00+08:00')),30000);assert.equal(referenceInterval(Date.parse('2026-10-23T12:00:00+08:00')),300000);assert.equal(referenceInterval(Date.parse('2026-10-24T09:30:00+08:00')),300000);
+test('minute monitoring cadence and online margins are explicit; source clocks remain separate',()=>{
+ assert.equal(DATA_POLICY.browserMs,60000);assert.equal(DATA_POLICY.collectorMs,60000);assert.equal(DATA_POLICY.collectorTtlMs,90000);assert.equal(DATA_POLICY.quoteTtlMs,150000);assert.equal(nextSampleDelay(20000,41000),19000);assert.equal(nextSampleDelay(20000,40000),20000);
+ assert.equal(referenceInterval(Date.parse('2026-10-23T09:30:00+08:00')),60000);assert.equal(referenceInterval(Date.parse('2026-10-23T12:00:00+08:00')),60000);assert.equal(referenceInterval(Date.parse('2026-10-24T09:30:00+08:00')),60000);
 });
 test('metadata failures honor date Retry-After and back off across REST/WS maintenance attempts',async()=>{
  let now=Date.parse('2026-10-23T00:00:00Z'),calls=0;const r=createMetadataReader({clock:()=>now,fetcher:async()=>{calls++;return new Response('{}',{status:429,headers:{'Retry-After':'Fri, 23 Oct 2026 00:05:00 GMT'}});}});
@@ -57,7 +57,7 @@ test('shared CN catalog admits only reviewed identities and cannot poison all-ma
  assert.equal(validateExtraVenues(d),true);d.gate.specs[0].name='UNREVIEWED_USDT';assert.equal(validateExtraVenues(d),false);
 });
 test('collection liveness does not upgrade stale/future/error feeds to healthy quotes',()=>{
- const now=1000000;const h=collectorHealth({collectedAt:now-31000},{collectedAt:now,bitget:{observedAt:now,error:'403'},gate:{quotes:{}},xyz:{quotes:{}},lighter:{quotes:{}}},{collectedAt:now+10000},now);
+ const now=1000000;const h=collectorHealth({collectedAt:now-90001},{collectedAt:now,bitget:{observedAt:now,error:'403'},gate:{quotes:{}},xyz:{quotes:{}},lighter:{quotes:{}}},{collectedAt:now+10000},now);
  assert.equal(h.collectors.find(c=>c.source==='Binance')?.online,false);assert.equal(h.collectors.find(c=>c.source==='Bitget')?.online,false);assert.equal(h.collectors.find(c=>c.source==='长桥')?.online,false);
 });
 test('Tencent shared proxy allows only bounded public CN batch paths',()=>{

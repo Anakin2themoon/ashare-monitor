@@ -1,7 +1,8 @@
+import {DATA_POLICY} from '../scripts/data-policy.mjs';
 import {getMarketBinding} from './market-binding.ts';
 import {BINANCE_SYMBOLS as symbols,binanceUnderlyingType} from '../scripts/binance-symbols.mjs';
 export function validateBinanceSnapshot(data:any,now=Date.now()):boolean{
- if(!data||!Number.isFinite(data.collectedAt)||Math.abs(now-data.collectedAt)>60000||!Number.isFinite(data.metaAt)||data.metaAt>now+60000||now-data.metaAt>180000||!Array.isArray(data.info?.symbols)||!Array.isArray(data.book)||!Array.isArray(data.premium)||!Array.isArray(data.funding)||!Array.isArray(data.depth?.bids)||!Array.isArray(data.depth?.asks))return false;
+ if(!data||!Number.isFinite(data.collectedAt)||Math.abs(now-data.collectedAt)>DATA_POLICY.collectorTtlMs||!Number.isFinite(data.metaAt)||data.metaAt>now+60000||now-data.metaAt>180000||!Array.isArray(data.info?.symbols)||!Array.isArray(data.book)||!Array.isArray(data.premium)||!Array.isArray(data.funding)||!Array.isArray(data.depth?.bids)||!Array.isArray(data.depth?.asks))return false;
  if(data.info.symbols.length>symbols.length||data.book.length>symbols.length||data.premium.length>symbols.length||data.funding.length>symbols.length)return false;
  const known=new Set(data.info.symbols.map((s:any)=>s.symbol));
  if(known.size!==data.info.symbols.length||!known.has('CXMTUSDT'))return false;
@@ -21,7 +22,7 @@ export async function loadBinanceSnapshot():Promise<any>{
  if(!r.ok)throw Error('Binance公共采集 HTTP '+r.status);
  const data=await r.json() as any;
  const age=Number.isFinite(data?.collectedAt)?Math.floor((Date.now()-data.collectedAt)/1000):null;
- if(age===null||age>30)throw Error(`Binance采集未更新：${age===null?'缺少上传时间':`距上次成功上传${age}秒（${new Date(data.collectedAt).toISOString()}）`}；本机采集离线或网络中断，旧盘口已停用`);
+ if(age===null||age>DATA_POLICY.collectorTtlMs/1000)throw Error(`Binance采集未更新：${age===null?'缺少上传时间':`距上次成功上传${age}秒（${new Date(data.collectedAt).toISOString()}）`}；本机采集离线或网络中断，旧盘口已停用`);
  if(!validateBinanceSnapshot(data))throw Error('Binance采集校验失败：目录身份、元数据时效或响应结构异常；旧盘口已停用');
  return data;
 }

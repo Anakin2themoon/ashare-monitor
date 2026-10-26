@@ -1,5 +1,5 @@
 import fs from 'node:fs';
-import {DATA_POLICY,nextSampleDelay} from './data-policy.mjs';
+import {DATA_POLICY,nextSampleDelay,sampleDue} from './data-policy.mjs';
 import path from 'node:path';
 import {spawn,execFile} from 'node:child_process';
 import {promisify} from 'node:util';
@@ -17,7 +17,7 @@ process.on('exit',()=>{try{if(fs.readFileSync(lockPath,'utf8')===String(process.
 const symbols=[...US_SECURITIES.map(s=>s.code),'3308.HK'];
 const execute=promisify(execFile);let hkdFx=null,lastFxAttempt=0;
 async function sampleFx(){
- if(Date.now()-lastFxAttempt<DATA_POLICY.fxMs)return;lastFxAttempt=Date.now();
+ if(!sampleDue(lastFxAttempt,DATA_POLICY.fxMs))return;lastFxAttempt=Date.now();
  try{
   const [fx,t]=await Promise.all([execute(config.cli,['exchange-rate','--format','json'],{windowsHide:true,timeout:10000,maxBuffer:1000000}),fetchUsdtUsd()]);
   const rate=JSON.parse(fx.stdout).exchanges?.find(x=>x.base_currency==='USD'&&x.other_currency==='HKD'),usdPerHkd=Number(rate?.average_rate),now=Date.now();

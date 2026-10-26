@@ -40,7 +40,7 @@ test('USDC conversion pays ask and receives bid for entries, exits and funding',
  close(p.buyPrice,101);close(p.longLeg.exit,98.01);close(p.longLeg.perSettlement,-p.shares*100*.001*1.01);close(p.shortLeg.perSettlement,p.shares*100*.002);
 });
 test('missing/old funding, unknown settlement and shallow exits cannot qualify',()=>{
- for(const patch of [{fundingKind:'historical' as const},{fundingObservedAt:now-91000},{fundingNext:null},{bids:[{price:99,shares:.01}]},{sourceTime:now-6000}]){
+ for(const patch of [{fundingKind:'historical' as const},{fundingObservedAt:now-150001},{fundingNext:null},{bids:[{price:99,shares:.01}]},{sourceTime:now-6000}]){
   const p=calculateCrossVenuePairs(snap(market('a',patch),market('b',{funding:.1})),s,now).find(p=>p.buy.id==='a')!;assert.ok(p.reasons.length>0);
   if(patch.fundingNext===null){assert.equal(p.funding,null);assert.equal(p.net,null);assert.equal(p.carryNet,null);}
  }

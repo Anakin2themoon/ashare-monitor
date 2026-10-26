@@ -16,8 +16,8 @@ test('HKD cash reference uses two independent rates, never A-share FX or the US 
 });
 test('HK quotes preserve close timestamp, block old FX and collector offline, and reject incorrect symbols',()=>{
  const p=fixture(),now=p.collectedAt;assert.equal(hkCashReference(p,now).quote?.sourceTime,now-5000);
- assert.equal(hkCashReference({...p,collectedAt:now-45001},now).fx,null);
- assert.equal(hkdConversion({...p.hkdFx,hkdObservedAt:now-120001},now),null);assert.equal(hkdConversion({...p.hkdFx,usdtObservedAt:now-60001},now),null);
+ assert.equal(hkCashReference({...p,collectedAt:now-90001},now).fx,null);
+ assert.equal(hkdConversion({...p.hkdFx,hkdObservedAt:now-150001},now),null);assert.equal(hkdConversion({...p.hkdFx,usdtObservedAt:now-150001},now),null);
  assert.equal(validHkdFx({...p.hkdFx,usdPerUsdtBid:2},now),false);
  assert.equal(hkCashReference({...p,rows:[{...p.rows[0],symbol:'300308.SZ'}]},now).quote,null);
  assert.equal(hkCashReference({...p,rows:[{...p.rows[0],timestamp:new Date(now+61000).toISOString()}]},now).quote,null);

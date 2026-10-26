@@ -1,11 +1,12 @@
+import {DATA_POLICY} from '../scripts/data-policy.mjs';
 import type {Snapshot,Settings,UsdFx} from './market-types';
 // Ticker REST responses expose observation time; do not invent a book source timestamp.
 export function validUsdFx(q:UsdFx|null|undefined,now=Date.now()):q is UsdFx {
- return !!q&&['Kraken','Coinbase'].includes(q.source)&&[q.bid,q.ask,q.observedAt].every(n=>Number.isFinite(n)&&n>0)&&q.bid<=q.ask&&q.observedAt<=now+5000&&now-q.observedAt<=60000&&(q.tradeTime===null||Number.isFinite(q.tradeTime)&&q.tradeTime>0&&q.tradeTime<=now+5000);
+ return !!q&&['Kraken','Coinbase'].includes(q.source)&&[q.bid,q.ask,q.observedAt].every(n=>Number.isFinite(n)&&n>0)&&q.bid<=q.ask&&q.observedAt<=now+5000&&now-q.observedAt<=DATA_POLICY.fxTtlMs&&(q.tradeTime===null||Number.isFinite(q.tradeTime)&&q.tradeTime>0&&q.tradeTime<=now+5000);
 }
 export function collectedUsdFx(payload:any,now=Date.now()):UsdFx|null {
  const f=payload?.hkdFx;
- if(!Number.isFinite(payload?.collectedAt)||payload.collectedAt>now+5000||now-payload.collectedAt>45000||!f)return null;
+ if(!Number.isFinite(payload?.collectedAt)||payload.collectedAt>now+5000||now-payload.collectedAt>DATA_POLICY.collectorTtlMs||!f)return null;
  const q:UsdFx={bid:f.usdPerUsdtBid,ask:f.usdPerUsdtAsk,observedAt:f.usdtObservedAt,tradeTime:f.usdtTradeTime,source:f.usdtSource};
  return validUsdFx(q,now)?q:null;
 }

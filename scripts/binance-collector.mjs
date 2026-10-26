@@ -1,5 +1,5 @@
 import fs from 'node:fs';
-import {DATA_POLICY,nextSampleDelay} from './data-policy.mjs';
+import {DATA_POLICY,nextSampleDelay,sampleDue} from './data-policy.mjs';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {MarketRequestGovernor} from './market-request-governor.mjs';
@@ -19,7 +19,7 @@ const wanted=new Set(BINANCE_SYMBOLS);
 async function read(target){const r=await governor.request('binance',target);if(r.status!==200){let e;try{e=JSON.parse(r.body);}catch{}throw Error(e?.error??'Binance HTTP '+r.status);}return JSON.parse(r.body);}
 let meta=null,stopping=false;
 async function sample(){
- if(!meta||Date.now()-meta.metaAt>=60000){
+ if(!meta||sampleDue(meta.metaAt,DATA_POLICY.fundingMs)){
   const info=await read('/fapi/v1/exchangeInfo'),funding=await read('/fapi/v1/fundingInfo');
   const specs=info.symbols.filter(s=>wanted.has(s.symbol)&&s.contractType==='TRADIFI_PERPETUAL'&&s.quoteAsset==='USDT'&&s.underlyingType===binanceUnderlyingType(s.symbol)).map(s=>({...pick(s,['symbol','baseAsset','quoteAsset','underlyingType','contractType','status']),filters:s.filters.filter(f=>['PRICE_FILTER','LOT_SIZE','MARKET_LOT_SIZE','MIN_NOTIONAL'].includes(f.filterType)).map(f=>pick(f,['filterType','tickSize','stepSize','minQty','maxQty','notional']))}));const known=new Set(specs.map(s=>s.symbol));
   const rawSchedule=await read('/fapi/v1/tradingSchedule'),schedule={updateTime:rawSchedule.updateTime,marketSchedules:{EQUITY:rawSchedule.marketSchedules?.EQUITY}},fundingHistory=(await read('/fapi/v1/fundingRate?limit=1000')).filter(s=>known.has(s.symbol));

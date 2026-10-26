@@ -1,3 +1,4 @@
+import {DATA_POLICY} from '../scripts/data-policy.mjs';
 import type { Market, Settings, Snapshot } from './market-types';
 export type Pair = { id: string; asset: string; buy: Market; sell: Market; shares: number; buyPrice: number | null; sellPrice: number | null; gapPct: number | null; gross: number | null; fees: number | null; funding: number | null; net: number | null; reasons: string[]; costs: { residual: number; exit: number; buffer: number }; };
 const finitePositive = (x: number) => Number.isFinite(x) && x > 0;
@@ -27,7 +28,7 @@ function conversion(m: Market, snap: Snapshot, now: number, ttl: number, side:'b
 }
 export function marketMid(m: Market, snap: Snapshot, now=Date.now()): number | null {
   if(!m.bids[0]||!m.asks[0]||m.status!=='trading'||!finitePositive(m.bids[0].price)||!finitePositive(m.asks[0].price)||m.bids[0].price>=m.asks[0].price||!m.sourceTime||m.sourceTime>now+5000)return null;
-  const buy=conversion(m,snap,now,60,'buy'),sell=conversion(m,snap,now,60,'sell');
+  const buy=conversion(m,snap,now,DATA_POLICY.fxTtlMs/1000,'buy'),sell=conversion(m,snap,now,DATA_POLICY.fxTtlMs/1000,'sell');
   const factor=buy!==null&&sell!==null?(buy+sell)/2:null;
   return factor ? (m.bids[0].price+m.asks[0].price)/2*factor : null;
 }

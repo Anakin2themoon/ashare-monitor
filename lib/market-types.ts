@@ -1,3 +1,4 @@
+import {DATA_POLICY} from '../scripts/data-policy.mjs';
 export type Venue = 'Gate' | 'Binance' | 'Bitget' | 'MEXC' | 'trade.xyz' | 'Lighter';
 export type Level = { price: number; shares: number };
 export type Security = { id: string; name: string; code: string; gate: string; sector: string; region?: 'CN'|'US'|'HK'; currency?:'CNY'|'USD'|'HKD'; kind?:'COMMON'|'ADS'; notes?:string };
@@ -22,19 +23,19 @@ export type Snapshot = {
   hkdFx?:HkdFx|null;
   usdFx?:UsdFx|null;
 };
-export type Settings = { fx: number; usdPerUsdt:number; usdFxMode:'live'|'manual'; budget: number; holdHours: number; residualBps: number; exitBps: number; bufferBps: number; feeBps: number; minGapPct: number; ttlSeconds: number; actualFx: number | null };
-export const DEFAULT_SETTINGS: Settings = { fx: 6.66, usdPerUsdt:1, usdFxMode:'live', budget: 500, holdHours: 8, residualBps: 10, exitBps: 20, bufferBps: 10, feeBps: 9, minGapPct: 0, ttlSeconds: 30, actualFx: null };
+export type Settings = { fx: number; usdPerUsdt:number; usdFxMode:'live'|'manual'; dataPolicyVersion:number; budget: number; holdHours: number; residualBps: number; exitBps: number; bufferBps: number; feeBps: number; minGapPct: number; ttlSeconds: number; actualFx: number | null };
+export const DEFAULT_SETTINGS: Settings = { fx: 6.66, usdPerUsdt:1, usdFxMode:'live', dataPolicyVersion:DATA_POLICY.version, budget: 500, holdHours: 8, residualBps: 10, exitBps: 20, bufferBps: 10, feeBps: 9, minGapPct: 0, ttlSeconds: DATA_POLICY.quoteTtlMs/1000, actualFx: null };
 export function normalizeSettings(value:unknown):Settings {
   const out={...DEFAULT_SETTINGS};
   if(!value||typeof value!=='object'||Array.isArray(value))return out;
   const data=value as Record<string,unknown>;
   if(data.usdFxMode==='manual')out.usdFxMode='manual';
   for(const key of Object.keys(out) as (keyof Settings)[]){
-    if(key==='usdFxMode')continue;
+    if(key==='usdFxMode'||key==='dataPolicyVersion')continue;
     const n=data[key];
     if(typeof n!=='number'||!Number.isFinite(n)||n<0)continue;
     if(key==='actualFx'||key==='fx'||key==='usdPerUsdt'){if(n>0&&n<=1000)out[key]=n;}
-    else if(key==='ttlSeconds'){if(n>=1&&n<=120)out[key]=n;}
+    else if(key==='ttlSeconds'){if(n>=1&&n<=300)out[key]=data.dataPolicyVersion!==DATA_POLICY.version&&n===30?DATA_POLICY.quoteTtlMs/1000:n;}
     else if(n<=10_000_000)out[key]=n;
   }
   return out;

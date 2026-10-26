@@ -15,6 +15,6 @@ test('Longbridge rejects symbol mismatch, invalid future and unzoned timestamps 
  const q=longbridgeQuotes([{...row,overnight_quote:{last_done:100,timestamp:'2026-10-21T06:00:00Z'}}],['NVDA'],now).NVDA;assert.equal(q.price,100);
 });
 test('Longbridge heartbeat offline is explicit while source timestamps remain unchanged',async()=>{
- const r=await loadLongbridgeReference(['NVDA'],async()=>Response.json({rows:[row],collectedAt:Date.now()-60000}));
+ const r=await loadLongbridgeReference(['NVDA'],async()=>Response.json({rows:[row],collectedAt:Date.now()-90001}));
  assert.equal(r.health[0].ok,false);assert.match(r.health[0].detail,/离线/);assert.equal(r.aquotes.NVDA.sourceTime,Date.parse(row.overnight_quote.timestamp));
 });

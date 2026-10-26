@@ -22,11 +22,11 @@ test('live USD/USDT divides cash dollars, preserves depeg and removes common peg
  assert.equal(referenceInUsdt(snap,asset,{...DEFAULT_SETTINGS,usdFxMode:'manual',usdPerUsdt:2},now),106.625);
 });
 test('automatic USD estimates fail closed on missing, stale, crossed, future or offline FX',()=>{
- for(const usdFx of [null,{...fx,observedAt:now-60001},{...fx,observedAt:now+5001},{...fx,bid:2},{...fx,ask:NaN}])assert.equal(referenceInUsdt({...snap,usdFx},asset,DEFAULT_SETTINGS,now),null);
+ for(const usdFx of [null,{...fx,observedAt:now-150001},{...fx,observedAt:now+5001},{...fx,bid:2},{...fx,ask:NaN}])assert.equal(referenceInUsdt({...snap,usdFx},asset,DEFAULT_SETTINGS,now),null);
  assert.equal(validUsdFx({...fx,tradeTime:now+5001},now),false);
  const payload={collectedAt:now,hkdFx:{usdPerUsdtBid:fx.bid,usdPerUsdtAsk:fx.ask,usdtObservedAt:now,usdtTradeTime:null,usdtSource:'Kraken'}};
  assert.deepEqual(collectedUsdFx(payload,now),fx);
- assert.equal(collectedUsdFx({...payload,collectedAt:now-45001},now),null);
+ assert.equal(collectedUsdFx({...payload,collectedAt:now-90001},now),null);
  assert.equal(collectedUsdFx({...payload,hkdFx:{...payload.hkdFx,usdtSource:undefined}},now),null);
  assert.equal(usdReferenceRate(null,DEFAULT_SETTINGS,now),null);
 });
@@ -55,7 +55,7 @@ test('USDC estimates reject invalid and future conversion books; multiply USDT p
  const m={id:'xyz',asset:'NVDA',venue:'trade.xyz',quote:'USDC',bids:[{price:100,shares:10}],asks:[{price:102,shares:10}],status:'trading',sourceTime:now} as Market;
  const s={fx:{bid:1.001,ask:1.003,sourceTime:now}} as Snapshot;
  assert.ok(Math.abs(marketMid(m,s,now)!-101*1.002)<1e-10);
- for(const fx of [null,{...s.fx!,bid:2},{...s.fx!,ask:-1},{...s.fx!,sourceTime:now+5001},{...s.fx!,sourceTime:now-60001}])assert.equal(marketMid(m,{...s,fx},now),null);
+ for(const fx of [null,{...s.fx!,bid:2},{...s.fx!,ask:-1},{...s.fx!,sourceTime:now+5001},{...s.fx!,sourceTime:now-150001}])assert.equal(marketMid(m,{...s,fx},now),null);
  assert.equal(marketMid({...m,sourceTime:now+5001},s,now),null);
  assert.equal(marketMid({...m,asks:[{price:99,shares:10}]},s,now),null);
 });

@@ -98,7 +98,7 @@ async function buildSnapshot():Promise<Snapshot>{
   }));
   jobs.push(run('trade.xyz',async()=>{
     const data=(await loadExtraVenues()).xyz;
-    if(!data||Date.now()-data.observedAt>90000||data.error)throw Error(data?.error??'trade.xyz共享资金费上下文过期/未就绪');let ready=0;
+    if(!data||Date.now()-data.observedAt>DATA_POLICY.fundingTtlMs||data.error)throw Error(data?.error??'trade.xyz共享资金费上下文过期/未就绪');let ready=0;
     for(const asset of ['CXMT','CAMBRICON','GIGADEV','UNITREE']){
       let m=shell(asset,'trade.xyz','xyz:'+asset,'USDC',SOURCES.xyz);
       const spec=data.specs.find((x:Json)=>x.name===m.symbol),c=data.contexts[m.symbol],b=data.quotes[m.symbol];
@@ -120,10 +120,10 @@ async function buildSnapshot():Promise<Snapshot>{
     markets.push(safeBook(m));
     markets.push(safeBook(zhongjiMarket(data)));
     markets.push(safeBook(unitreeBinanceMarket(data)));
-    health.push({source:'Binance公共采集链路',ok:true,elapsedMs:0,at:Date.now(),detail:'本机现有网络 → 官方fapi公共行情 → Cloudflare；20秒采集，源时间保留；无需API Key'});
+    health.push({source:'Binance公共采集链路',ok:true,elapsedMs:0,at:Date.now(),detail:'本机现有网络 → 官方fapi公共行情 → Cloudflare；60秒采集，源时间保留；无需API Key'});
   }));
   jobs.push(run('Bitget',async()=>{
-    const d=(await loadExtraVenues()).bitget;if(d.error||Date.now()-d.observedAt>30000)throw Error(d.error??'Bitget采集过期');
+    const d=(await loadExtraVenues()).bitget;if(d.error||Date.now()-d.observedAt>DATA_POLICY.collectorTtlMs)throw Error(d.error??'Bitget采集过期');
     for(const asset of ['CXMT','UNITREE']){let m=shell(asset,'Bitget',asset+'USDT','USDT',asset==='UNITREE'?'https://www.bitget.com/support/articles/12560603892507':SOURCES.bitget);
      const c=d.specs.find((x:Json)=>x.symbol===m.symbol),p=d.tickers.find((x:Json)=>x.symbol===m.symbol),f=d.funding.find((x:Json)=>x.symbol===m.symbol);if(!c||!p){markets.push({...m,error:'目录或盘口缺失'});continue;}
      m={...m,status:c.symbolStatus==='normal'&&c.isRwa==='YES'&&c.baseCoin===asset?'trading':'restricted',bids:levels([[p.bidPr,p.bidSz]],1,true),asks:levels([[p.askPr,p.askSz]]),sourceTime:timestamp(p.ts),receivedAt:Date.now(),fee:numberOrNull(c.takerFeeRate),quantityStep:positive(c.sizeMultiplier),minShares:positive(c.minTradeNum),minNotional:positive(c.minTradeUSDT),maxShares:positive(c.maxMarketOrderQty),funding:numberOrNull(f?.fundingRate),fundingHours:positive(f?.fundingRateInterval),fundingObservedAt:timestamp(d.fundingAt),fundingNext:timestamp(f?.nextUpdate),fundingKind:'predicted',mark:positive(p.markPrice),index:positive(p.indexPrice)};markets.push(safeBook(m));

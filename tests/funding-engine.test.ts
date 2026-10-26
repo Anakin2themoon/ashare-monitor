@@ -79,7 +79,7 @@ test('entry cross-venue price gap is not booked as a funding profit',()=>{
  assert.ok(p.gross!>900);assert.equal(p.netFunding,-20);
 });
 test('unknown schedules, historical/stale rates, near-settlement risk and missing FX are explicit',()=>{
- const p=calculateFundingPairs(snap(market('a',{fundingNext:null,fundingKind:'historical',fundingObservedAt:now-100000}),market('b',{fundingNext:now+30000,quote:'USDC'})),settings,now)[0];
+ const p=calculateFundingPairs(snap(market('a',{fundingNext:null,fundingKind:'historical',fundingObservedAt:now-150001}),market('b',{fundingNext:now+30000,quote:'USDC'})),settings,now)[0];
  assert.equal(p.scheduled,null);assert.ok(p.reasons.some(r=>r.includes('预估')));assert.ok(p.reasons.some(r=>r.includes('过期')));assert.ok(p.reasons.some(r=>r.includes('60秒')));assert.ok(p.reasons.some(r=>r.includes('汇率')));
  assert.equal(settlementCount(now,8,1,now),null);assert.equal(settlementCount(now+1000,0,1,now),null);
 });
