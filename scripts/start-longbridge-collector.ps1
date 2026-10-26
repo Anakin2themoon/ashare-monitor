@@ -10,4 +10,4 @@ if(-not $env:HTTPS_PROXY){
 }
 if($env:HTTPS_PROXY){$env:NODE_USE_ENV_PROXY='1'}
 $env:NO_PROXY='localhost,127.0.0.1,::1'
-node scripts/collector-supervisor.mjs longbridge
+node (Join-Path $PSScriptRoot 'collector-supervisor.mjs') longbridge
