@@ -4,6 +4,7 @@ import type { ConnectorBinding } from "../lib/connector-contract.mjs";
 import { runWithMarketBinding } from '../lib/market-binding';
 import {LIVE_STATUS} from '../lib/trading-modes';
 import {marketRoute} from '../lib/market-route';
+import {historyRoute} from '../lib/funding-history-storage';
 export { MarketGovernor } from '../workers/market-governor';
 
 export default {
@@ -12,6 +13,14 @@ export default {
   },
   fetch(request: Request, env: Cloudflare.Env, ctx: ExecutionContext<{ CONNECTORS?: ConnectorBinding }>) {
     const pathname=new URL(request.url).pathname;
+    if(pathname==='/api/funding/history'){
+      if(!['GET','POST'].includes(request.method))return new Response('Method not allowed',{status:405});
+      if(request.method==='GET'&&!historyRoute(request.url))return new Response('Invalid history selection',{status:400});
+      if(request.method==='POST'&&(!env.VENUES_INGEST_KEY||request.headers.get('Authorization')!=='Bearer '+env.VENUES_INGEST_KEY))return new Response('Unauthorized',{status:401});
+      if(new URL(request.url).hostname!=='ashare.date'&&request.method==='GET')return fetch('https://ashare.date'+pathname+new URL(request.url).search,{headers:{Accept:'application/json'},signal:AbortSignal.timeout(15000)});
+      if(!env.MARKET_GOVERNOR)return new Response('History storage unavailable',{status:503});
+      return env.MARKET_GOVERNOR.get(env.MARKET_GOVERNOR.idFromName('funding-history-v1')).fetch(new Request('https://internal/funding/history'+new URL(request.url).search,{method:request.method,...(request.method==='POST'?{body:request.body,duplex:'half'}:{})} as RequestInit));
+    }
     if((pathname==='/api/markets'||pathname==='/api/data/status')&&!import.meta.env.DEV){
       if(request.method!=='GET')return new Response('GET only',{status:405});
       const route=pathname==='/api/markets'?marketRoute(request.url):null;
