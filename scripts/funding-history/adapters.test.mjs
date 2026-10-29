@@ -35,9 +35,9 @@ test('transport completeness alone cannot prove the historical settlement calend
  events.splice(20,1);const missing=validateCoverage(events,start,end,{exhausted:true,schedule});assert.ok(missing.reasons[0].includes('缺失'));assert.equal(missing.coverage[0].end,start+20*8*3600000);assert.equal(missing.coverage[1].start,start+21*8*3600000);
  assert.ok(validateCoverage(events,start,end,{exhausted:true,schedule,unitVerified:false}).coverage.every(x=>!x.verified));
 });
-test('Lighter count_back overshoot is filtered and signed percent interpretation remains provisional',async()=>{
+test('Lighter count_back overshoot is filtered; unverified protocol versions stay quarantined',async()=>{
  const raw=[{timestamp:start/1000-3600,rate:'0.01',value:'0.02',direction:'long'},{timestamp:start/1000,rate:'0.01',value:'0.02',direction:'short'}];
- const r=await fetchHistory({asset:'NVDA',venue:'Lighter',symbol:'NVDA',marketId:110,start,end},{clock,request:async()=>({code:200,resolution:'1h',fundings:raw})});
+ const r=await fetchHistory({asset:'NVDA',venue:'Lighter',symbol:'NVDA',marketId:110,start,end,unitVerified:false},{clock,request:async()=>({code:200,resolution:'1h',fundings:raw})});
  assert.equal(r.events.length,1);assert.equal(r.events[0].rate,-.0001);assert.equal(r.unitVerified,false);assert.ok(r.reasons.some(x=>x.includes('单位')));
 });
 test('malformed rows, wrong identities, future events and bad windows cannot quietly become zero',async()=>{

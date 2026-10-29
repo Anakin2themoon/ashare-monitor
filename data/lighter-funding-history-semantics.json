@@ -1,0 +1,18 @@
+{
+  "version": 1,
+  "verifiedAt": "2026-10-29T10:23:56.028Z",
+  "source": "https://app.lighter.xyz/assets/FundingRateChart-BebnGSXx.js",
+  "sha256": "856c3b0089f6bdfb45448ea9d1941baebfb8e0c369096e050240afe67cd4b9c8",
+  "fundingRule": "https://docs.lighter.xyz/trading/funding",
+  "endpoint": "GET /api/v1/fundings",
+  "resolution": "1h",
+  "nativeRateUnit": "percent",
+  "directionMeaning": "payer",
+  "negativeDirection": "short",
+  "normalization": "signed_decimal_rate = Number(rate)/100 * (direction === short ? -1 : 1)",
+  "evidence": {
+    "direction": "t})=>({fundings:e.map(e=>[e.timestamp,e.direction===`short`?-Number(e.rate):Number(e.rate)]),fundingsTimeline:t}),refetc",
+    "percentageFormatter": "(e,t=4)=>{if(e===null)return`-`;let n=e,r=`${Math.abs(n).toFixed(t)}%`;return n>0?`+$"
+  },
+  "verified": true
+}

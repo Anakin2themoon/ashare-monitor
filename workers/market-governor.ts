@@ -15,7 +15,7 @@ import {venueStorageWrites,readVenueStorage} from '../lib/venue-storage';
 import {readResponseCache,writeResponseCache} from '../lib/response-cache-storage';
 import {collectorHealth} from '../lib/data-health';
 import {GOVERNED_PROVIDERS} from '../scripts/market-request-governor.mjs';
-import {cleanHistorySeries,historyStorageWrites,readHistorySeries,historyRoute,HISTORY_VENUES} from '../lib/funding-history-storage';
+import {cleanHistoryBatch,historyIsNewer,historyStorageWrites,readHistorySeries,historyRoute,HISTORY_VENUES} from '../lib/funding-history-storage';
 import {historyPairSummaries} from '../scripts/funding-history/summary.mjs';
 export class MarketGovernor extends DurableObject<Cloudflare.Env> {
  private governor!:MarketRequestGovernor;
@@ -55,20 +55,20 @@ export class MarketGovernor extends DurableObject<Cloudflare.Env> {
   const path=new URL(request.url).pathname;
   if(path==='/funding/history')return this.ctx.blockConcurrencyWhile(async()=>{
    if(request.method==='POST'){
-    const text=await request.text();if(text.length>500000)return new Response('History payload too large',{status:413});
+    const text=await request.text();if(text.length>2000000)return new Response('History payload too large',{status:413});
     try{
-     const data=cleanHistorySeries(JSON.parse(text)),key=`history:${data.asset}:${data.venue}`,old=await this.ctx.storage.get<{updatedAt:number}>(key);
-     if(old&&old.updatedAt>=data.updatedAt)return new Response('Out of order',{status:409});
-     const indexKey='history-index:'+data.asset,index=await this.ctx.storage.get<Record<string,any>>(indexKey)??{};index[data.venue]={updatedAt:data.updatedAt,start:data.start,end:data.end,count:data.events.length,exhausted:data.exhausted,error:data.error,coverage:data.coverage};
-     await this.ctx.storage.put(historyStorageWrites(data));
-     const histories=(await Promise.all(HISTORY_VENUES.map(v=>readHistorySeries(data.asset,v,k=>this.ctx.storage.get(k))))).filter(Boolean);
-     index.pairs=historyPairSummaries(histories);await this.ctx.storage.put(indexKey,index);return Response.json({ok:true,asset:data.asset,venue:data.venue,count:data.events.length});
+     const batch=cleanHistoryBatch(JSON.parse(text)),data=batch.series[0],indexKey='history-index:'+data.asset,previous=await this.ctx.storage.get<Record<string,any>>(indexKey)??{},index:Record<string,any>=batch.atomic?{}:{...previous},writes:Record<string,unknown>={};let changed=false;
+     for(const item of batch.series){const old=await this.ctx.storage.get(`history:${item.asset}:${item.venue}`);if(old&&(old as any).updatedAt>item.updatedAt)return new Response('Out of order',{status:409});changed=historyIsNewer(old,item)||changed;Object.assign(writes,historyStorageWrites(item));index[item.venue]={updatedAt:item.updatedAt,start:item.start,end:item.end,count:item.events.length,exhausted:item.exhausted,error:item.error,coverage:item.coverage};}
+     if(!changed)return new Response('Already stored',{status:409});
+     const histories=batch.atomic?batch.series:[...(await Promise.all(HISTORY_VENUES.filter(v=>v!==data.venue).map(v=>readHistorySeries(data.asset,v,k=>this.ctx.storage.get(k))))).filter(Boolean),data];
+     index.pairs=historyPairSummaries(histories);if(batch.atomic)index.batch={start:data.start,end:data.end,venues:batch.series.map((s:any)=>s.venue)};
+     await this.ctx.storage.put({...writes,[indexKey]:index});return Response.json({ok:true,asset:data.asset,count:batch.series.length,normalizationVersion:data.normalizationVersion,atomic:batch.atomic});
     }catch{return new Response('Invalid history series',{status:400});}
    }
    if(request.method!=='GET')return new Response('GET only',{status:405});
    const route=historyRoute(request.url);if(!route)return new Response('Invalid history selection',{status:400});
    if(!route.asset){const index=await this.ctx.storage.list({prefix:'history-index:',limit:1000});return Response.json({version:1,assets:Object.fromEntries([...index].map(([key,value])=>[key.slice('history-index:'.length),value])),at:Date.now()},{headers:{'Cache-Control':'no-store'}});}
-   try{const rows=await Promise.all(HISTORY_VENUES.map(v=>readHistorySeries(route.asset!,v,k=>this.ctx.storage.get(k))));return Response.json({version:1,asset:route.asset,series:rows.filter(Boolean),at:Date.now()},{headers:{'Cache-Control':'no-store'}});}catch{return Response.json({error:'历史存储不完整，请稍后重试'},{status:503});}
+   try{const index=await this.ctx.storage.get<Record<string,any>>('history-index:'+route.asset),venues=HISTORY_VENUES.filter(v=>index?.[v]);const rows=await Promise.all(venues.map(v=>readHistorySeries(route.asset!,v,k=>this.ctx.storage.get(k))));return Response.json({version:1,asset:route.asset,series:rows.filter(Boolean),at:Date.now()},{headers:{'Cache-Control':'no-store'}});}catch{return Response.json({error:'历史存储不完整，请稍后重试'},{status:503});}
   });
   if(path==='/snapshot'){
    if(request.method!=='GET')return new Response('GET only',{status:405});

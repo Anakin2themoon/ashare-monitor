@@ -21,12 +21,14 @@ export function covered(series,start,end){
  return false;
 }
 const sum=events=>events.filter(e=>e.kind==='Regular').reduce((a,e)=>a+e.rate,0);
-/** @param {any} long @param {any} short @param {{start:number,end:number,offsetMinutes?:number,costU?:number|null}} options */
-export function compareFunding(long,short,{start,end,offsetMinutes=0,costU=null}){
+/** @param {any} long @param {any} short @param {{start:number,end:number,offsetMinutes?:number,costU?:number|null,criteria?:{positiveRatio?:number,maxDayShare?:number}}} options */
+export function compareFunding(long,short,{start,end,offsetMinutes=0,costU=null,criteria={}}){
  if(!finite(start)||!finite(end)||end-start<7*DAY||end-start>31*DAY)throw Error('Comparison window must be 7 to 31 days');
  if(long.asset!==short.asset||long.venue===short.venue)throw Error('Must compare same security on distinct venues');
  if(!Number.isInteger(offsetMinutes)||Math.abs(offsetMinutes)>840)throw Error('Invalid timezone offset');
  if(costU!==null&&(!finite(costU)||costU<0))throw Error('Invalid cost');
+ const positiveRatio=criteria.positiveRatio??.7,maxDayShare=criteria.maxDayShare??.5;
+ if(!finite(positiveRatio)||positiveRatio<0||positiveRatio>1||!finite(maxDayShare)||maxDayShare<=0||maxDayShare>1)throw Error('Invalid research thresholds');
  const l=normalizeEvents(long.events,start,end),s=normalizeEvents(short.events,start,end),shift=offsetMinutes*60000;
  const monthlyCovered=covered(long,start,end)&&covered(short,start,end);
  const daily=[];let observed=0,cumulative=0,broken=false;
@@ -48,14 +50,19 @@ export function compareFunding(long,short,{start,end,offsetMinutes=0,costU=null}
  const reasons=[];
  if(!monthlyCovered)reasons.push('历史覆盖未核实或存在缺口');
  if(full.length<21)reasons.push('完整共同观察日不足21天');
- if(!full.length||positive/full.length<.7)reasons.push('正收益日占比不足70%');
+ if(!full.length||positive/full.length<positiveRatio)reasons.push('正费差日占比不足'+Math.round(positiveRatio*100)+'%');
+ const positiveTotal=daily.reduce((v,d)=>v+Math.max(0,d.difference??0),0),maxPositiveDayShare=monthlyCovered&&positiveTotal>0?Math.max(...daily.map(d=>Math.max(0,d.difference??0)))/positiveTotal:null;
+ if(maxPositiveDayShare===null||maxPositiveDayShare>maxDayShare)reasons.push('单日正费差贡献未知或超过'+Math.round(maxDayShare*100)+'%');
  const weeks=[];
  for(let a=start;a+7*DAY<=end;a+=7*DAY){const b=a+7*DAY,ok=covered(long,a,b)&&covered(short,a,b);weeks.push({start:a,end:b,difference:ok?sum(s.filter(e=>e.at>=a&&e.at<b))-sum(l.filter(e=>e.at>=a&&e.at<b)):null});}
  const positiveWeeks=weeks.filter(w=>w.difference!==null&&w.difference>0).length;
- if(positiveWeeks<3)reasons.push('正收益完整周不足3周');
+ if(positiveWeeks<3)reasons.push('正费差完整周不足3周');
  if(recentRate===null||recentRate<0)reasons.push('最近7天未覆盖或净差为负');
  if(costU===null)reasons.push('开平成本尚未核实');else if(netBenchmarkU===null||netBenchmarkU<=0)reasons.push('扣成本后基准收益非正');
- return {asset:long.asset,long:long.venue,short:short.venue,start,end,daily,weeks,positiveWeeks,monthlyCovered,rateDifference,benchmarkU,netBenchmarkU,totalCapital:10000,basis:'固定每腿5000名义费率基准，非固定股数实际收益；未计历史币种兑换',completeDays:full.length,positiveDays:positive,positiveDayRatio:full.length?positive/full.length:null,longestNegativeDays:longestNegative,maxDrawdownRate:monthlyCovered?drawdown:null,recentRate,reasons,eligible:!reasons.length};
+ return {asset:long.asset,long:long.venue,short:short.venue,start,end,daily,weeks,positiveWeeks,monthlyCovered,rateDifference,benchmarkU,netBenchmarkU,totalCapital:10000,basis:'固定每腿5000名义费率基准，非固定股数实际收益；未计历史币种兑换',completeDays:full.length,positiveDays:positive,positiveDayRatio:full.length?positive/full.length:null,maxPositiveDayShare,longestNegativeDays:longestNegative,maxDrawdownRate:monthlyCovered?drawdown:null,recentRate,reasons,eligible:!reasons.length};
+}
+export function historyRateWindows(long,short,end){
+ return [7,14,30].map(days=>{const start=end-days*DAY,verified=covered(long,start,end)&&covered(short,start,end);return {days,verified,difference:verified?sum(normalizeEvents(short.events,start,end))-sum(normalizeEvents(long.events,start,end)):null};});
 }
 export function selectFixedDirection(left,right,options){
  const {start,end}=options;if(end-start<14*DAY)throw Error('Holdout selection requires at least 14 days');

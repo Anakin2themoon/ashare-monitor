@@ -1,4 +1,5 @@
 import {normalizeEvents,DAY} from './core.mjs';
+import {lighterHistoryVerified,HISTORY_NORMALIZATION_VERSION} from './semantics.mjs';
 
 export const VENUES=['Binance','Gate','Bitget','trade.xyz','Lighter'];
 const HOUR=3600000;
@@ -31,8 +32,8 @@ export function parseHistory(venue,symbol,data){
   if(venue==='Bitget'){assertSymbol(x,symbol);at=number(x.fundingTime,'time');rate=number(x.fundingRate,'rate');}
   if(venue==='trade.xyz'){if(x.coin!==symbol)throw Error('Unexpected xyz history coin');at=number(x.time,'time');rate=number(x.fundingRate,'rate');}
   if(venue==='Lighter'){
-   // Public API returns magnitude in percent and payer direction. Kept as
-   // provisional until the adapter's unit/sign interpretation is attested.
+   // Official FundingRateChart signs `short` negative and formats this value
+   // as percent. Convert percent to decimal once; this is already hourly.
    if(!['long','short'].includes(x.direction))throw Error('Unknown Lighter payer direction');
    at=number(x.timestamp,'time')*1000;const magnitude=number(x.rate,'rate');if(magnitude<0)throw Error('Unexpected signed Lighter magnitude');
    rate=magnitude/100*(x.direction==='long'?1:-1);nativeValue=number(x.value,'native payment');
@@ -64,7 +65,7 @@ export function validateCoverage(events,start,end,{exhausted=false,schedule=[],u
  return {coverage,reasons:[...new Set(reasons)]};
 }
 
-export async function fetchHistory({asset,venue,symbol,marketId,start,end,schedule=[],unitVerified=venue!=='Lighter'},{request,maxPages=40,clock=Date.now,onPage=async()=>{}}={}){
+export async function fetchHistory({asset,venue,symbol,marketId,start,end,schedule=[],unitVerified=venue!=='Lighter'||lighterHistoryVerified},{request,maxPages=40,clock=Date.now,onPage=async()=>{}}={}){
  if(!asset||!VENUES.includes(venue)||!Number.isSafeInteger(start)||!Number.isSafeInteger(end)||end<=start||end-start>31*DAY||end>clock())throw Error('Invalid bounded historical selection');
  if(typeof request!=='function')throw Error('History transport required');
  const requestedAt=clock(),events=[],pages=[];let left=start,right=end,page=1,exhausted=false,error=null;
@@ -95,5 +96,5 @@ export async function fetchHistory({asset,venue,symbol,marketId,start,end,schedu
   if(!exhausted)error='历史分页达到安全上限，未完成回填';
  }catch(e){error=e.message;}
  const normalized=normalizeEvents(events,start,end),audit=validateCoverage(normalized,start,end,{exhausted:exhausted&&!error,schedule,unitVerified});
- return {version:1,asset,venue,symbol,...(marketId!==undefined?{marketId}:{}),start,end,requestedAt,updatedAt:clock(),events:normalized,pages,exhausted:exhausted&&!error,error,unitVerified,coverage:audit.coverage,reasons:[...audit.reasons,...(error?[error]:[])]};
+ return {version:1,normalizationVersion:HISTORY_NORMALIZATION_VERSION,asset,venue,symbol,...(marketId!==undefined?{marketId}:{}),start,end,requestedAt,updatedAt:clock(),events:normalized,pages,exhausted:exhausted&&!error,error,unitVerified,coverage:audit.coverage,reasons:[...audit.reasons,...(error?[error]:[])]};
 }
