@@ -17,3 +17,9 @@ test('all-market summaries use UTC buckets and the same fixed holdout direction 
  const a=series('Gate',0),b=series('Binance',.0001);const summary=historyPairSummaries([a,b])[0],detail=compareFunding(a,b,{start,end,costU:null,offsetMinutes:0});
  assert.equal(summary.consistent,true);assert.equal(summary.completeDays,detail.completeDays);assert.equal(summary.rateDifference,detail.rateDifference);assert.equal(summary.maxPositiveDayShare,detail.maxPositiveDayShare);
 });
+test('consecutive negative days and end-of-day funding drawdown can be screened independently',()=>{
+ const a=series('Gate',0),b=series('Binance',i=>i===10||i===11?-.0002:.0001);
+ const unfiltered=compareFunding(a,b,{start,end,costU:0});assert.equal(unfiltered.longestNegativeDays,2);assert.ok(unfiltered.maxDrawdownRate>.00039);
+ const filtered=compareFunding(a,b,{start,end,costU:0,criteria:{maxNegativeDays:1,maxDrawdownRate:.0003}});assert.ok(filtered.reasons.some(x=>x.includes('连续负')));assert.ok(filtered.reasons.some(x=>x.includes('回撤')));
+ assert.throws(()=>compareFunding(a,b,{start,end,criteria:{maxNegativeDays:-1}}));
+});
