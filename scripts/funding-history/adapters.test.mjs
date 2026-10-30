@@ -43,5 +43,5 @@ test('Lighter count_back overshoot is filtered; unverified protocol versions sta
 test('malformed rows, wrong identities, future events and bad windows cannot quietly become zero',async()=>{
  assert.throws(()=>parseHistory('Binance','NVDAUSDT',[{symbol:'TSLAUSDT',fundingTime:start,fundingRate:0}]));assert.throws(()=>parseHistory('Gate','NVDA_USDT',[{t:start/1000,r:null}]));assert.throws(()=>historyRequest('Lighter','NVDA',{start,end}));
  const r=await fetchHistory({asset:'NVDA',venue:'trade.xyz',symbol:'xyz:NVDA',start,end},{clock,request:async()=>[row(clock()+10001)]});assert.ok(r.error.includes('Future'));assert.equal(r.exhausted,false);
- await assert.rejects(fetchHistory({asset:'NVDA',venue:'Gate',symbol:'NVDA_USDT',start,end:start+32*DAY},{clock,request:async()=>[]}));
+ await assert.rejects(fetchHistory({asset:'NVDA',venue:'Gate',symbol:'NVDA_USDT',start,end:start+91*DAY},{clock,request:async()=>[]}));
 });

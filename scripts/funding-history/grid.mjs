@@ -1,4 +1,4 @@
-import {DAY} from './core.mjs';
+import {DAY,covered} from './core.mjs';
 const HOUR=3600000;
 // This audit establishes consistency of returned settlement timestamps, not an
 // exchange guarantee that its archive is complete. Cadence changes/holes fail
@@ -16,9 +16,21 @@ export function auditReturnedGrid(series){
  // A leading/trailing absent settlement beyond one entire interval is not
  // bridged merely because the source returned a short page.
  const start=slots[0]-series.start<interval?series.start:slots[0],end=Math.min(series.end,slots.at(-1)+interval);
- if(start>series.start)result.reasons.push('窗口起点前历史缺失或上市不足30天');
+ if(start>series.start)result.reasons.push('窗口起点前历史缺失（上市或来源保留不足）');
  if(end<series.end)result.reasons.push('末尾结算记录缺失');
  if(start<end)result.coverage=[{start,end,verified:true}];
  return result;
+}
+// Older frequency changes must not erase a fully observed recent month.
+// Each shorter window is audited from its own returned events; no interval
+// across an uncertain transition is silently filled in.
+export function auditHistoryWindows(series){
+ const grid=auditReturnedGrid(series),coverage=[...grid.coverage],windows={};
+ for(const days of [30,14]){
+  const start=series.end-days*DAY;if(start<series.start)continue;
+  const audit=auditReturnedGrid({...series,start,events:series.events.filter(e=>e.at>=start&&e.at<series.end)});windows[days]=audit;
+  if(!covered({coverage},start,series.end))coverage.push(...audit.coverage);
+ }
+ return {...grid,coverage,windows};
 }
 

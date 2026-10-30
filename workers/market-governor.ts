@@ -61,7 +61,7 @@ export class MarketGovernor extends DurableObject<Cloudflare.Env> {
      for(const item of batch.series){const old=await this.ctx.storage.get(`history:${item.asset}:${item.venue}`);if(old&&(old as any).updatedAt>item.updatedAt)return new Response('Out of order',{status:409});changed=historyIsNewer(old,item)||changed;Object.assign(writes,historyStorageWrites(item));index[item.venue]={updatedAt:item.updatedAt,start:item.start,end:item.end,count:item.events.length,exhausted:item.exhausted,error:item.error,coverage:item.coverage};}
      if(!changed)return new Response('Already stored',{status:409});
      const histories=batch.atomic?batch.series:[...(await Promise.all(HISTORY_VENUES.filter(v=>v!==data.venue).map(v=>readHistorySeries(data.asset,v,k=>this.ctx.storage.get(k))))).filter(Boolean),data];
-     index.pairs=historyPairSummaries(histories);if(batch.atomic)index.batch={start:data.start,end:data.end,venues:batch.series.map((s:any)=>s.venue)};
+     index.pairs=historyPairSummaries(histories);index.pairsByDays={'30':index.pairs,'90':historyPairSummaries(histories,90)};if(batch.atomic)index.batch={start:data.start,end:data.end,venues:batch.series.map((s:any)=>s.venue)};
      await this.ctx.storage.put({...writes,[indexKey]:index});return Response.json({ok:true,asset:data.asset,count:batch.series.length,normalizationVersion:data.normalizationVersion,atomic:batch.atomic});
     }catch{return new Response('Invalid history series',{status:400});}
    }

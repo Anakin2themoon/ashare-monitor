@@ -10,7 +10,7 @@ test('one large positive settlement cannot masquerade as stable monthly income',
 });
 test('7/14/30-day comparisons keep a single direction and exclude corporate adjustments',()=>{
  const a=series('Gate',0),b=series('Binance',.0001);b.events.push({at:start+20*DAY,rate:1,kind:'Special'});
- const windows=historyRateWindows(a,b,end);for(const w of windows){assert.equal(w.verified,true);assert.ok(Math.abs(w.difference-w.days*.0001)<1e-12);}
+ const windows=historyRateWindows(a,b,end);for(const w of windows.filter(x=>x.days<=30)){assert.equal(w.verified,true);assert.ok(Math.abs(w.difference-w.days*.0001)<1e-12);}
  a.coverage=[{start:end-14*DAY,end,verified:true}];assert.equal(historyRateWindows(a,b,end)[2].difference,null);
 });
 test('all-market summaries use UTC buckets and the same fixed holdout direction as detailed calculations',()=>{

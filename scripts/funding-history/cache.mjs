@@ -1,13 +1,13 @@
-import fs from 'node:fs/promises';import path from 'node:path';
+import fs from 'node:fs/promises';import path from 'node:path';import {randomUUID} from 'node:crypto';
 import {DAY,normalizeEvents} from './core.mjs';
 import {fetchHistory,validateCoverage} from './adapters.mjs';
-import {auditReturnedGrid} from './grid.mjs';
+import {auditHistoryWindows} from './grid.mjs';
 export {auditReturnedGrid} from './grid.mjs';
 export const cacheKey=instrument=>{
  if(!/^[A-Z0-9._-]{1,40}$/.test(instrument.asset)||!['Binance','Gate','Bitget','trade.xyz','Lighter'].includes(instrument.venue))throw Error('Invalid cache identity');
  return instrument.asset+'--'+instrument.venue;
 };
-export async function atomicJson(file,data){await fs.mkdir(path.dirname(file),{recursive:true});const temp=file+'.tmp-'+process.pid;await fs.writeFile(temp,JSON.stringify(data));await fs.rename(temp,file);}
+export async function atomicJson(file,data){await fs.mkdir(path.dirname(file),{recursive:true});const temp=file+'.tmp-'+process.pid+'-'+randomUUID();await fs.writeFile(temp,JSON.stringify(data));await fs.rename(temp,file);}
 export async function readJson(file){try{return JSON.parse(await fs.readFile(file,'utf8'));}catch(e){if(e.code==='ENOENT')return null;throw e;}}
 
 export async function updateCachedHistory(instrument,{directory,start,end,request,clock=Date.now,onPage}={}){
@@ -16,9 +16,10 @@ export async function updateCachedHistory(instrument,{directory,start,end,reques
  if(old&&old.start<=start&&old.end===end&&old.exhausted&&!old.error)return {...old,cacheHit:true};
  // A successful archive is extended with an overlap to catch settlement
  // revisions. Failed/truncated archives are fetched afresh, not blessed.
- const increment=old?.exhausted&&!old.error&&old.end<end&&old.end>start;
+ const increment=old?.exhausted&&!old.error&&old.start<=start&&old.end<end&&old.end>start;
  const queryStart=increment?Math.max(start,old.end-DAY):start;
  const fresh=await fetchHistory({...instrument,start:queryStart,end},{request,clock,onPage});
+ if(fresh.error&&old?.exhausted&&!old.error)return {...old,cacheHit:false,retainedPrevious:true,backfillError:fresh.error};
  let data={...fresh,quote:instrument.quote,start};
  if(increment){
   // New overlap wins only after comparison: a source changing an old rate
@@ -27,6 +28,6 @@ export async function updateCachedHistory(instrument,{directory,start,end,reques
   data.events=normalizeEvents([...old.events.filter(e=>fresh.error||e.at<queryStart),...fresh.events],start,end);
  }
  if(fresh.error&&increment){data.coverage=old.coverage.filter(x=>x.end<=queryStart);data.exhausted=false;}
- const grid=auditReturnedGrid(data);data={...data,grid,coverage:grid.coverage,reasons:[...new Set([...data.reasons.filter(x=>!x.includes('日程未核实')), ...grid.reasons])],cacheHit:false};
+ const grid=auditHistoryWindows(data);data={...data,grid,coverage:grid.coverage,reasons:[...new Set([...data.reasons.filter(x=>!x.includes('日程未核实')), ...grid.reasons])],cacheHit:false};
  await atomicJson(file,data);return data;
 }

@@ -1,5 +1,5 @@
 import lighter from '../../data/lighter-funding-history-semantics.json' with {type:'json'};
-export const HISTORY_NORMALIZATION_VERSION=3;
+export const HISTORY_NORMALIZATION_VERSION=4;
 export const lighterHistoryVerified=lighter.verified&&lighter.nativeRateUnit==='percent'&&lighter.directionMeaning==='payer'&&lighter.negativeDirection==='short'&&lighter.resolution==='1h';
 // Re-attest only archives produced by our original public-history decoder.
 // The preserved payer/native-value fields distinguish these from arbitrary

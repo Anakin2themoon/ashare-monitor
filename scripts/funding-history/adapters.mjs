@@ -1,5 +1,6 @@
 import {normalizeEvents,DAY} from './core.mjs';
 import {lighterHistoryVerified,HISTORY_NORMALIZATION_VERSION} from './semantics.mjs';
+import {MAX_HISTORY_DAYS,MAX_HISTORY_PAGES} from './policy.mjs';
 
 export const VENUES=['Binance','Gate','Bitget','trade.xyz','Lighter'];
 const HOUR=3600000;
@@ -65,8 +66,8 @@ export function validateCoverage(events,start,end,{exhausted=false,schedule=[],u
  return {coverage,reasons:[...new Set(reasons)]};
 }
 
-export async function fetchHistory({asset,venue,symbol,marketId,start,end,schedule=[],unitVerified=venue!=='Lighter'||lighterHistoryVerified},{request,maxPages=40,clock=Date.now,onPage=async()=>{}}={}){
- if(!asset||!VENUES.includes(venue)||!Number.isSafeInteger(start)||!Number.isSafeInteger(end)||end<=start||end-start>31*DAY||end>clock())throw Error('Invalid bounded historical selection');
+export async function fetchHistory({asset,venue,symbol,marketId,start,end,schedule=[],unitVerified=venue!=='Lighter'||lighterHistoryVerified},{request,maxPages=MAX_HISTORY_PAGES,clock=Date.now,onPage=async()=>{}}={}){
+ if(!asset||!VENUES.includes(venue)||!Number.isSafeInteger(start)||!Number.isSafeInteger(end)||end<=start||end-start>MAX_HISTORY_DAYS*DAY||end>clock())throw Error('Invalid bounded historical selection');
  if(typeof request!=='function')throw Error('History transport required');
  const requestedAt=clock(),events=[],pages=[];let left=start,right=end,page=1,exhausted=false,error=null;
  try{
@@ -79,7 +80,10 @@ export async function fetchHistory({asset,venue,symbol,marketId,start,end,schedu
    await onPage(proof,raw);pages.push(proof);events.push(...parsed);
    // Explicit out-of-range records (Lighter count_back) are retained only in
    // raw-page evidence and never added to the displayed 30-day totals.
-   if(parsed.length<spec.limit){exhausted=true;break;}
+   // Lighter may return 749 for count_back=750 at a closed-hour boundary.
+   // A short page is not exhaustion there: walk to the requested start or an
+   // actual empty page, otherwise a 90-day query silently becomes 31 days.
+   if(!parsed.length||parsed.length<spec.limit&&venue!=='Lighter'){exhausted=true;break;}
    if(spec.direction==='forward'){
     if(newest<left||newest>=right){if(newest>=right)exhausted=true;else throw Error('History cursor did not advance');break;}
     // Overlap the boundary timestamp: a dividend adjustment and Regular
