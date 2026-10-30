@@ -3,19 +3,20 @@ import {DEFAULT_SETTINGS} from './market-types.ts';
 import {referenceInUsdt,usSession} from './equity-reference.ts';
 import {calculateAnnualFundingPairs} from './funding-engine.ts';
 import {vwap} from './spread-engine.ts';
+import {tradingFee} from '../scripts/trading-fees.mjs';
 
 export const SUITE_POLICY={sampleMs:60000,ttlMs:150000,confirmations:3,spreadEntry:.02,spreadTarget:.002,maxGap:.1,spreadSize:2000,spreadMax:3,capital:10000,fundingLeg:5000,minApr:.05,fee:.0009,slippage:.0005,stopLoss:.02,dailyLoss:200,maxDrawdown:.05,cooldownMs:1800000};
 export type BookId='CN'|'US'|'FUNDING';
-export type SuiteLeg={marketId:string;venue:string;symbol:string;quote:string;side:'LONG'|'SHORT';qty:number;entry:number;entryFX:number;notional:number;feeRate:number;lastPrice:number;lastFX:number;lastAt:number;funding:number;benchmark:number;settlements:Record<string,{benchmark:number;cash:number|null}>};
+export type SuiteLeg={marketId:string;venue:string;symbol:string;quote:string;side:'LONG'|'SHORT';qty:number;entry:number;entryFX:number;notional:number;feeRate:number;feeNote?:string;feeEvidence?:string|null;lastPrice:number;lastFX:number;lastAt:number;funding:number;benchmark:number;settlements:Record<string,{benchmark:number;cash:number|null}>};
 export type SuitePosition={id:string;asset:string;openedAt:number;closedAt?:number;status:'OPEN'|'CLOSED';legs:SuiteLeg[];fees:number;gross:number;unrealized:number;stale:boolean;funding:number;benchmark:number;entryGap:number|null;entryApr:number|null;currentApr:number|null;exitReason?:string;pendingExit?:string;negativeSamples:number};
 export type SuiteCandidate={asset:string;direction:string;metric:number|null;reasons:string[];confirmations:number};
 export type SuiteBook={id:BookId;enabled:boolean;halted:boolean;balance:number;equity:number;peak:number;day:string;dayStart:number;fees:number;funding:number;benchmark:number;positions:SuitePosition[];candidates:SuiteCandidate[];signals:Record<string,{count:number;stamp:string}>;cooldown:Record<string,number>};
-export type PaperSuite={version:1;mode:'paper';enabled:boolean;startedAt:number;lastTick:number;ticks:number;sequence:number;books:Record<BookId,SuiteBook>;events:{id:number;at:number;book:BookId;type:string;message:string}[];feedErrors:string[]};
+export type PaperSuite={version:1;feePolicyVersion?:number;mode:'paper';enabled:boolean;startedAt:number;lastTick:number;ticks:number;sequence:number;books:Record<BookId,SuiteBook>;events:{id:number;at:number;book:BookId;type:string;message:string}[];feedErrors:string[]};
 export type SettledPrint={asset:string;venue:string;symbol:string;at:number;rate:number;kind:string;markPrice?:number;verified:boolean};
 export type SuiteFrame={now:number;cn?:Snapshot;us?:Snapshot;funding?:Snapshot;prints:SettledPrint[];errors:string[];legacyOpen?:boolean};
 export function initialSuite(now=Date.now()):PaperSuite{
  const book=(id:BookId):SuiteBook=>({id,enabled:true,halted:false,balance:10000,equity:10000,peak:10000,day:'',dayStart:10000,fees:0,funding:0,benchmark:0,positions:[],candidates:[],signals:{},cooldown:{}});
- return {version:1,mode:'paper',enabled:true,startedAt:now,lastTick:0,ticks:0,sequence:0,books:{CN:book('CN'),US:book('US'),FUNDING:book('FUNDING')},events:[],feedErrors:[]};
+ return {version:1,feePolicyVersion:2,mode:'paper',enabled:true,startedAt:now,lastTick:0,ticks:0,sequence:0,books:{CN:book('CN'),US:book('US'),FUNDING:book('FUNDING')},events:[],feedErrors:[]};
 }
 const fresh=(at:number|null|undefined,now:number)=>typeof at==='number'&&at>0&&at<=now+5000&&now-at<=SUITE_POLICY.ttlMs;
 const positive=(x:number|null|undefined):x is number=>typeof x==='number'&&Number.isFinite(x)&&x>0;
@@ -36,7 +37,8 @@ function sized(m:Market,s:Snapshot,side:'LONG'|'SHORT',budget:number,now:number)
  if(qty*price*conversion*impact>budget){qty=Math.floor(budget/(price*conversion*impact)/m.quantityStep)*m.quantityStep;price=vwap(limited(levels),qty);}
  if(!price||qty<=0||qty<(m.minShares??0)||qty>(m.maxShares??Infinity)||m.maxShares===0||qty*price<(m.minNotional??0)||vwap(limited(side==='LONG'?m.bids:m.asks),qty)===null)return null;
  const entry=price*impact;
- return {marketId:m.id,venue:m.venue,symbol:m.symbol,quote:m.quote,side,qty,entry,entryFX:conversion,notional:qty*entry*conversion,feeRate:Math.max(m.fee??SUITE_POLICY.fee,0),lastPrice:entry,lastFX:conversion,lastAt:m.sourceTime!,funding:0,benchmark:0,settlements:{}};
+ const fee=tradingFee(m,SUITE_POLICY.fee);
+ return {marketId:m.id,venue:m.venue,symbol:m.symbol,quote:m.quote,side,qty,entry,entryFX:conversion,notional:qty*entry*conversion,feeRate:fee.rate,feeNote:fee.note,feeEvidence:fee.evidence,lastPrice:entry,lastFX:conversion,lastAt:m.sourceTime!,funding:0,benchmark:0,settlements:{}};
 }
 export function spreadReference(s:Snapshot,m:Market,now:number):{reference:number|null;gap:number|null;side:'LONG'|'SHORT'|null;reasons:string[]}{
  const a=s.assets.find(a=>a.id===m.asset),q=s.aquotes[m.asset],reasons:string[]=[];
@@ -56,7 +58,7 @@ export function spreadReference(s:Snapshot,m:Market,now:number):{reference:numbe
 }
 export function advanceSuite(previous:PaperSuite,f:SuiteFrame):PaperSuite{
  if(previous.mode!=='paper')throw Error('Paper-only suite');if(f.now<=previous.lastTick)return previous;
- const s=structuredClone(previous),now=f.now,c=SUITE_POLICY;s.lastTick=now;s.ticks++;s.feedErrors=f.errors;
+ const s=structuredClone(previous),now=f.now,c=SUITE_POLICY;s.lastTick=now;s.ticks++;s.feedErrors=f.errors;s.feePolicyVersion=2;
  const emit=(book:BookId,type:string,message:string)=>{s.events.push({id:++s.sequence,at:now,book,type,message});};
  for(const id of ['CN','US','FUNDING'] as BookId[]){
   const b=s.books[id],snap=id==='CN'?f.cn:id==='US'?f.us:f.funding,market=new Map(snap?.markets.map(m=>[m.id,m])??[]);b.candidates=[];

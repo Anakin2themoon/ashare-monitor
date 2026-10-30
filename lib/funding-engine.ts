@@ -1,6 +1,7 @@
 import {DATA_POLICY} from '../scripts/data-policy.mjs';
 import type {Market,Settings,Snapshot} from './market-types';
 import {calculatePairs,vwap} from './spread-engine.ts';
+import {tradingFee} from '../scripts/trading-fees.mjs';
 export const FUNDING_CAPITAL=10000;
 export const FUNDING_LEG_BUDGET=5000;
 // Fixed capital, no compounding; costs cover one complete annual round trip.
@@ -35,14 +36,13 @@ export function calculateAnnualFundingPairs(snap:Snapshot,s:Settings,now=Date.no
    if(entry!==null&&entry*shares<(m.minNotional??0))reasons.push(m.venue+'小于最小名义金额');
    const amount=entry!==null&&entryFX?shares*entry*entryFX:null;
    const exitAmount=exit!==null&&exitFX?shares*exit*exitFX:null;
-   const feeRate=m.fee??s.feeBps/10000;
-   const feeEstimated=m.fee===null;
+   const fee=tradingFee(m,s.feeBps/10000),feeRate=fee.rate,feeEstimated=fee.estimated;
    const openFee=amount!==null?amount*feeRate:null,closeFee=exitAmount!==null?exitAmount*feeRate:null;
    const fees=openFee!==null&&closeFee!==null?openFee+closeFee:null;
    const spread=amount!==null&&exitAmount!==null?(isLong?amount-exitAmount:exitAmount-amount):null;
    const sign=isLong?-1:1,rate=m.funding,base=m.fundingBase==='index'?m.index:m.mark,conversion=factor(m,(rate??0)*sign>=0);
    const hourly=shares>0&&base&&rate!==null&&m.fundingHours&&m.fundingHours>0&&conversion?sign*shares*base*rate*conversion/m.fundingHours:null;
-   return {shares,amount,exitAmount,entryPrice:entry,exitPrice:exit,entryFX,exitFX,feeRate,feeEstimated,openFee,closeFee,fees,spread,hourly};
+   return {shares,amount,exitAmount,entryPrice:entry,exitPrice:exit,entryFX,exitFX,feeRate,feeEstimated,feeNote:fee.note,feeEvidence:fee.evidence,openFee,closeFee,fees,spread,hourly};
   };
   const longLeg=leg(p.long,true),shortLeg=leg(p.short,false);
   const totalNotional=longLeg.amount!==null&&shortLeg.amount!==null?longLeg.amount+shortLeg.amount:null;

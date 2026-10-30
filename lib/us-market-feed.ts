@@ -11,6 +11,7 @@ import {loadExtraVenues,lighterTime,lighterRate} from './extra-venues';
 import {venueSymbol,bitgetBase} from '../scripts/us-universe.mjs';
 import {verifiedLighterEquity} from '../scripts/lighter-equity-identities.mjs';
 import {DATA_POLICY} from '../scripts/data-policy.mjs';
+import {xyzTradingFee} from '../scripts/trading-fees.mjs';
 type Json=Record<string,any>;
 type Segment='all'|'reference'|'cex'|'dex';
 const snapshots=new Map<string,Snapshot>(),pending=new Map<string,Promise<Snapshot>>();
@@ -65,7 +66,8 @@ async function buildUsSnapshot(segment:Segment):Promise<Snapshot>{
  jobs.push(run('trade.xyz',async()=>{
   const data=(await loadExtraVenues()).xyz;if(!data||Date.now()-data.observedAt>DATA_POLICY.fundingTtlMs)throw Error('trade.xyz资金费上下文过期/未就绪');let ready=0;
   for(const a of US_SECURITIES){const symbol=venueSymbol(a.id,'trade.xyz');if(!symbol)continue;let m=shell(a.id,'trade.xyz',symbol,'USDC',SOURCES.xyz);const c=data.contexts[symbol],s=data.specs.find((s:Json)=>s.name===symbol),b=data.quotes[symbol];if(!c||!s){markets.push({...m,status:'unavailable',error:'已登记，当前目录缺失'});continue;}
-   m={...m,status:s.isDelisted?'delisted':'trading',fundingObservedAt:timestamp(data.observedAt),fundingNext:(Math.floor(data.observedAt/3600000)+1)*3600000,fundingKind:'predicted',funding:numberOrNull(c.funding),fundingHours:1,fundingBase:'index',mark:positive(c.markPx),index:positive(c.oraclePx),quantityStep:10**-Number(s.szDecimals),minNotional:10,bids:levels(b?.levels?.[0],1,true),asks:levels(b?.levels?.[1]),sourceTime:timestamp(b?.time),receivedAt:Date.now()};
+   const fee=xyzTradingFee(s);
+   m={...m,fee:fee?.taker??null,feeNote:fee?.note,feeEvidence:fee?.evidence,feeObservedAt:data.observedAt,status:s.isDelisted?'delisted':'trading',fundingObservedAt:timestamp(data.observedAt),fundingNext:(Math.floor(data.observedAt/3600000)+1)*3600000,fundingKind:'predicted',funding:numberOrNull(c.funding),fundingHours:1,fundingBase:'index',mark:positive(c.markPx),index:positive(c.oraclePx),quantityStep:10**-Number(s.szDecimals),minNotional:10,bids:levels(b?.levels?.[0],1,true),asks:levels(b?.levels?.[1]),sourceTime:timestamp(b?.time),receivedAt:Date.now()};
    if(m.bids.length&&m.asks.length)ready++;markets.push(safeBook(m));
   }if(!ready||data.error)throw Error(data.error??'trade.xyz WS盘口尚未就绪');
  }));

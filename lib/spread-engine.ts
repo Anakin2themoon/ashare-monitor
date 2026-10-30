@@ -1,5 +1,6 @@
 import {DATA_POLICY} from '../scripts/data-policy.mjs';
 import type { Market, Settings, Snapshot } from './market-types';
+import {tradingFee} from '../scripts/trading-fees.mjs';
 export type Pair = { id: string; asset: string; buy: Market; sell: Market; shares: number; buyPrice: number | null; sellPrice: number | null; gapPct: number | null; gross: number | null; fees: number | null; funding: number | null; net: number | null; reasons: string[]; costs: { residual: number; exit: number; buffer: number }; };
 const finitePositive = (x: number) => Number.isFinite(x) && x > 0;
 export function vwap(levels: {price:number; shares:number}[], shares: number): number | null {
@@ -65,7 +66,7 @@ export function calculatePairs(snap: Snapshot, s: Settings, now=Date.now()): Pai
       const gross=a!==null&&b!==null?(b-a)*q:null;
       const gapPct=a!==null&&b!==null?(b/a-1)*100:null;
       const notion=a!==null&&b!==null?(a+b)*q:null;
-      const feeBuy=buy.fee??s.feeBps/10000,feeSell=sell.fee??s.feeBps/10000;
+      const feeBuy=tradingFee(buy,s.feeBps/10000).rate,feeSell=tradingFee(sell,s.feeBps/10000).rate;
       const fees=a!==null&&b!==null?2*q*(a*feeBuy+b*feeSell):null;
       const knownFunding=buy.funding!==null&&sell.funding!==null&&!!buy.fundingHours&&!!sell.fundingHours;
       const funding=knownFunding&&a!==null&&b!==null?q*(-a*buy.funding!*s.holdHours/buy.fundingHours!+b*sell.funding!*s.holdHours/sell.fundingHours!):null;

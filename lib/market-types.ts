@@ -9,6 +9,7 @@ export type Market = {
   id: string; asset: string; venue: Venue; symbol: string; quote: 'USDT' | 'USDC';
   bids: Level[]; asks: Level[]; sourceTime: number | null; receivedAt: number;
   status: string; mapping: 'verified' | 'pending'; fee: number | null;
+  feeNote?:string; feeEvidence?:string; feeObservedAt?:number;
   funding: number | null; fundingHours: number | null; mark: number | null; index: number | null;
   fundingObservedAt?:number|null; fundingNext?:number|null; fundingKind?:'predicted'|'historical'; fundingLast?:number|null; fundingBase?:'mark'|'index';
   error?: string; evidence: string; quantityStep: number | null;
