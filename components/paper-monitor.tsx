@@ -3,15 +3,17 @@ import {useEffect,useState} from 'react';
 import type {PaperState} from '../lib/paper-strategy';
 import {PAPER_CONFIG} from '../lib/paper-strategy';
 import {LIVE_STATUS} from '../lib/trading-modes';
+import PaperSuiteMonitor from './paper-suite-monitor';
+import type {PaperSuite} from '../lib/paper-suite';
 const n=(v:number|null|undefined,d=2)=>v==null||!Number.isFinite(v)?'—':v.toLocaleString('en-US',{minimumFractionDigits:d,maximumFractionDigits:d});
 const time=(v:number|null|undefined)=>v?new Date(v).toLocaleString('zh-CN',{timeZone:'Asia/Shanghai',hour12:false}):'—';
-type Report={state:PaperState;persisted:boolean;nextAlarm:number|null;serverTime:number;runtime:string;liveOrdersAllowed:false};
+type Report={state:PaperState;suite?:PaperSuite|null;suiteError?:{at:number;message:string};persisted:boolean;nextAlarm:number|null;serverTime:number;runtime:string;liveOrdersAllowed:false};
 export default function PaperMonitor(){
  const [mode,setMode]=useState<'paper'|'live'>('paper'),[data,setData]=useState<Report|null>(null),[error,setError]=useState(''),[now,setNow]=useState(Date.now());
  useEffect(()=>{let active=true;const read=async()=>{try{const r=await fetch('/api/paper/status',{cache:'no-store',signal:AbortSignal.timeout(12000)});if(!r.ok)throw Error('模拟服务 HTTP '+r.status);const d=await r.json() as Report;if(d.state?.mode!=='paper'||d.liveOrdersAllowed!==false)throw Error('账户模式校验失败');if(active){setData(d);setError('');}}catch(e){if(active)setError(e instanceof Error?e.message:'状态获取失败');}};void read();const t=setInterval(()=>void read(),10000),clock=setInterval(()=>setNow(Date.now()),1000);return()=>{active=false;clearInterval(t);clearInterval(clock);};},[]);
  const s=data?.state,c=PAPER_CONFIG,open=s?.positions.filter(p=>p.status==='OPEN')??[],closed=s?.positions.filter(p=>p.status==='CLOSED').slice(-50).reverse()??[];
  const exposure=open.reduce((a,p)=>a+p.qty*p.entryPrice,0),lag=s?.lastTick?Math.max(0,(now-s.lastTick)/1000):null;
- return <section className="panel standalone funding-panel paper-panel"><div className="panel-heading"><h2>Binance 美股价差收敛自动程序</h2><div className="region-switch"><button className={mode==='paper'?'active':''} onClick={()=>setMode('paper')}>模拟盘 · 10,000 U</button><button className={mode==='live'?'active':''} onClick={()=>setMode('live')}>实盘 · 未启用</button></div></div>
+ return <><PaperSuiteMonitor suite={data?.suite} error={data?.suiteError} now={now} nextAlarm={data?.nextAlarm}/>{error&&<div className="error-banner">{error}；旧状态不代表在线。</div>}<details><summary>旧版Binance美股模拟盘账本（保留记录，仅减仓）</summary><section className="panel standalone funding-panel paper-panel"><div className="panel-heading"><h2>旧版 Binance 美股价差收敛账本</h2><div className="region-switch"><button className={mode==='paper'?'active':''} onClick={()=>setMode('paper')}>模拟盘 · 10,000 U</button><button className={mode==='live'?'active':''} onClick={()=>setMode('live')}>实盘 · 未启用</button></div></div>
  {mode==='live'?<div className="explainer"><h3>实盘账户独立隔离 · 交易锁定</h3><p>{LIVE_STATUS.reason}</p><p>此页面无实盘余额、仓位或下单按钮。模拟余额、成交、挂单编号均为paper命名空间，不会调用Binance交易接口。</p><p>后续接入需单独的交易适配器、实盘密钥、地域和交易资格核验、账户费率、持仓/订单对账、只减仓保护与独立风控；稳定性验证通过后再配置。</p></div>:<>
  <div className="explainer"><p><strong>模拟账户 PAPER</strong> · 本金10,000 U · 每仓最多2,000 U · 最多3仓/6,000 U · 1倍名义敞口。只在Binance做合约，正股作为参考；不持有正股对冲，收敛并不保证获利。</p><p>可成交侧严格偏离&gt;2%，连续3个不同源报价且持续至少20秒确认。溢价做空、折价做多；开仓立即挂只减仓限价单，目标剩余偏离0.2%，每30秒按有效正股参考校正。</p><p>美东20:00至次日09:15可开仓；09:25开始强制退出，距09:30开盘留5分钟重试。只接受官方已核实交易日程的夜盘/盘前；假日、暂停交易、未知日程、旧正股价格禁止开仓。北京时间随夏令时自动变化。</p><p>手续费按单笔9bps保守估计，市价单另加5bps冲击；限价单须后续报价穿过1tick且有深度才模拟成交，每次最多使用可见深度25%。实际已公布资金费独立入账，不把预估费率记收入。单仓止损1%，日亏损200 U停止新开仓并退出，峰值回撤5%熔断。</p></div>
  {error&&<div className="error-banner">{error}；上次状态不会冒充在线。</div>}
@@ -23,5 +25,5 @@ export default function PaperMonitor(){
  <div className="panel-heading"><h3>模拟平仓记录</h3><span>损益不等于真实可成交收益</span></div><div className="table-scroll"><table className="market-table"><thead><tr><th>仓位</th><th>开仓 / 平仓</th><th>原因</th><th>价格损益</th><th>手续费 / 资金费</th><th>净损益</th></tr></thead><tbody>{closed.map(p=><tr key={p.id}><td>{p.symbol} {p.side}<small>{p.id}</small></td><td>{time(p.openedAt)}<small>{time(p.closedAt)}</small></td><td>{p.exitReason}</td><td>{n(p.gross,4)} U</td><td>{n(p.fees,4)} / {n(p.funding,4)} U<small>{p.fundingUnresolved?'已过结算时间，待历史费率核实':'已公布费率按持仓数量结算'}</small></td><td>{n(p.gross-p.fees+p.funding,4)} U</td></tr>)}</tbody></table>{!closed.length&&<div className="empty-state">暂无平仓记录</div>}</div>
  <div className="panel-heading"><h3>后台执行审计</h3><span>最近150条；完整事件在Cloudflare账本保留</span></div><div className="table-scroll"><table className="market-table"><thead><tr><th>编号 / 时间</th><th>事件</th><th>详情</th></tr></thead><tbody>{s?.events.slice().reverse().map(e=><tr key={e.id}><td>#{e.id}<small>{time(e.at)}</small></td><td>{e.type}<small>{e.positionId}</small></td><td>{e.message}</td></tr>)}</tbody></table></div>
  </>}
- </section>;
+ </section></details></>;
 }

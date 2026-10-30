@@ -17,9 +17,35 @@ import {collectorHealth} from '../lib/data-health';
 import {GOVERNED_PROVIDERS} from '../scripts/market-request-governor.mjs';
 import {cleanHistoryBatch,historyIsNewer,historyStorageWrites,readHistorySeries,historyRoute,HISTORY_VENUES} from '../lib/funding-history-storage';
 import {historyPairSummaries} from '../scripts/funding-history/summary.mjs';
+import {advanceSuite,initialSuite,type PaperSuite,type SettledPrint} from '../lib/paper-suite';
+import {readSuite,suiteWrites} from '../lib/paper-suite-storage';
+import {mergeFundingSnapshots} from '../lib/funding-snapshot';
+import type {Snapshot} from '../lib/market-types';
 export class MarketGovernor extends DurableObject<Cloudflare.Env> {
  private governor!:MarketRequestGovernor;
  private paperPending:Promise<PaperState>|null=null;
+ private async tickSuite(){
+  const old=await readSuite(k=>this.ctx.storage.get(k))??initialSuite();
+  if(Date.now()-old.lastTick<55000)return;
+  const read=async(name:string,path:string)=>{const r=await this.env.MARKET_GOVERNOR!.get(this.env.MARKET_GOVERNOR!.idFromName(name)).fetch('https://internal/'+path);if(!r.ok)throw Error(path+' HTTP '+r.status);return r.json() as Promise<any>;};
+  const errors:string[]=[],parts=await Promise.all([['CN','snapshot?region=CN'],['US reference','snapshot?region=US&segment=reference'],['US cex','snapshot?region=US&segment=cex'],['US dex','snapshot?region=US&segment=dex']].map(async([label,path])=>{try{return {label,snapshot:await read('shared-market-snapshots-v2',path) as Snapshot};}catch(e){errors.push(label+': '+(e instanceof Error?e.message:'行情失败'));return {label,error:'行情不可用'};}}));
+  const cn=parts[0].snapshot,usParts=parts.slice(1),us=usParts.some(p=>p.snapshot)?{...mergeFundingSnapshots(usParts),assets:parts.find(p=>p.label.startsWith('US')&&p.snapshot)?.snapshot?.assets??[],usdFx:usParts.find(p=>p.snapshot?.usdFx)?.snapshot?.usdFx}:undefined;
+  const funding=mergeFundingSnapshots(parts),prints:SettledPrint[]=[],wanted=new Map<string,{asset:string;venue:string;symbol:string}>();
+  for(const b of Object.values(old.books))for(const p of b.positions)if(p.status==='OPEN'||Date.now()-(p.closedAt??0)<2*86400000)for(const l of p.legs)wanted.set(p.asset+':'+l.venue,{asset:p.asset,venue:l.venue,symbol:l.symbol});
+  const assets=[...new Set([...wanted.values()].map(x=>x.asset))];
+  await Promise.all(assets.map(async asset=>{try{const d=await read('funding-history-v1','funding/history?asset='+encodeURIComponent(asset));for(const h of d.series??[]){const w=wanted.get(asset+':'+h.venue);if(!w||h.symbol!==w.symbol||!h.unitVerified||h.mapping!=='verified')continue;for(const e of h.events??[])prints.push({asset,venue:h.venue,symbol:h.symbol,at:e.at,rate:e.rate,kind:e.kind,markPrice:e.markPrice,verified:h.coverage.some((c:any)=>c.verified&&c.start<=e.at&&c.end>=e.at)});}}catch{errors.push(asset+'历史结算暂缺，保留待核');}}));
+  const legacyStatus=await read('paper-engine-v1','paper/status'),state=advanceSuite(old,{now:Date.now(),cn,us,funding,prints,errors,legacyOpen:legacyStatus.state?.positions.some((p:any)=>p.status==='OPEN')});
+  await this.ctx.blockConcurrencyWhile(async()=>{
+   const writes=suiteWrites(state);for(const e of state.events.filter(e=>e.id>old.sequence))writes['suite-event:'+String(e.id).padStart(12,'0')]=e;
+   await this.ctx.storage.put(writes);
+   // Durable trade journal survives compacting recent closed positions in the dashboard state.
+   for(const b of Object.values(state.books))for(const p of b.positions.filter(p=>p.closedAt&&p.closedAt>old.lastTick)){
+    const json=JSON.stringify(p);for(let i=0;i<json.length;i+=24000)await this.ctx.storage.put(`suite-trade:${p.id}:${i/24000}`,json.slice(i,i+24000));
+   }
+   for(const b of Object.values(state.books)){const closed=b.positions.filter(p=>p.status==='CLOSED');if(closed.length>100)b.positions=b.positions.filter(p=>p.status==='OPEN'||Date.now()-(p.closedAt??0)<2*86400000||closed.indexOf(p)>=closed.length-100);}
+   await this.ctx.storage.put(suiteWrites(state));
+  });
+ }
  private async tickPaper():Promise<PaperState>{
   if(this.paperPending)return this.paperPending;
   this.paperPending=(async()=>{
@@ -28,7 +54,9 @@ export class MarketGovernor extends DurableObject<Cloudflare.Env> {
     const read=async(name:string,path:string)=>{const r=await ns.get(ns.idFromName(name)).fetch('https://internal/'+path);if(!r.ok)throw Error(path+' HTTP '+r.status);return r.json();};
     const [binance,cash]=await Promise.all([read('binance-public-snapshot-v1','binance'),read('longbridge-cash-v1','cash')]);
     return await this.ctx.blockConcurrencyWhile(async()=>{
-     const old=await this.ctx.storage.get<PaperState>('paper')??initialPaper();const state=advancePaper(old,paperFrame(binance,cash));
+     const old=await this.ctx.storage.get<PaperState>('paper')??initialPaper();
+     // Retire old entry logic without resetting any existing cash, positions, or journals.
+     old.enabled=false;const state=advancePaper(old,paperFrame(binance,cash));
      await this.ctx.storage.put('paper',state);
      const newEvents=state.events.filter(e=>e.id>old.sequence);for(const e of newEvents)await this.ctx.storage.put('paper-event:'+String(e.id).padStart(12,'0'),e);
      for(const p of state.positions.filter(p=>p.closedAt&&(p.closedAt>old.lastTick||p.funding!==old.positions.find(o=>o.id===p.id)?.funding)))await this.ctx.storage.put('paper-trade:'+p.id,p);
@@ -43,7 +71,12 @@ export class MarketGovernor extends DurableObject<Cloudflare.Env> {
    }finally{await this.ctx.storage.setAlarm(Date.now()+10000);}
   })().finally(()=>{this.paperPending=null;});return this.paperPending;
  }
- async alarm(){await this.tickPaper();}
+ private suitePending:Promise<void>|null=null;
+ private async runSuite(){
+  if(this.suitePending)return this.suitePending;
+  this.suitePending=(async()=>{await this.ctx.storage.put('suite-engine',true);try{await this.tickSuite();await this.ctx.storage.delete('paper-suite-error');}catch(e){await this.ctx.storage.put('paper-suite-error',{at:Date.now(),message:e instanceof Error?e.message:'策略异常'});}finally{await this.ctx.storage.setAlarm(Date.now()+60000);}})().finally(()=>{this.suitePending=null;});return this.suitePending;
+ }
+ async alarm(){if(await this.ctx.storage.get('suite-engine'))await this.runSuite();else await this.tickPaper();}
  constructor(ctx:DurableObjectState,env:Cloudflare.Env){
   super(ctx,env);
   ctx.blockConcurrencyWhile(async()=>{
@@ -53,6 +86,12 @@ export class MarketGovernor extends DurableObject<Cloudflare.Env> {
  }
  async fetch(request:Request):Promise<Response>{
   const path=new URL(request.url).pathname;
+  if(path==='/paper/suite-status')return Response.json({suite:await readSuite(k=>this.ctx.storage.get(k)),suiteError:await this.ctx.storage.get('paper-suite-error'),suiteNextAlarm:await this.ctx.storage.getAlarm()},{headers:{'Cache-Control':'no-store'}});
+  if(path==='/paper/suite-tick'&&request.method==='POST'){await this.runSuite();return Response.json({ok:true});}
+  if(path==='/paper/suite-control'&&request.method==='POST'){
+   const body=await request.json() as {mode?:string;action?:string};if(body.mode!=='paper'||!['pause','resume'].includes(body.action??''))return new Response('Paper only',{status:400});
+   if(this.suitePending)await this.suitePending;const state=await readSuite(k=>this.ctx.storage.get(k))??initialSuite();state.enabled=body.action==='resume';await this.ctx.storage.put(suiteWrites(state));await this.runSuite();return Response.json({ok:true});
+  }
   if(path==='/funding/history')return this.ctx.blockConcurrencyWhile(async()=>{
    if(request.method==='POST'){
     const text=await request.text();if(text.length>2000000)return new Response('History payload too large',{status:413});
@@ -84,7 +123,7 @@ export class MarketGovernor extends DurableObject<Cloudflare.Env> {
   }
   if(path==='/paper/status'){
    if(request.method!=='GET')return new Response('GET only',{status:405});
-   const state=await this.ctx.storage.get<PaperState>('paper');return Response.json({state:state??initialPaper(),persisted:!!state,nextAlarm:await this.ctx.storage.getAlarm(),serverTime:Date.now(),runtime:'cloudflare-durable-alarm',liveOrdersAllowed:false},{headers:{'Cache-Control':'no-store'}});
+   const state=await this.ctx.storage.get<PaperState>('paper');return Response.json({state:state??initialPaper(),suite:await readSuite(k=>this.ctx.storage.get(k)),suiteError:await this.ctx.storage.get('paper-suite-error'),persisted:!!state,nextAlarm:await this.ctx.storage.getAlarm(),serverTime:Date.now(),runtime:'cloudflare-durable-alarm',liveOrdersAllowed:false},{headers:{'Cache-Control':'no-store'}});
   }
   if(path==='/paper/tick'&&request.method==='POST')return Response.json(await this.tickPaper());
   if(path==='/paper/control'&&request.method==='POST'){
