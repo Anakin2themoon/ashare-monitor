@@ -1,0 +1,8 @@
+'use client';
+import type {PaperSuite,BookId} from '../lib/paper-suite';
+const n=(v:number)=>v.toLocaleString('en-US',{maximumFractionDigits:6});
+const time=(t:number)=>new Date(t).toLocaleString('zh-CN',{timeZone:'Asia/Shanghai',hour12:false});
+export default function PaperLimitMonitor({suite,book}:{suite?:PaperSuite|null;book:BookId}){
+ const orders=suite?.orders?.filter(o=>o.book===book).slice().sort((a,b)=>Number(b.status==='WORKING')-Number(a.status==='WORKING')||b.createdAt-a.createdAt)??[];
+ return <><h3>被动限价订单 · POST_ONLY</h3><p>入场买单挂bid、卖单挂ask；后续独立报价须严格穿价，且25%可见深度覆盖整单，才按原限价模拟成交。单纯触价、原报价、旧报价均不成交。资金费双腿采用两腿同一轮均通过才整组确认的保守假设，不能代表实盘原子成交或消除单腿成交风险。</p><p>入场单5分钟到期，方向或净额失效撤单；退出单按后续盘口撤改，止损也不转市价，因此可能延迟退出。新限价单不再额外加入5bps市价冲击；旧成交价和旧手续费保留。</p><div className="table-scroll"><table className="market-table"><thead><tr><th>标的 / 状态</th><th>用途 / 方向</th><th>限价 / 股数</th><th>费率口径</th><th>挂单时间 / 原因</th></tr></thead><tbody>{orders.slice(0,40).map(o=><tr key={o.id}><td>{o.asset} · {o.status==='WORKING'?'等待成交':o.status==='FILLED'?'已成交':'已撤销'}<small>{o.id}</small></td><td>{o.purpose==='OPEN'?'开仓':'只减仓平仓'}<small>LIMIT · POST_ONLY</small>{o.legs.map(l=><small key={l.marketId}>{l.venue} · {l.side==='LONG'?'买入':'卖出'}</small>)}</td><td>{o.legs.map(l=><small key={l.marketId}>{n(l.entry)} {l.quote} × {n(l.qty)}股</small>)}</td><td>{o.legs.map(l=><small key={l.marketId}>maker {n(l.feeRate*100)}% · {l.feeNote}</small>)}</td><td>{time(o.createdAt)}<small>{o.endedAt?time(o.endedAt):o.purpose==='OPEN'?'到期 '+time(o.expiresAt):'等待后续穿价；可撤改'}</small><small>{o.reason??'尚未满足限价成交条件'}</small></td></tr>)}</tbody></table>{!orders.length&&<div className="empty-state">暂无限价订单；信号通过后先挂单，成交前不扣费、不伪造持仓。</div>}</div></>;
+}

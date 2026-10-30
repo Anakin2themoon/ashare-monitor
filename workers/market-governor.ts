@@ -40,6 +40,7 @@ export class MarketGovernor extends DurableObject<Cloudflare.Env> {
   await this.ctx.blockConcurrencyWhile(async()=>{
    const writes=suiteWrites(state);for(const e of state.events.filter(e=>e.id>old.sequence))writes['suite-event:'+String(e.id).padStart(12,'0')]=e;
    await this.ctx.storage.put(writes);
+   for(const o of state.orders?.filter(o=>o.endedAt&&o.endedAt>old.lastTick)??[]){const json=JSON.stringify(o);for(let i=0;i<json.length;i+=24000)await this.ctx.storage.put(`suite-limit:${o.id}:${i/24000}`,json.slice(i,i+24000));}
    // Durable trade journal survives compacting recent closed positions in the dashboard state.
    for(const b of Object.values(state.books))for(const p of b.positions.filter(p=>p.closedAt&&p.closedAt>old.lastTick)){
     const json=JSON.stringify(p);for(let i=0;i<json.length;i+=24000)await this.ctx.storage.put(`suite-trade:${p.id}:${i/24000}`,json.slice(i,i+24000));

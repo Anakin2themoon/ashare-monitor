@@ -5,7 +5,7 @@ import {DATA_POLICY,sampleDue} from './data-policy.mjs';
 import {reconnectDelay,subscribePaced} from './ws-retry.mjs';
 export const registeredGateSpec=s=>(US_MARKETS[s.name?.replace(/_USDT$/,'')]?.Gate===s.name||CN_GATE_IDS.some(id=>id+'_USDT'===s.name))&&s.contract_type==='stocks';
 export const pick=(row,keys)=>Object.fromEntries(keys.filter(k=>row[k]!==undefined).map(k=>[k,row[k]]));
-export const compactGate=s=>pick(s,['name','status','in_delisting','is_pre_market','contract_type','quanto_multiplier','order_size_min','market_order_size_max','order_size_max','taker_fee_rate','funding_rate','funding_interval','funding_next_apply','mark_price','index_price']);
+export const compactGate=s=>pick(s,['name','status','in_delisting','is_pre_market','contract_type','quanto_multiplier','order_size_min','market_order_size_max','order_size_max','taker_fee_rate','maker_fee_rate','funding_rate','funding_interval','funding_next_apply','mark_price','index_price']);
 export function createExpandedVenues(){
  const gate={specs:[],quotes:{},metaAt:0,error:'warming'},xyz={specs:[],quotes:{},contexts:{},observedAt:0,error:'warming'};
  const reader=createMetadataReader(),sockets={},next={},last={},failures={};let stopped=false;
