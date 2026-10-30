@@ -2,8 +2,10 @@ import {DATA_POLICY} from '../scripts/data-policy.mjs';
 import {getMarketBinding} from './market-binding.ts';
 import {CN_GATE_IDS,CN_XYZ_IDS} from '../scripts/public-market-route.mjs';
 import {US_IDS,US_MARKETS} from '../scripts/us-universe.mjs';
+import {validPaperIndex} from '../scripts/paper-index-policy.mjs';
 export function validateExtraVenues(d:any,now=Date.now()):boolean{
  if(!d||!Number.isFinite(d.collectedAt)||Math.abs(now-d.collectedAt)>DATA_POLICY.collectorTtlMs)return false;
+ if(d.indexUniverse!=null&&!validPaperIndex(d.indexUniverse,now))return false;
  if(d.collectionStats!=null&&(typeof d.collectionStats!=='object'||JSON.stringify(d.collectionStats).length>10000))return false;
  const b=d.bitget,l=d.lighter;
  const max=US_IDS.length+CN_GATE_IDS.length+CN_XYZ_IDS.length;

@@ -21,6 +21,7 @@ import {advanceSuite,initialSuite,type PaperSuite,type SettledPrint} from '../li
 import {readSuite,suiteWrites} from '../lib/paper-suite-storage';
 import {mergeFundingSnapshots} from '../lib/funding-snapshot';
 import type {Snapshot} from '../lib/market-types';
+import seedIndex from '../data/paper-index-universe.json';
 export class MarketGovernor extends DurableObject<Cloudflare.Env> {
  private governor!:MarketRequestGovernor;
  private paperPending:Promise<PaperState>|null=null;
@@ -34,7 +35,8 @@ export class MarketGovernor extends DurableObject<Cloudflare.Env> {
   for(const b of Object.values(old.books))for(const p of b.positions)if(p.status==='OPEN'||Date.now()-(p.closedAt??0)<2*86400000)for(const l of p.legs)wanted.set(p.asset+':'+l.venue,{asset:p.asset,venue:l.venue,symbol:l.symbol});
   const assets=[...new Set([...wanted.values()].map(x=>x.asset))];
   await Promise.all(assets.map(async asset=>{try{const d=await read('funding-history-v1','funding/history?asset='+encodeURIComponent(asset));for(const h of d.series??[]){const w=wanted.get(asset+':'+h.venue);if(!w||h.symbol!==w.symbol||!h.unitVerified||h.mapping!=='verified')continue;for(const e of h.events??[])prints.push({asset,venue:h.venue,symbol:h.symbol,at:e.at,rate:e.rate,kind:e.kind,markPrice:e.markPrice,verified:h.coverage.some((c:any)=>c.verified&&c.start<=e.at&&c.end>=e.at)});}}catch{errors.push(asset+'历史结算暂缺，保留待核');}}));
-  const legacyStatus=await read('paper-engine-v1','paper/status'),state=advanceSuite(old,{now:Date.now(),cn,us,funding,prints,errors,legacyOpen:legacyStatus.state?.positions.some((p:any)=>p.status==='OPEN')});
+  const index=await read('extra-venues-v1','venues/index').catch(()=>null);
+  const legacyStatus=await read('paper-engine-v1','paper/status'),state=advanceSuite(old,{now:Date.now(),cn,us,funding,prints,errors,indexUniverse:index??seedIndex,legacyOpen:legacyStatus.state?.positions.some((p:any)=>p.status==='OPEN')});
   await this.ctx.blockConcurrencyWhile(async()=>{
    const writes=suiteWrites(state);for(const e of state.events.filter(e=>e.id>old.sequence))writes['suite-event:'+String(e.id).padStart(12,'0')]=e;
    await this.ctx.storage.put(writes);
@@ -86,6 +88,7 @@ export class MarketGovernor extends DurableObject<Cloudflare.Env> {
  }
  async fetch(request:Request):Promise<Response>{
   const path=new URL(request.url).pathname;
+  if(path==='/venues/index'){const meta=await this.ctx.storage.get<any>('venues-meta');return Response.json(meta?.indexUniverse??null);}
   if(path==='/paper/suite-status')return Response.json({suite:await readSuite(k=>this.ctx.storage.get(k)),suiteError:await this.ctx.storage.get('paper-suite-error'),suiteNextAlarm:await this.ctx.storage.getAlarm()},{headers:{'Cache-Control':'no-store'}});
   if(path==='/paper/suite-tick'&&request.method==='POST'){await this.runSuite();return Response.json({ok:true});}
   if(path==='/paper/suite-control'&&request.method==='POST'){

@@ -3,6 +3,8 @@ import {advanceSuite,initialSuite,spreadReference,type SuiteFrame} from '../lib/
 import {suiteWrites,readSuite} from '../lib/paper-suite-storage.ts';
 import type {Market,Snapshot} from '../lib/market-types.ts';
 import {usSession} from '../lib/equity-reference.ts';
+import seedIndex from '../data/paper-index-universe.json' with {type:'json'};
+const indexAt=(now:number)=>({...seedIndex,retrievedAt:now});
 const start=Date.parse('2026-10-30T02:00:00Z');
 function market(venue:'Binance'|'Bitget',now:number,bid=103,ask=103.1):Market{return {id:venue+':CXMT',asset:'CXMT',venue,symbol:venue==='Binance'?'CXMTUSDT':'CXMTUSDT',quote:'USDT',bids:[{price:bid,shares:10000}],asks:[{price:ask,shares:10000}],sourceTime:now,receivedAt:now,status:'trading',mapping:'verified',fee:.0009,funding:venue==='Binance'?.00001:.0002,fundingHours:1,fundingObservedAt:now,fundingNext:now+1800000,fundingKind:'predicted',mark:100,index:100,evidence:'fixture',quantityStep:.001,minShares:.001,minNotional:1,maxShares:1000};}
 function snap(now:number,spread=true):Snapshot{return {at:now,assets:[{id:'CXMT',name:'test',code:'688825.SH',gate:'',sector:'test',region:'CN',currency:'CNY'}],aquotes:{CXMT:{price:666,bid:null,ask:null,sourceTime:now,receivedAt:now,source:'fixture'}},markets:spread?[market('Binance',now)]:[market('Binance',now,99.99,100.01),market('Bitget',now,100,100.02)],health:[],fx:null,mode:'live',pollingSeconds:60};}
@@ -28,9 +30,9 @@ test('settled cash is idempotent; missing mark only benchmark; revised mark reco
 });
 test('funding pair cannot one-sided close when reverse depth disappears',()=>{let s=openFunding();s.enabled=false;const snapshot=snap(start+180000,false);snapshot.markets[1].asks=[];s=advanceSuite(s,{now:start+180000,funding:snapshot,prints:[],errors:[]});assert.equal(s.books.FUNDING.positions[0].status,'OPEN');assert.equal(s.books.FUNDING.positions[0].stale,true);});
 test('US account uses current session and live USD/USDT; old session cannot enter',()=>{
- const us=(now:number)=>{const d=snap(now);d.assets[0].region='US';d.assets[0].currency='USD';d.aquotes.CXMT.price=100;d.aquotes.CXMT.currency='USD';d.aquotes.CXMT.session=usSession(now);d.usdFx={bid:.9999,ask:1.0001,observedAt:now,tradeTime:null,source:'Kraken'};return d;};
- let s=initialSuite(start);for(let i=0;i<3;i++){const now=start+i*60000;s=advanceSuite(s,{now,us:us(now),prints:[],errors:[]});}assert.equal(s.books.US.positions.length,1);assert.equal(s.books.CN.positions.length,0);
- let blocked=initialSuite(start);for(let i=0;i<3;i++){const now=start+i*60000,d=us(now);d.aquotes.CXMT.session='美股常规时段';blocked=advanceSuite(blocked,{now,us:d,prints:[],errors:[]});}assert.equal(blocked.books.US.positions.length,0);
+ const us=(now:number)=>{const d=snap(now);d.assets[0]={...d.assets[0],id:'AAPL',region:'US',currency:'USD'};d.aquotes={AAPL:{...d.aquotes.CXMT,price:100,currency:'USD',session:usSession(now)}};d.markets[0]={...d.markets[0],asset:'AAPL',id:'Binance:AAPLUSDT',symbol:'AAPLUSDT'};d.usdFx={bid:.9999,ask:1.0001,observedAt:now,tradeTime:null,source:'Kraken'};return d;};
+ let s=initialSuite(start);for(let i=0;i<3;i++){const now=start+i*60000;s=advanceSuite(s,{now,us:us(now),indexUniverse:indexAt(now),prints:[],errors:[]});}assert.equal(s.books.US.positions.length,1);assert.equal(s.books.CN.positions.length,0);
+ let blocked=initialSuite(start);for(let i=0;i<3;i++){const now=start+i*60000,d=us(now);d.aquotes.AAPL.session='美股常规时段';blocked=advanceSuite(blocked,{now,us:d,indexUniverse:indexAt(now),prints:[],errors:[]});}assert.equal(blocked.books.US.positions.length,0);
 });
 test('funding rate reversal needs three distinct valid samples and closes both legs with cash conserved',()=>{
  let s=openFunding();for(let i=3;i<6;i++){const now=start+i*60000,d=snap(now,false);d.markets[0].funding=.0004;s=advanceSuite(s,{now,funding:d,prints:[],errors:[]});if(i<5)assert.equal(s.books.FUNDING.positions[0].status,'OPEN');}

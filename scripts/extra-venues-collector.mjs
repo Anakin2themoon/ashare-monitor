@@ -5,7 +5,10 @@ import {reconnectDelay,subscribePaced} from './ws-retry.mjs';
 import {MarketRequestGovernor} from './market-request-governor.mjs';
 import {US_IDS,US_MARKETS} from './us-universe.mjs';
 import {createExpandedVenues,pick} from './expanded-venues.mjs';
+import seedIndex from '../data/paper-index-universe.json' with {type:'json'};
+import {createPaperIndexCache} from './refresh-paper-index.mjs';
 const root=fileURLToPath(new URL('../',import.meta.url)),dir=path.join(root,'.sites-runtime'),config=JSON.parse(fs.readFileSync(path.join(dir,'extra-venues-collector.json'),'utf8'));
+const indexCache=createPaperIndexCache(dir,seedIndex);
 if(config.endpoint!=='https://ashare.date/api/venues/snapshot'||config.ingestKey?.length<32)throw Error('Invalid collector configuration');
 const pidFile=path.join(dir,'extra-venues-collector.pid');if(fs.existsSync(pidFile)){try{process.kill(Number(fs.readFileSync(pidFile,'utf8')),0);process.exit(0);}catch{}}fs.writeFileSync(pidFile,String(process.pid));process.on('exit',()=>{try{if(fs.readFileSync(pidFile,'utf8')===String(process.pid))fs.unlinkSync(pidFile);}catch{}});
 const names=new Set(['CXMT',...US_IDS]),expanded=createExpandedVenues();
@@ -38,8 +41,8 @@ async function lighterSample(){try{
  if(ws?.readyState===WebSocket.OPEN){ws.send(JSON.stringify({type:'ping'}));if(lastWS&&Date.now()-lastWS>DATA_POLICY.fxTtlMs)ws.close();}else connect();
  }catch(e){lighter.error=e.message;}}
 for(const sig of ['SIGTERM','SIGINT'])process.on(sig,()=>{stopping=true;ws?.close();expanded.close();});
-do{const start=Date.now();await Promise.all([bitgetSample(),lighterSample(),expanded.sample()]);
- const payload={collectedAt:Date.now(),bitget,lighter,gate:expanded.gate,xyz:expanded.xyz,collectionStats:{bitget:governor.diagnostics('bitget'),metadata:{...expanded.diagnostics(),...metadataReader.state}}};
+do{const start=Date.now();indexCache.refresh();await Promise.all([bitgetSample(),lighterSample(),expanded.sample()]);
+ const payload={collectedAt:Date.now(),indexUniverse:indexCache.value(),bitget,lighter,gate:expanded.gate,xyz:expanded.xyz,collectionStats:{bitget:governor.diagnostics('bitget'),metadata:{...expanded.diagnostics(),...metadataReader.state}}};
  try{const r=await fetch(config.endpoint,{method:'POST',headers:{Authorization:'Bearer '+config.ingestKey,'Content-Type':'application/json'},body:JSON.stringify(payload),signal:AbortSignal.timeout(10000)});if(!r.ok){if(r.status===400)fs.writeFileSync(path.join(dir,'extra-venues-rejected-public.json'),JSON.stringify(payload));throw Error('upload HTTP '+r.status+' '+(await r.text()).slice(0,200));}console.log(new Date().toISOString()+` Bitget ${bitget.error?'FAIL':bitget.tickers.length} Lighter ${Object.keys(lighter.quotes).length}/${lighter.details.length} Gate ${Object.keys(expanded.gate.quotes).length} XYZ ${Object.keys(expanded.xyz.quotes).length}`);}catch(e){console.error(e.message);}
  if(!stopping)await new Promise(r=>setTimeout(r,nextSampleDelay(DATA_POLICY.collectorMs)));
 }while(!stopping);

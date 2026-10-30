@@ -1,0 +1,3209 @@
+{
+  "version": 1,
+  "retrievedAt": 1793343798698,
+  "asOf": {
+    "QQQ": "2026-10-28",
+    "SPY": "28-Oct-2026"
+  },
+  "sources": {
+    "QQQ": "https://dng-api.invesco.com/cache/v1/accounts/en_US/shareclasses/QQQ/holdings/fund?idType=ticker&interval=monthly&productType=ETF",
+    "SPY": "https://www.ssga.com/library-content/products/fund-data/etfs/us/holdings-daily-us-en-spy.xlsx"
+  },
+  "method": "QQQ/SPY issuer holdings as index constituent proxies; equities/ADRs only",
+  "constituents": [
+    {
+      "id": "NVDA",
+      "indices": [
+        "SP500",
+        "NDX100"
+      ]
+    },
+    {
+      "id": "AAPL",
+      "indices": [
+        "SP500",
+        "NDX100"
+      ]
+    },
+    {
+      "id": "MSFT",
+      "indices": [
+        "SP500",
+        "NDX100"
+      ]
+    },
+    {
+      "id": "AMZN",
+      "indices": [
+        "SP500",
+        "NDX100"
+      ]
+    },
+    {
+      "id": "GOOGL",
+      "indices": [
+        "SP500",
+        "NDX100"
+      ]
+    },
+    {
+      "id": "AVGO",
+      "indices": [
+        "SP500",
+        "NDX100"
+      ]
+    },
+    {
+      "id": "GOOG",
+      "indices": [
+        "SP500",
+        "NDX100"
+      ]
+    },
+    {
+      "id": "META",
+      "indices": [
+        "SP500",
+        "NDX100"
+      ]
+    },
+    {
+      "id": "TSLA",
+      "indices": [
+        "SP500",
+        "NDX100"
+      ]
+    },
+    {
+      "id": "MU",
+      "indices": [
+        "SP500",
+        "NDX100"
+      ]
+    },
+    {
+      "id": "LLY",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "BRKB",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "AMD",
+      "indices": [
+        "SP500",
+        "NDX100"
+      ]
+    },
+    {
+      "id": "JPM",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "XOM",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "V",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "JNJ",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "WMT",
+      "indices": [
+        "SP500",
+        "NDX100"
+      ]
+    },
+    {
+      "id": "ABBV",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "MA",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "INTC",
+      "indices": [
+        "SP500",
+        "NDX100"
+      ]
+    },
+    {
+      "id": "CVX",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "PLTR",
+      "indices": [
+        "SP500",
+        "NDX100"
+      ]
+    },
+    {
+      "id": "COST",
+      "indices": [
+        "SP500",
+        "NDX100"
+      ]
+    },
+    {
+      "id": "CSCO",
+      "indices": [
+        "SP500",
+        "NDX100"
+      ]
+    },
+    {
+      "id": "PG",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "UNH",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "KO",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "MRK",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "BAC",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "AMAT",
+      "indices": [
+        "SP500",
+        "NDX100"
+      ]
+    },
+    {
+      "id": "CAT",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "PANW",
+      "indices": [
+        "SP500",
+        "NDX100"
+      ]
+    },
+    {
+      "id": "LRCX",
+      "indices": [
+        "SP500",
+        "NDX100"
+      ]
+    },
+    {
+      "id": "HD",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "PM",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "GE",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "TXN",
+      "indices": [
+        "SP500",
+        "NDX100"
+      ]
+    },
+    {
+      "id": "CRWD",
+      "indices": [
+        "SP500",
+        "NDX100"
+      ]
+    },
+    {
+      "id": "GS",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "RTX",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "TMO",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "NFLX",
+      "indices": [
+        "SP500",
+        "NDX100"
+      ]
+    },
+    {
+      "id": "WFC",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "ORCL",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "AMGN",
+      "indices": [
+        "SP500",
+        "NDX100"
+      ]
+    },
+    {
+      "id": "IBM",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "LIN",
+      "indices": [
+        "SP500",
+        "NDX100"
+      ]
+    },
+    {
+      "id": "GEV",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "MS",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "MRVL",
+      "indices": [
+        "SP500",
+        "NDX100"
+      ]
+    },
+    {
+      "id": "ADI",
+      "indices": [
+        "SP500",
+        "NDX100"
+      ]
+    },
+    {
+      "id": "C",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "KLAC",
+      "indices": [
+        "SP500",
+        "NDX100"
+      ]
+    },
+    {
+      "id": "SNDK",
+      "indices": [
+        "SP500",
+        "NDX100"
+      ]
+    },
+    {
+      "id": "APH",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "CRM",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "GILD",
+      "indices": [
+        "SP500",
+        "NDX100"
+      ]
+    },
+    {
+      "id": "ANET",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "QCOM",
+      "indices": [
+        "SP500",
+        "NDX100"
+      ]
+    },
+    {
+      "id": "DIS",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "PEP",
+      "indices": [
+        "SP500",
+        "NDX100"
+      ]
+    },
+    {
+      "id": "VZ",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "COP",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "ABT",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "MCD",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "UNP",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "NEE",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "PFE",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "AXP",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "BLK",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "WELL",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "DE",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "STX",
+      "indices": [
+        "SP500",
+        "NDX100"
+      ]
+    },
+    {
+      "id": "ISRG",
+      "indices": [
+        "SP500",
+        "NDX100"
+      ]
+    },
+    {
+      "id": "NOW",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "TJX",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "ETN",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "DELL",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "ACN",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "DHR",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "SCHW",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "WDC",
+      "indices": [
+        "SP500",
+        "NDX100"
+      ]
+    },
+    {
+      "id": "T",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "SPGI",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "VRTX",
+      "indices": [
+        "SP500",
+        "NDX100"
+      ]
+    },
+    {
+      "id": "UBER",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "BA",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "PGR",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "LMT",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "COF",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "CB",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "MPC",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "BMY",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "MO",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "NEM",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "PLD",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "SBUX",
+      "indices": [
+        "SP500",
+        "NDX100"
+      ]
+    },
+    {
+      "id": "MDT",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "PH",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "CVS",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "ADP",
+      "indices": [
+        "SP500",
+        "NDX100"
+      ]
+    },
+    {
+      "id": "MCK",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "VLO",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "LOW",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "BKNG",
+      "indices": [
+        "SP500",
+        "NDX100"
+      ]
+    },
+    {
+      "id": "PSX",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "FTNT",
+      "indices": [
+        "SP500",
+        "NDX100"
+      ]
+    },
+    {
+      "id": "SYK",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "CME",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "SO",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "GLW",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "BNY",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "EQIX",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "ADBE",
+      "indices": [
+        "SP500",
+        "NDX100"
+      ]
+    },
+    {
+      "id": "TT",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "DUK",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "CSX",
+      "indices": [
+        "SP500",
+        "NDX100"
+      ]
+    },
+    {
+      "id": "FCX",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "JCI",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "CDNS",
+      "indices": [
+        "SP500",
+        "NDX100"
+      ]
+    },
+    {
+      "id": "EMR",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "VRT",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "DDOG",
+      "indices": [
+        "SP500",
+        "NDX100"
+      ]
+    },
+    {
+      "id": "USB",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "SNPS",
+      "indices": [
+        "SP500",
+        "NDX100"
+      ]
+    },
+    {
+      "id": "MRSH",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "PWR",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "PNC",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "WMB",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "GD",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "ELV",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "INTU",
+      "indices": [
+        "SP500",
+        "NDX100"
+      ]
+    },
+    {
+      "id": "MMM",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "BX",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "ICE",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "AMT",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "CEG",
+      "indices": [
+        "SP500",
+        "NDX100"
+      ]
+    },
+    {
+      "id": "EOG",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "MAR",
+      "indices": [
+        "SP500",
+        "NDX100"
+      ]
+    },
+    {
+      "id": "WM",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "TRV",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "LITE",
+      "indices": [
+        "SP500",
+        "NDX100"
+      ]
+    },
+    {
+      "id": "HPE",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "MSI",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "SLB",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "REGN",
+      "indices": [
+        "SP500",
+        "NDX100"
+      ]
+    },
+    {
+      "id": "MRNA",
+      "indices": [
+        "SP500",
+        "NDX100"
+      ]
+    },
+    {
+      "id": "UPS",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "MDLZ",
+      "indices": [
+        "SP500",
+        "NDX100"
+      ]
+    },
+    {
+      "id": "HLT",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "CI",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "HWM",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "CMCSA",
+      "indices": [
+        "SP500",
+        "NDX100"
+      ]
+    },
+    {
+      "id": "NSC",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "RCL",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "NOC",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "ECL",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "CTAS",
+      "indices": [
+        "SP500",
+        "NDX100"
+      ]
+    },
+    {
+      "id": "ORLY",
+      "indices": [
+        "SP500",
+        "NDX100"
+      ]
+    },
+    {
+      "id": "URI",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "CL",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "SHW",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "CMI",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "ROST",
+      "indices": [
+        "SP500",
+        "NDX100"
+      ]
+    },
+    {
+      "id": "HOOD",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "GM",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "ITW",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "TMUS",
+      "indices": [
+        "SP500",
+        "NDX100"
+      ]
+    },
+    {
+      "id": "MCO",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "APP",
+      "indices": [
+        "SP500",
+        "NDX100"
+      ]
+    },
+    {
+      "id": "AEP",
+      "indices": [
+        "SP500",
+        "NDX100"
+      ]
+    },
+    {
+      "id": "HON",
+      "indices": [
+        "SP500",
+        "NDX100"
+      ]
+    },
+    {
+      "id": "ABNB",
+      "indices": [
+        "SP500",
+        "NDX100"
+      ]
+    },
+    {
+      "id": "APD",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "SPG",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "HCA",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "TGT",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "BE",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "FDX",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "AON",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "AJG",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "KMI",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "TRGP",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "MNST",
+      "indices": [
+        "SP500",
+        "NDX100"
+      ]
+    },
+    {
+      "id": "KKR",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "TEL",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "DASH",
+      "indices": [
+        "SP500",
+        "NDX100"
+      ]
+    },
+    {
+      "id": "NXPI",
+      "indices": [
+        "SP500",
+        "NDX100"
+      ]
+    },
+    {
+      "id": "DLR",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "ALL",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "TDG",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "COR",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "NUE",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "BSX",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "OKE",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "MPWR",
+      "indices": [
+        "SP500",
+        "NDX100"
+      ]
+    },
+    {
+      "id": "FAST",
+      "indices": [
+        "SP500",
+        "NDX100"
+      ]
+    },
+    {
+      "id": "TFC",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "GWW",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "KEYS",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "CRH",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "AME",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "CAH",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "D",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "DVN",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "HONA",
+      "indices": [
+        "SP500",
+        "NDX100"
+      ]
+    },
+    {
+      "id": "SRE",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "BKR",
+      "indices": [
+        "SP500",
+        "NDX100"
+      ]
+    },
+    {
+      "id": "AFL",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "PCAR",
+      "indices": [
+        "SP500",
+        "NDX100"
+      ]
+    },
+    {
+      "id": "APO",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "O",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "MET",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "BDX",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "EW",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "PSA",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "AZO",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "A",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "CIEN",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "ADSK",
+      "indices": [
+        "SP500",
+        "NDX100"
+      ]
+    },
+    {
+      "id": "ETR",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "HUM",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "ROK",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "TER",
+      "indices": [
+        "SP500",
+        "NDX100"
+      ]
+    },
+    {
+      "id": "LHX",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "VYLR",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "FITB",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "XEL",
+      "indices": [
+        "SP500",
+        "NDX100"
+      ]
+    },
+    {
+      "id": "PYPL",
+      "indices": [
+        "SP500",
+        "NDX100"
+      ]
+    },
+    {
+      "id": "DAL",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "KDP",
+      "indices": [
+        "SP500",
+        "NDX100"
+      ]
+    },
+    {
+      "id": "STT",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "WAB",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "VEEV",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "FIX",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "EBAY",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "COHR",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "F",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "WAT",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "NDAQ",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "EXC",
+      "indices": [
+        "SP500",
+        "NDX100"
+      ]
+    },
+    {
+      "id": "CARR",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "P",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "IQV",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "OXY",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "RSG",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "GRMN",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "VST",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "NKE",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "FERG",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "IDXX",
+      "indices": [
+        "SP500",
+        "NDX100"
+      ]
+    },
+    {
+      "id": "MSCI",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "NTAP",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "VMRK",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "ILMN",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "ROP",
+      "indices": [
+        "SP500",
+        "NDX100"
+      ]
+    },
+    {
+      "id": "MCHP",
+      "indices": [
+        "SP500",
+        "NDX100"
+      ]
+    },
+    {
+      "id": "AMP",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "CVNA",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "ED",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "FANG",
+      "indices": [
+        "SP500",
+        "NDX100"
+      ]
+    },
+    {
+      "id": "AIG",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "VTR",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "YUM",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "WDAY",
+      "indices": [
+        "SP500",
+        "NDX100"
+      ]
+    },
+    {
+      "id": "XYZ",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "PRU",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "SYY",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "TWLO",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "IBKR",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "CCI",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "ADM",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "KVUE",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "KR",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "DHI",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "CMG",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "PEG",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "COIN",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "BIIB",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "WEC",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "RMD",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "KMB",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "CCL",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "EQT",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "CBRE",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "HIG",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "ACGL",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "PAYX",
+      "indices": [
+        "SP500",
+        "NDX100"
+      ]
+    },
+    {
+      "id": "IRM",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "VMC",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "AXON",
+      "indices": [
+        "SP500",
+        "NDX100"
+      ]
+    },
+    {
+      "id": "TTWO",
+      "indices": [
+        "SP500",
+        "NDX100"
+      ]
+    },
+    {
+      "id": "FLEX",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "GEHC",
+      "indices": [
+        "SP500",
+        "NDX100"
+      ]
+    },
+    {
+      "id": "MTD",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "STLD",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "CBOE",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "UAL",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "CNC",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "ODFL",
+      "indices": [
+        "SP500",
+        "NDX100"
+      ]
+    },
+    {
+      "id": "ZTS",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "HBAN",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "MTB",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "EXPE",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "NTRS",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "TDY",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "MLM",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "EXR",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "JBL",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "AEE",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "HAL",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "EME",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "CTSH",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "WTW",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "HPQ",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "DXCM",
+      "indices": [
+        "SP500",
+        "NDX100"
+      ]
+    },
+    {
+      "id": "WSM",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "ON",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "LH",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "PCG",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "ATO",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "WST",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "DOV",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "DG",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "AWK",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "OTIS",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "ARES",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "CFG",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "CINF",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "DTE",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "RJF",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "LYV",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "CNP",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "DGX",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "EL",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "ULTA",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "PPL",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "PPG",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "CPAY",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "IR",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "VICI",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "EXPD",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "Q",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "FISV",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "ES",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "VLTO",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "VRSN",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "VRSK",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "CASY",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "CHD",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "DRI",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "DOW",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "DLTR",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "SYF",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "RF",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "CPRT",
+      "indices": [
+        "SP500",
+        "NDX100"
+      ]
+    },
+    {
+      "id": "FE",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "HSY",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "IFF",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "HUBB",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "EIX",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "STE",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "PHM",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "TROW",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "TPR",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "PKG",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "PFG",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "VTRS",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "CMS",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "OMC",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "LUV",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "SW",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "EXE",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "NI",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "AMCR",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "PTC",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "EFX",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "FFIV",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "KHC",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "XYL",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "NRG",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "SMCI",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "CDW",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "BR",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "SWKS",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "INCY",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "RDDT",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "SBAC",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "FTV",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "STZ",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "EVRG",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "TPL",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "KEY",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "BBY",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "FSLR",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "BRO",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "FIS",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "DD",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "GPN",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "RVTY",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "SNA",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "ZBH",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "ZBRA",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "IP",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "CF",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "L",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "APA",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "CRL",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "LNT",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "J",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "IEX",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "GIS",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "LDOS",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "LYB",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "NDSN",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "HST",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "BALL",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "ESS",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "GPC",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "HAS",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "JBHT",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "TSCO",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "WRB",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "LEN",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "BG",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "KIM",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "TSN",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "ALLE",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "CHRW",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "FICO",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "TRMB",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "SWK",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "MAS",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "NVR",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "RL",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "INVH",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "AKAM",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "AIZ",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "AVY",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "EG",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "WY",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "TYL",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "IT",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "MAA",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "TXT",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "GDDY",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "SJM",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "BAX",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "GEN",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "ECHO",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "FDXF",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "DOC",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "IVZ",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "PNW",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "FOXA",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "GL",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "REG",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "SOLV",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "CHTR",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "GNRC",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "MKC",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "COO",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "ALB",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "TECH",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "CSGP",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "JKHY",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "FDS",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "LULU",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "HII",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "DECK",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "NWSA",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "AES",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "CLX",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "LII",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "PNR",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "PODD",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "TKO",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "UDR",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "DPZ",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "ALGN",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "CPT",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "ROL",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "BXP",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "APTV",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "LVS",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "BEN",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "UHS",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "FRT",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "HSIC",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "FOX",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "NCLH",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "AOS",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "ERIE",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "ARE",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "DVA",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "HRL",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "MOS",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "WYNN",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "BFB",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "MGM",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "SKYD",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "NWS",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "SPCX",
+      "indices": [
+        "NDX100"
+      ]
+    },
+    {
+      "id": "SHOP",
+      "indices": [
+        "NDX100"
+      ]
+    },
+    {
+      "id": "ASML",
+      "indices": [
+        "NDX100"
+      ]
+    },
+    {
+      "id": "ARM",
+      "indices": [
+        "NDX100"
+      ]
+    },
+    {
+      "id": "MELI",
+      "indices": [
+        "NDX100"
+      ]
+    },
+    {
+      "id": "MSTR",
+      "indices": [
+        "NDX100"
+      ]
+    },
+    {
+      "id": "PDD",
+      "indices": [
+        "NDX100"
+      ]
+    },
+    {
+      "id": "ALAB",
+      "indices": [
+        "NDX100"
+      ]
+    },
+    {
+      "id": "CCEP",
+      "indices": [
+        "NDX100"
+      ]
+    },
+    {
+      "id": "TRI",
+      "indices": [
+        "NDX100"
+      ]
+    },
+    {
+      "id": "NBIS",
+      "indices": [
+        "NDX100"
+      ]
+    },
+    {
+      "id": "FER",
+      "indices": [
+        "NDX100"
+      ]
+    },
+    {
+      "id": "RKLB",
+      "indices": [
+        "NDX100"
+      ]
+    },
+    {
+      "id": "ALNY",
+      "indices": [
+        "NDX100"
+      ]
+    },
+    {
+      "id": "CRWV",
+      "indices": [
+        "NDX100"
+      ]
+    }
+  ]
+}
