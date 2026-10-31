@@ -1,3 +1,4 @@
+import {validPaperControl} from '../lib/paper-reset';
 import handler from "vinext/server/fetch-handler";
 import { runWithConnectorBinding } from "../lib/connector-context";
 import type { ConnectorBinding } from "../lib/connector-contract.mjs";
@@ -43,10 +44,10 @@ export default {
       if(!env.MARKET_GOVERNOR)return new Response('Paper storage unavailable',{status:503});
       const stub=env.MARKET_GOVERNOR.get(env.MARKET_GOVERNOR.idFromName('paper-engine-v1'));
       const suite=env.MARKET_GOVERNOR.get(env.MARKET_GOVERNOR.idFromName('paper-suite-engine-v1'));
-      if(request.method==='POST')return (async()=>{const text=await request.text();let body;try{body=JSON.parse(text);}catch{return new Response('Invalid JSON',{status:400});}if(body?.mode!=='paper'||!['pause','resume'].includes(body.action)||Object.keys(body).some(k=>!['mode','action'].includes(k)))return new Response('Paper pause/resume only',{status:400});
+      if(request.method==='POST')return (async()=>{const text=await request.text();let body;try{body=JSON.parse(text);}catch{return new Response('Invalid JSON',{status:400});}if(!validPaperControl(body))return new Response('Invalid paper control',{status:400});
        // Legacy positions remain under their existing account; retire entries without erasing the journal.
        const old=await stub.fetch(new Request('https://internal/paper/control',{method:'POST',body:JSON.stringify({mode:'paper',action:'pause'})}));if(!old.ok)return old;
-       const result=await suite.fetch(new Request('https://internal/paper/suite-control',{method:'POST',body:text}));if(!result.ok)return result;return Response.json({mode:'paper',ok:true,enabled:body.action==='resume',liveOrdersAllowed:false});})();
+       const result=await suite.fetch(new Request('https://internal/paper/suite-control',{method:'POST',body:text}));if(!result.ok)return result;const receipt=await result.json() as Record<string,unknown>;return Response.json({mode:'paper',...receipt,enabled:body.action!=='pause',liveOrdersAllowed:false});})();
       return (async()=>{const [old,next]=await Promise.all([stub.fetch('https://internal/paper/status'),suite.fetch('https://internal/paper/suite-status')]);if(!old.ok||!next.ok)return new Response('模拟账本状态不可用',{status:503});const a=await old.json() as Record<string,unknown>,b=await next.json() as Record<string,unknown>;return Response.json({...a,...b,nextAlarm:b.suiteNextAlarm,legacyNextAlarm:a.nextAlarm},{headers:{'Cache-Control':'no-store'}});})();
     }
     if(pathname.startsWith('/api/paper/'))return new Response('Unsupported paper operation',{status:403});

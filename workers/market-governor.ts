@@ -20,6 +20,7 @@ import {cleanHistoryBatch,historyIsNewer,historyStorageWrites,readHistorySeries,
 import {historyPairSummaries} from '../scripts/funding-history/summary.mjs';
 import {advanceSuite,initialSuite,type PaperSuite,type SettledPrint} from '../lib/paper-suite';
 import {readSuite,suiteWrites} from '../lib/paper-suite-storage';
+import {validPaperControl,preparePaperReset} from '../lib/paper-reset';
 import {mergeFundingSnapshots} from '../lib/funding-snapshot';
 import type {Snapshot} from '../lib/market-types';
 import seedIndex from '../data/paper-index-universe.json';
@@ -95,7 +96,18 @@ export class MarketGovernor extends DurableObject<Cloudflare.Env> {
   if(path==='/paper/suite-status')return Response.json({suite:await readSuite(k=>this.ctx.storage.get(k)),suiteError:await this.ctx.storage.get('paper-suite-error'),suiteNextAlarm:await this.ctx.storage.getAlarm()},{headers:{'Cache-Control':'no-store'}});
   if(path==='/paper/suite-tick'&&request.method==='POST'){await this.runSuite();return Response.json({ok:true});}
   if(path==='/paper/suite-control'&&request.method==='POST'){
-   const body=await request.json() as {mode?:string;action?:string};if(body.mode!=='paper'||!['pause','resume'].includes(body.action??''))return new Response('Paper only',{status:400});
+   const body=await request.json() as any;if(!validPaperControl(body))return new Response('Paper only',{status:400});
+   if(body.action==='reset'){
+    if(this.suitePending)await this.suitePending;
+    return this.ctx.blockConcurrencyWhile(async()=>{
+     const saved=await this.ctx.storage.get<any>('suite-reset-receipt:'+body.requestId);
+     if(saved)return saved.previousStartedAt===body.expectedStartedAt?Response.json({ok:true,duplicate:true,...saved}):new Response('Reset request conflict',{status:409});
+     const previous=await readSuite(k=>this.ctx.storage.get(k));if(!previous||previous.startedAt!==body.expectedStartedAt)return new Response('Ledger changed; reset refused',{status:409});
+     const reset=preparePaperReset(previous,Date.now(),body.requestId);
+     await this.ctx.storage.transaction(async tx=>{await tx.put(reset.writes);await tx.delete('paper-suite-error');});
+     await this.ctx.storage.setAlarm(Date.now()+60000);return Response.json({ok:true,...reset.receipt});
+    });
+   }
    if(this.suitePending)await this.suitePending;const state=await readSuite(k=>this.ctx.storage.get(k))??initialSuite();state.enabled=body.action==='resume';await this.ctx.storage.put(suiteWrites(state));await this.runSuite();return Response.json({ok:true});
   }
   if(path==='/funding/history')return this.ctx.blockConcurrencyWhile(async()=>{
