@@ -1,8 +1,8 @@
 import {DAY,selectFixedDirection,historyRateWindows} from './core.mjs';
 export function historyPairSummaries(series,days=30){
- if(![30,90].includes(days))throw Error('Unsupported ranking period');
+ if(![30,60,90].includes(days))throw Error('Unsupported ranking period');
  const out=[];if(series.length<2)return out;
- const end=Math.max(...series.map(s=>s.end)),start=end-days*DAY;
+ const end=Math.floor(Math.max(...series.map(s=>s.end))/DAY)*DAY,start=end-days*DAY;
  for(let i=0;i<series.length;i++)for(let j=i+1;j<series.length;j++){
   const p=selectFixedDirection(series[i],series[j],{start,end,costU:null});
   const long=series.find(s=>s.venue===p.long),short=series.find(s=>s.venue===p.short),otherDays=days===30?90:30,other=historyRateWindows(long,short,end).find(w=>w.days===otherDays);

@@ -6,6 +6,8 @@ export type AQuote = { price: number; bid: number | null; ask: number | null; so
 export type HkdFx={usdPerHkd:number;hkdObservedAt:number;usdPerUsdtBid:number;usdPerUsdtAsk:number;usdtObservedAt:number;usdtTradeTime:number|null;usdtSource?:'Kraken'|'Coinbase'};
 export type UsdFx={bid:number;ask:number;observedAt:number;tradeTime:number|null;source:'Kraken'|'Coinbase'};
 export type Market = {
+  researchBook?:{bids:Level[];asks:Level[];sourceAt:number;source:string;timeVerified?:boolean};
+  openInterest?:{shares:number;observedAt:number;source:string;convention:string};
   id: string; asset: string; venue: Venue; symbol: string; quote: 'USDT' | 'USDC';
   bids: Level[]; asks: Level[]; sourceTime: number | null; receivedAt: number;
   status: string; mapping: 'verified' | 'pending'; fee: number | null;

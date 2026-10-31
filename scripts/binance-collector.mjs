@@ -17,7 +17,7 @@ let state={};try{state=JSON.parse(fs.readFileSync(stateFile,'utf8'));}catch{}
 const governor=new MarketRequestGovernor({state,save:async data=>fs.writeFileSync(stateFile,JSON.stringify(data))});
 const wanted=new Set(BINANCE_SYMBOLS);
 async function read(target){const r=await governor.request('binance',target);if(r.status!==200){let e;try{e=JSON.parse(r.body);}catch{}throw Error(e?.error??'Binance HTTP '+r.status);}return JSON.parse(r.body);}
-let meta=null,stopping=false;
+let meta=null,stopping=false,researchTask=null,researchAt=0;const research={depths:{},openInterests:{}};
 async function sample(){
  if(!meta||sampleDue(meta.metaAt,DATA_POLICY.fundingMs)){
   const info=await read('/fapi/v1/exchangeInfo'),funding=await read('/fapi/v1/fundingInfo');
@@ -29,9 +29,10 @@ async function sample(){
  const book=(await read('/fapi/v1/ticker/bookTicker')).filter(s=>known.has(s.symbol));
  let tickers24h=[];try{tickers24h=(await read('/fapi/v1/ticker/24hr')).filter(s=>known.has(s.symbol)).map(s=>pick(s,['symbol','quoteVolume','openTime','closeTime','count']));}catch(e){console.error('24h volume unavailable: '+e.message);}
  const premium=(await read('/fapi/v1/premiumIndex')).filter(s=>known.has(s.symbol)).map(s=>pick(s,['symbol','time','markPrice','indexPrice','lastFundingRate','nextFundingTime']));
+ if(!researchTask&&sampleDue(researchAt,DATA_POLICY.collectorMs)){researchAt=Date.now();researchTask=(async()=>{for(const symbol of known){if(stopping)break;try{research.depths[symbol]=await read('/fapi/v1/depth?symbol='+symbol+'&limit=100');research.openInterests[symbol]=await read('/fapi/v1/openInterest?symbol='+symbol);}catch(e){console.error('Research depth '+symbol+': '+e.message);}}})().finally(()=>{researchTask=null;});}
  const depth=await read('/fapi/v1/depth?symbol=CXMTUSDT&limit=100');
  const usdIndex=await read('/fapi/v1/assetIndex?symbol=USDTUSD');
- const data={...meta,book,tickers24h,premium,depth,usdIndex,collectedAt:Date.now(),transport:'local-official-public',diagnostics:governor.diagnostics('binance')};
+ const data={...meta,book,tickers24h,premium,depth,depths:research.depths,openInterests:research.openInterests,usdIndex,collectedAt:Date.now(),transport:'local-official-public',diagnostics:governor.diagnostics('binance')};
  const r=await fetch(config.endpoint,{method:'POST',headers:{Authorization:'Bearer '+config.ingestKey,'Content-Type':'application/json'},body:JSON.stringify(data),signal:AbortSignal.timeout(12000)});
  if(!r.ok)throw Error('Binance upload HTTP '+r.status);
  const receipt=await r.json();console.log(new Date().toISOString()+' Binance upload '+receipt.count+' contracts');

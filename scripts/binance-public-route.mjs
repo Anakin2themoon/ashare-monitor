@@ -16,6 +16,8 @@ export function binancePublicUrl(target) {
   if(keys.length!==1||keys[0]!=='limit'||u.searchParams.get('limit')!=='1000')return null;
  }else if(u.pathname==='/fapi/v1/premiumIndex'){
   if(keys.some(k=>k!=='symbol')||keys.length&&!symbols.has(u.searchParams.get('symbol')))return null;
+ }else if(u.pathname==='/fapi/v1/openInterest'){
+  if(keys.length!==1||!symbols.has(u.searchParams.get('symbol')))return null;
  }else if(u.pathname==='/fapi/v1/depth'){
   if(keys.some(k=>!['symbol','limit'].includes(k))||!symbols.has(u.searchParams.get('symbol'))||!['5','10','20','50','100'].includes(u.searchParams.get('limit')))return null;
  }else return null;

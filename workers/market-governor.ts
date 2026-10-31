@@ -1,3 +1,4 @@
+import {binanceStorageWrites,readBinanceStorage} from '../lib/binance-storage';
 import {historicalPaperCandidates} from '../scripts/funding-history/paper-cohort.mjs';
 import { DurableObject } from 'cloudflare:workers';
 import { MarketRequestGovernor } from '../scripts/market-request-governor.mjs';
@@ -116,9 +117,9 @@ export class MarketGovernor extends DurableObject<Cloudflare.Env> {
     try{
      const batch=cleanHistoryBatch(JSON.parse(text)),data=batch.series[0],indexKey='history-index:'+data.asset,previous=await this.ctx.storage.get<Record<string,any>>(indexKey)??{},index:Record<string,any>=batch.atomic?{}:{...previous},writes:Record<string,unknown>={};let changed=false;
      for(const item of batch.series){const old=await this.ctx.storage.get(`history:${item.asset}:${item.venue}`);if(old&&(old as any).updatedAt>item.updatedAt)return new Response('Out of order',{status:409});changed=historyIsNewer(old,item)||changed;Object.assign(writes,historyStorageWrites(item));index[item.venue]={updatedAt:item.updatedAt,start:item.start,end:item.end,count:item.events.length,exhausted:item.exhausted,error:item.error,coverage:item.coverage};}
-     if(!changed)return new Response('Already stored',{status:409});
+     if(!changed&&previous.pairsByDays?.['60'])return new Response('Already stored',{status:409});
      const histories=batch.atomic?batch.series:[...(await Promise.all(HISTORY_VENUES.filter(v=>v!==data.venue).map(v=>readHistorySeries(data.asset,v,k=>this.ctx.storage.get(k))))).filter(Boolean),data];
-     index.pairs=historyPairSummaries(histories);index.pairsByDays={'30':index.pairs,'90':historyPairSummaries(histories,90)};if(batch.atomic)index.batch={start:data.start,end:data.end,venues:batch.series.map((s:any)=>s.venue)};
+     index.pairs=historyPairSummaries(histories);index.pairsByDays={'30':index.pairs,'60':historyPairSummaries(histories,60),'90':historyPairSummaries(histories,90)};if(batch.atomic)index.batch={start:data.start,end:data.end,venues:batch.series.map((s:any)=>s.venue)};
      await this.ctx.storage.put({...writes,[indexKey]:index});return Response.json({ok:true,asset:data.asset,count:batch.series.length,normalizationVersion:data.normalizationVersion,atomic:batch.atomic});
     }catch{return new Response('Invalid history series',{status:400});}
    }
@@ -160,13 +161,13 @@ export class MarketGovernor extends DurableObject<Cloudflare.Env> {
   if(path==='/diagnostics')return Response.json(this.governor.diagnostics(new URL(request.url).searchParams.get('provider')??'binance'),{headers:{'Cache-Control':'no-store'}});
   if(path==='/binance'){
    if(request.method==='POST'){
-    const text=await request.text();if(text.length>200000)return new Response('Payload too large',{status:413});
+    const text=await request.text();if(text.length>2000000)return new Response('Payload too large',{status:413});
     try{const data=JSON.parse(text);if(!validateBinanceSnapshot(data))return new Response('Invalid Binance snapshot',{status:400});
-     const previous=await this.ctx.storage.get<{collectedAt:number}>('binance');if(previous&&previous.collectedAt>=data.collectedAt)return new Response('Out of order',{status:409});
-     await this.ctx.storage.put('binance',data);return Response.json({ok:true,count:data.info.symbols.length});
+     const previous=await this.ctx.storage.get<{collectedAt:number}>('binance-meta')??await this.ctx.storage.get<{collectedAt:number}>('binance');if(previous&&previous.collectedAt>=data.collectedAt)return new Response('Out of order',{status:409});
+     await this.ctx.storage.put(binanceStorageWrites(data));return Response.json({ok:true,count:data.info.symbols.length});
     }catch{return new Response('Invalid snapshot',{status:400});}
    }
-   const data=await this.ctx.storage.get('binance');return data?Response.json(data,{headers:{'Cache-Control':'no-store'}}):Response.json({error:'Binance公共采集尚未上传'},{status:503});
+   const data=await readBinanceStorage(k=>this.ctx.storage.get(k));return data?Response.json(data,{headers:{'Cache-Control':'no-store'}}):Response.json({error:'Binance公共采集尚未上传'},{status:503});
   }
   if(new URL(request.url).pathname==='/cash'){
    if(request.method==='POST'){

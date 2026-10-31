@@ -67,7 +67,7 @@ export function compareFunding(long,short,{start,end,offsetMinutes=0,costU=null,
  return {asset:long.asset,long:long.venue,short:short.venue,start,end,windowDays,minimumDays,minimumPositiveWeeks,daily,weeks,positiveWeeks,monthlyCovered,rateDifference,benchmarkU,netBenchmarkU,totalCapital:10000,basis:'固定每腿5000名义费率基准，非固定股数实际收益；未计历史币种兑换',completeDays:full.length,positiveDays:positive,positiveDayRatio:full.length?positive/full.length:null,maxPositiveDayShare,longestNegativeDays:longestNegative,maxDrawdownRate:monthlyCovered?drawdown:null,recentRate,reasons,eligible:!reasons.length};
 }
 export function historyRateWindows(long,short,end){
- return [7,14,30,90].map(days=>{const start=end-days*DAY,verified=covered(long,start,end)&&covered(short,start,end);return {days,verified,difference:verified?sum(normalizeEvents(short.events,start,end))-sum(normalizeEvents(long.events,start,end)):null};});
+ return [7,14,30,60,90].map(days=>{const start=end-days*DAY,verified=covered(long,start,end)&&covered(short,start,end);return {days,verified,difference:verified?sum(normalizeEvents(short.events,start,end))-sum(normalizeEvents(long.events,start,end)):null};});
 }
 export function selectFixedDirection(left,right,options){
  const {start,end}=options;if(end-start<14*DAY)throw Error('Holdout selection requires at least 14 days');

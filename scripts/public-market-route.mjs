@@ -29,7 +29,7 @@ export function publicMarketUrl(provider,target){
   else if(u.pathname==='/api/v2/mix/market/tickers')valid=only(['productType']);
   else if(u.pathname==='/api/v2/mix/market/current-fund-rate')valid=only(['productType']);
   else if(u.pathname==='/api/v2/mix/market/ticker')valid=only(['productType','symbol'])&&q.get('symbol')==='CXMTUSDT';
-  else if(u.pathname==='/api/v2/mix/market/merge-depth')valid=only(['productType','symbol','limit'])&&q.get('symbol')==='CXMTUSDT'&&q.get('limit')==='20';
+  else if(u.pathname==='/api/v2/mix/market/merge-depth')valid=only(['productType','symbol','limit'])&&new Set(['CXMTUSDT','UNITREEUSDT',...Object.values(US_MARKETS).map(m=>m.Bitget).filter(Boolean)]).has(q.get('symbol'))&&['20','50','100'].includes(q.get('limit'));
  }else if(provider==='mexc')valid=keys.length===0&&['/api/v1/contract/detail','/api/v1/contract/depth/CXMTSTOCK_USDT'].includes(u.pathname);
  return valid?'https://'+publicMarketHosts[provider]+u.pathname+u.search:null;
 }
