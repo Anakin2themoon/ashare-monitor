@@ -15,7 +15,7 @@ export type Market = {
   fundingObservedAt?:number|null; fundingNext?:number|null; fundingKind?:'predicted'|'historical'; fundingLast?:number|null; fundingBase?:'mark'|'index';
   error?: string; evidence: string; quantityStep: number | null;
   minShares?: number | null; minNotional?: number | null; maxShares?: number | null;
-  limitMaxShares?:number|null;
+  limitMaxShares?:number|null; priceTick?:number|null;
 };
 export type Health = { source: string; ok: boolean; elapsedMs: number; detail: string; at: number };
 export type Snapshot = {
