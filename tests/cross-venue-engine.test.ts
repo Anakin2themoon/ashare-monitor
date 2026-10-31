@@ -12,7 +12,7 @@ test('all CEX/DEX ordered directions are considered, including negative opening 
  const ps=calculateCrossVenuePairs(snap(market('a'),market('b'),market('c',{venue:'Lighter',quote:'USDT'})),s,now);
  assert.equal(ps.length,6);assert.equal(new Set(ps.map(p=>p.id)).size,6);assert.ok(ps.some(p=>p.buy.venue==='Lighter'));assert.ok(ps.some(p=>p.sell.venue==='Lighter'));
  const p=calculateCrossVenuePairs(snap(market('a'),market('b',{funding:.03})),s,now).find(p=>p.buy.id==='a')!;
- assert.ok(p.gapPct!<0);close(p.funding,30);close(p.carryNet,10);assert.equal(p.reasons.length,0);
+ assert.ok(p.gapPct!<0);close(p.funding,30);close(p.carryNet,10);assert.ok(p.reasons.some(r=>r.startsWith('\u5bb9\u91cf\u00b7')));
 });
 test('opening cross basis is conditional profit, not carry income or immediate profit',()=>{
  const ps=calculateCrossVenuePairs(snap(market('a'),market('b',{bids:[{price:103,shares:100}],asks:[{price:104,shares:100}]})),s,now);

@@ -15,6 +15,7 @@ export function validateExtraVenues(d:any,now=Date.now()):boolean{
  if(b.specs.some((s:any)=>!bitget.has(s.symbol))||b.tickers.some((s:any)=>!b.specs.some((c:any)=>c.symbol===s.symbol))||b.funding.some((s:any)=>!b.specs.some((c:any)=>c.symbol===s.symbol))||l.details.some((s:any)=>!['CXMT','UNITREE'].includes(s.symbol)&&US_MARKETS[s.symbol]?.Lighter!==s.symbol)||Object.keys(l.quotes).some(id=>!l.details.some((c:any)=>String(c.market_id)===id)))return false;
  for(const [key,rowsKey] of [['gate','specs'],['xyz','specs']] as const){const v=d[key];if(v&&(!list(v[rowsKey],key==='gate'?'name':'name')||!v.quotes||Object.keys(v.quotes).length>max))return false;}
  if(d.gate&&(d.gate.specs.some((s:any)=>!Object.values(US_MARKETS).some(m=>m.Gate===s.name)&&!CN_GATE_IDS.some(id=>id+'_USDT'===s.name))||Object.keys(d.gate.quotes).some(name=>!d.gate.specs.some((s:any)=>s.name===name))))return false;
+ if(d.gate?.tickers&&(!d.gate.tickers||typeof d.gate.tickers!=='object'||Object.keys(d.gate.tickers).length>max||Object.keys(d.gate.tickers).some(name=>!d.gate.specs.some((s:any)=>s.name===name))))return false;
  if(d.xyz&&(d.xyz.specs.some((s:any)=>!Object.values(US_MARKETS).some(m=>m['trade.xyz']===s.name)&&!CN_XYZ_IDS.some(id=>'xyz:'+id===s.name))||Object.keys(d.xyz.quotes).some(name=>!d.xyz.specs.some((s:any)=>s.name===name))))return false;
  return true;
 }

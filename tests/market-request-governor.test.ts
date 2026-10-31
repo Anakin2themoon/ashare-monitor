@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {MarketRequestGovernor,requestPolicy,retryAfterMs} from '../scripts/market-request-governor.mjs';
 const path='/fapi/v1/ticker/bookTicker';
+test('all-market volume fetch reserves documented 40 weight and stays within the shared IP budget',()=>{assert.equal(requestPolicy('binance','https://fapi.binance.com/fapi/v1/ticker/24hr').weight,40);});
 function setup(fetcher:any,state:any={}){let now=1000000;const starts:number[]=[];const governor=new MarketRequestGovernor({state,clock:()=>now,sleep:async(ms:number)=>{now+=ms;},fetcher:async(url:any,opts:any)=>{starts.push(now);return fetcher(url,opts);}});return {governor,state,starts,advance:(ms:number)=>{now+=ms;},now:()=>now};}
 test('concurrent visitors coalesce the same request and cache retains source timestamp',async()=>{
  const x=setup(()=>Response.json({time:123,bidPrice:'100'}));

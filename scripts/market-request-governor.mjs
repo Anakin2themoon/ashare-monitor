@@ -9,7 +9,7 @@ export function retryAfterMs(value,now){
 export function requestPolicy(provider,url,now=Date.now()){
  const u=new URL(url),p=u.pathname,meta=/\/(exchangeInfo|fundingInfo|fundingRate|tradingSchedule|contracts|detail)$/.test(p);
  const funding=p.endsWith('/fundingInfo')||p.endsWith('/fundingRate');
- const weight=provider!=='binance'?1:funding?0:p.endsWith('/bookTicker')?5:p.endsWith('/premiumIndex')?(u.searchParams.has('symbol')?1:10):p.endsWith('/depth')||p.endsWith('/tradingSchedule')?5:1;
+ const weight=provider!=='binance'?1:funding?0:p.endsWith('/24hr')?40:p.endsWith('/bookTicker')?5:p.endsWith('/premiumIndex')?(u.searchParams.has('symbol')?1:10):p.endsWith('/depth')||p.endsWith('/tradingSchedule')?5:1;
  const ttl=provider==='tencent'?referenceInterval(now):p.endsWith('/detail')?DATA_POLICY.staticMs:meta?DATA_POLICY.fundingMs:['gate','mexc'].includes(provider)?DATA_POLICY.collectorMs:DATA_POLICY.snapshotMs;
  return {interval:provider==='mexc'?5000:provider==='tencent'?1000:250,ttl,weight,funding};
 }

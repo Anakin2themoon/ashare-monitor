@@ -6,6 +6,7 @@ export function validateBinanceSnapshot(data:any,now=Date.now()):boolean{
  if(data.info.symbols.length>symbols.length||data.book.length>symbols.length||data.premium.length>symbols.length||data.funding.length>symbols.length)return false;
  const known=new Set(data.info.symbols.map((s:any)=>s.symbol));
  if(known.size!==data.info.symbols.length||!known.has('CXMTUSDT'))return false;
+ if(data.tickers24h!==undefined&&(!Array.isArray(data.tickers24h)||data.tickers24h.length>known.size||new Set(data.tickers24h.map((r:any)=>r.symbol)).size!==data.tickers24h.length||data.tickers24h.some((r:any)=>!known.has(r.symbol))))return false;
  for(const s of data.info.symbols)if(!symbols.includes(s.symbol)||s.quoteAsset!=='USDT'||s.baseAsset!==s.symbol.replace(/USDT$/,'')||s.contractType!=='TRADIFI_PERPETUAL'||s.underlyingType!==binanceUnderlyingType(s.symbol))return false;
  const validTime=(v:any)=>Number.isFinite(Number(v))&&Number(v)>0&&Number(v)<=now+60000;
  if(!validTime(data.depth.E??data.depth.T))return false;

@@ -27,10 +27,11 @@ async function sample(){
  }
  const known=new Set(meta.info.symbols.map(s=>s.symbol));
  const book=(await read('/fapi/v1/ticker/bookTicker')).filter(s=>known.has(s.symbol));
+ let tickers24h=[];try{tickers24h=(await read('/fapi/v1/ticker/24hr')).filter(s=>known.has(s.symbol)).map(s=>pick(s,['symbol','quoteVolume','openTime','closeTime','count']));}catch(e){console.error('24h volume unavailable: '+e.message);}
  const premium=(await read('/fapi/v1/premiumIndex')).filter(s=>known.has(s.symbol)).map(s=>pick(s,['symbol','time','markPrice','indexPrice','lastFundingRate','nextFundingTime']));
  const depth=await read('/fapi/v1/depth?symbol=CXMTUSDT&limit=100');
  const usdIndex=await read('/fapi/v1/assetIndex?symbol=USDTUSD');
- const data={...meta,book,premium,depth,usdIndex,collectedAt:Date.now(),transport:'local-official-public',diagnostics:governor.diagnostics('binance')};
+ const data={...meta,book,tickers24h,premium,depth,usdIndex,collectedAt:Date.now(),transport:'local-official-public',diagnostics:governor.diagnostics('binance')};
  const r=await fetch(config.endpoint,{method:'POST',headers:{Authorization:'Bearer '+config.ingestKey,'Content-Type':'application/json'},body:JSON.stringify(data),signal:AbortSignal.timeout(12000)});
  if(!r.ok)throw Error('Binance upload HTTP '+r.status);
  const receipt=await r.json();console.log(new Date().toISOString()+' Binance upload '+receipt.count+' contracts');

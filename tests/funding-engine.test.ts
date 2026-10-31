@@ -3,7 +3,7 @@ import type {Market,Snapshot} from '../lib/market-types';import {DEFAULT_SETTING
 import {annualFunding,calculateAnnualFundingPairs,calculateFundingPairs,settlementCount} from '../lib/funding-engine.ts';
 import {lighterRate,lighterTime,validateExtraVenues} from '../lib/extra-venues.ts';
 const now=Date.parse('2026-10-21T08:10:00Z');
-function market(id:string,extra:Partial<Market>={}):Market{return {id,asset:'NVDA',venue:id==='a'?'Gate':'Bitget',symbol:'NVDAUSDT',quote:'USDT',bids:[{price:99,shares:100}],asks:[{price:100,shares:100}],sourceTime:now,receivedAt:now,status:'trading',mapping:'verified',fee:0,funding:.001,fundingHours:8,fundingObservedAt:now,fundingNext:now+900000,fundingKind:'predicted',mark:100,index:100,evidence:'test',quantityStep:.01,...extra};}
+function market(id:string,extra:Partial<Market>={}):Market{return {id,asset:'NVDA',venue:id==='a'?'Gate':'Bitget',symbol:'NVDAUSDT',quote:'USDT',bids:[{price:99,shares:1000}],asks:[{price:100,shares:1000}],sourceTime:now,receivedAt:now,status:'trading',mapping:'verified',fee:0,funding:.001,fundingHours:8,fundingObservedAt:now,fundingNext:now+900000,fundingKind:'predicted',mark:100,index:100,evidence:'test',quantityStep:.01,...extra};}
 function snap(a:Market,b:Market):Snapshot{return {region:'US',assets:[{id:'NVDA',name:'Nvidia',code:'NVDA',gate:'NVDA',sector:'tech'}],markets:[a,b],aquotes:{},at:now,health:[],fx:null,mode:'live',pollingSeconds:15};}
 const settings={...DEFAULT_SETTINGS,budget:1000,holdHours:1,residualBps:0,exitBps:0,bufferBps:0};
 test('annual returns use fixed capital without compounding, deducting one round trip',()=>{
@@ -24,21 +24,21 @@ test('annual funding ranking ignores short hold settings, retains missing-data g
  assert.equal(missing[0].netApr,null);assert.ok(missing[0].reasons.length>0);
 });
 test('each leg targets 5000U independently and residual share exposure is explicit',()=>{
- const p=calculateAnnualFundingPairs(snap(market('a',{funding:.001}),market('b',{funding:.002,mark:200,bids:[{price:200,shares:100}],asks:[{price:201,shares:100}]})),settings,now).find(p=>p.long.id==='a')!;
+ const p=calculateAnnualFundingPairs(snap(market('a',{funding:.001}),market('b',{funding:.002,mark:200,bids:[{price:200,shares:1000}],asks:[{price:201,shares:1000}]})),settings,now).find(p=>p.long.id==='a')!;
  assert.equal(p.longLeg.amount,5000);assert.equal(p.shortLeg.amount,5000);assert.equal(p.longLeg.shares,50);assert.equal(p.shortLeg.shares,25);
  assert.equal(p.shareExposure,25);assert.equal(p.capital,10000);assert.equal(p.totalNotional,10000);
  assert.equal(p.hourly,(-50*100*.001+25*200*.002)/8);
  assert.equal(p.allCosts,75);assert.equal(p.annualNet,p.hourly!*8760-75);assert.equal(p.netApr,p.annualNet!/10000);
 });
 test('cost audit counts four taker fees once and separates quoted costs from 20U default reserves',()=>{
- const p=calculateAnnualFundingPairs(snap(market('a',{fee:.0006}),market('b',{fee:.00075,mark:200,bids:[{price:200,shares:100}],asks:[{price:201,shares:100}]})),{...DEFAULT_SETTINGS},now).find(p=>p.long.id==='a')!;
+ const p=calculateAnnualFundingPairs(snap(market('a',{fee:.0006}),market('b',{fee:.00075,mark:200,bids:[{price:200,shares:1000}],asks:[{price:201,shares:1000}]})),{...DEFAULT_SETTINGS},now).find(p=>p.long.id==='a')!;
  assert.ok(Math.abs(p.longLeg.openFee!-3)<1e-12);assert.ok(Math.abs(p.longLeg.closeFee!-2.97)<1e-12);
  assert.equal(p.shortLeg.openFee,3.75);assert.ok(Math.abs(p.shortLeg.closeFee!-3.76875)<1e-12);
  assert.ok(Math.abs(p.feeTotal!-13.48875)<1e-12);assert.equal(p.spreadTotal,75);
  assert.equal(p.residualReserve,5);assert.equal(p.exitReserve,10);assert.equal(p.bufferReserve,5);
  assert.equal(p.reserveTotal,20);assert.ok(Math.abs(p.allCosts!-108.48875)<1e-10);
  assert.equal(p.longLeg.feeEstimated,false);
- const noReserves=calculateAnnualFundingPairs(snap(market('a',{fee:.0006}),market('b',{fee:.00075,mark:200,bids:[{price:200,shares:100}],asks:[{price:201,shares:100}]})),settings,now).find(p=>p.long.id==='a')!;
+ const noReserves=calculateAnnualFundingPairs(snap(market('a',{fee:.0006}),market('b',{fee:.00075,mark:200,bids:[{price:200,shares:1000}],asks:[{price:201,shares:1000}]})),settings,now).find(p=>p.long.id==='a')!;
  assert.equal(noReserves.reserveTotal,0);assert.equal(p.allCosts!-noReserves.allCosts!,20);
 });
 test('zero public fees stay zero, missing fees use bps/10000, and depth or FX gaps never invent total cost',()=>{
@@ -56,7 +56,7 @@ test('USDC bid/ask conversion costs are in the roundtrip once, with fees on conv
  assert.ok(Math.abs(p.quotedCost!-(p.longLeg.spread!+p.shortLeg.spread!+9.049095))<1e-9);
 });
 test('lot rounding leaves cash in the 10000U denominator and each 5000U leg needs depth',()=>{
- const p=calculateAnnualFundingPairs(snap(market('a',{quantityStep:1,asks:[{price:103,shares:100}]}),market('b',{quantityStep:1,bids:[{price:107,shares:100}],asks:[{price:108,shares:100}]})),settings,now).find(p=>p.long.id==='a')!;
+ const p=calculateAnnualFundingPairs(snap(market('a',{quantityStep:1,asks:[{price:103,shares:1000}]}),market('b',{quantityStep:1,bids:[{price:107,shares:1000}],asks:[{price:108,shares:1000}]})),settings,now).find(p=>p.long.id==='a')!;
  assert.ok(p.longLeg.amount!<=5000);assert.ok(p.shortLeg.amount!<=5000);assert.ok(p.totalNotional!<10000);
  assert.equal(p.apr,p.hourly!*8760/10000);
  const thin=calculateAnnualFundingPairs(snap(market('a',{asks:[{price:100,shares:20}]}),market('b')),settings,now).find(p=>p.long.id==='a')!;
@@ -64,7 +64,7 @@ test('lot rounding leaves cash in the 10000U denominator and each 5000U leg need
 });
 test('funding cashflow uses matched shares, signed rates, mark notionals and discrete counts',()=>{
  const rows=calculateFundingPairs(snap(market('a',{funding:.01}),market('b',{funding:.02})),settings,now);const p=rows.find(p=>p.long.id==='a')!;
- assert.equal(p.shares,10);assert.equal(p.scheduled,10);assert.equal(p.continuous,1.25);assert.equal(p.allCosts,20);assert.equal(p.netFunding,-10);assert.equal(p.reasons.length,0);
+ assert.equal(p.shares,10);assert.equal(p.scheduled,10);assert.equal(p.continuous,1.25);assert.equal(p.allCosts,20);assert.equal(p.netFunding,-10);assert.ok(p.reasons.some(r=>r.startsWith('\u5bb9\u91cf\u00b7')));
 });
 test('no settlement inside horizon earns zero, even when continuous funding looks positive',()=>{
  const p=calculateFundingPairs(snap(market('a',{funding:0}),market('b',{funding:.1})),{...settings,holdHours:.1},now).find(p=>p.long.id==='a')!;
@@ -75,7 +75,7 @@ test('negative long funding receives and normalization can reverse naive high/lo
  const q=calculateFundingPairs(snap(market('a',{funding:.001,fundingHours:1}),market('b',{funding:.002,fundingHours:8})),settings,now).find(p=>p.long.id==='a')!;assert.ok(q.hourly!<0);
 });
 test('entry cross-venue price gap is not booked as a funding profit',()=>{
- const p=calculateFundingPairs(snap(market('a',{funding:0}),market('b',{funding:0,mark:200,bids:[{price:199,shares:100}],asks:[{price:200,shares:100}]})),settings,now).find(p=>p.long.id==='a')!;
+ const p=calculateFundingPairs(snap(market('a',{funding:0}),market('b',{funding:0,mark:200,bids:[{price:199,shares:1000}],asks:[{price:200,shares:1000}]})),settings,now).find(p=>p.long.id==='a')!;
  assert.ok(p.gross!>900);assert.equal(p.netFunding,-20);
 });
 test('unknown schedules, historical/stale rates, near-settlement risk and missing FX are explicit',()=>{

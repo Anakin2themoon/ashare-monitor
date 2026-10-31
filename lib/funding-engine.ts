@@ -2,6 +2,7 @@ import {DATA_POLICY} from '../scripts/data-policy.mjs';
 import type {Market,Settings,Snapshot} from './market-types';
 import {calculatePairs,vwap} from './spread-engine.ts';
 import {tradingFee} from '../scripts/trading-fees.mjs';
+import {marketCapacity,capacityLevels} from './market-capacity.ts';
 export const FUNDING_CAPITAL=10000;
 export const FUNDING_LEG_BUDGET=5000;
 // Fixed capital, no compounding; costs cover one complete annual round trip.
@@ -18,10 +19,12 @@ export function calculateAnnualFundingPairs(snap:Snapshot,s:Settings,now=Date.no
  return calculateFundingPairs(snap,{...s,budget:FUNDING_LEG_BUDGET,holdHours:365*24},now).map(p=>{
   // Recheck sizes independently: equal U budgets need not imply equal share quantities.
   const sizingReasons=new Set(['不支持的数量步长','目标规模深度不足','小于最小下单量','市价单限额为0，IOC路径待核','超过单笔数量限制','小于最小名义金额','当前反向平仓深度不足']);
-  const reasons=p.reasons.filter(r=>!sizingReasons.has(r));
+  const reasons=p.reasons.filter(r=>!sizingReasons.has(r)&&!r.startsWith('容量·'));
+  const capacity={long:marketCapacity(p.long,snap,'LONG',FUNDING_LEG_BUDGET,now),short:marketCapacity(p.short,snap,'SHORT',FUNDING_LEG_BUDGET,now)};
+  for(const [m,c]of [[p.long,capacity.long],[p.short,capacity.short]] as const)for(const r of c.reasons)reasons.push('容量·'+m.venue+'：'+r);
   const factor=(m:Market,receipt:boolean)=>m.quote==='USDT'?1:snap.fx?(receipt?snap.fx.bid:snap.fx.ask):null;
   const leg=(m:Market,isLong:boolean)=>{
-   const entryLevels=isLong?m.asks:m.bids,exitLevels=isLong?m.bids:m.asks;
+   const entryLevels=capacityLevels(m,isLong),exitLevels=capacityLevels(m,!isLong);
    const entryFX=factor(m,!isLong),exitFX=factor(m,isLong),step=m.quantityStep;
    const top=entryLevels[0]?.price;
    let shares=top&&entryFX&&step?Math.floor((FUNDING_LEG_BUDGET/(top*entryFX)+1e-10)/step)*step:0;
@@ -56,7 +59,8 @@ export function calculateAnnualFundingPairs(snap:Snapshot,s:Settings,now=Date.no
   const reserveTotal=residualReserve!==null&&exitReserve!==null&&bufferReserve!==null?residualReserve+exitReserve+bufferReserve:null;
   const allCosts=quotedCost!==null&&reserveTotal!==null?quotedCost+reserveTotal:null;
   const hourly=longLeg.hourly!==null&&shortLeg.hourly!==null?longLeg.hourly+shortLeg.hourly:null;
-  return {...p,longLeg,shortLeg,totalNotional,feeTotal,spreadTotal,quotedCost,reserveBase,residualReserve,exitReserve,bufferReserve,reserveTotal,allCosts,hourly,capital:FUNDING_CAPITAL,shareExposure:longLeg.shares-shortLeg.shares,...annualFunding(hourly,FUNDING_CAPITAL,allCosts),reasons:[...new Set(reasons)]};
+  const maxLegU=capacity.long.maxU!==null&&capacity.short.maxU!==null?Math.min(capacity.long.maxU,capacity.short.maxU):null;
+  return {...p,capacity,longLeg,shortLeg,maxLegU,totalCapacityU:maxLegU===null?null:2*maxLegU,totalNotional,feeTotal,spreadTotal,quotedCost,reserveBase,residualReserve,exitReserve,bufferReserve,reserveTotal,allCosts,hourly,capital:FUNDING_CAPITAL,shareExposure:longLeg.shares-shortLeg.shares,...annualFunding(hourly,FUNDING_CAPITAL,allCosts),reasons:[...new Set(reasons)]};
  }).sort((a,b)=>(a.reasons.length?1:0)-(b.reasons.length?1:0)||(b.netApr??-Infinity)-(a.netApr??-Infinity));
 }
 export function settlementCount(next:number|null|undefined,hours:number|null,holdHours:number,now:number):number|null{
@@ -84,7 +88,7 @@ export function calculateFundingPairs(snap:Snapshot,s:Settings,now=Date.now()){
   const scheduled=nl!==null&&ns!==null&&lp!==null&&sp!==null?lp*nl+sp*ns:null;
   if(scheduled===null)notes.push('结算时间不完整，仅连续费率情景');
   for(const m of [long,short])if(m.fundingNext&&m.fundingNext>now&&m.fundingNext-now<60000)reasons.push(m.venue+'距结算不足60秒，入场持仓资格不确定');
-  const closeLong=vwap(long.bids,p.shares),closeShort=vwap(short.asks,p.shares);
+  const closeLong=vwap(capacityLevels(long,false),p.shares),closeShort=vwap(capacityLevels(short,true),p.shares);
   if(closeLong===null||closeShort===null)reasons.push('当前反向平仓深度不足');
   const bidFX=fx(long,true),askFX=fx(short,false);
   const spread=closeLong!==null&&closeShort!==null&&bidFX&&askFX&&p.buyPrice!==null&&p.sellPrice!==null?p.shares*(p.buyPrice-closeLong*bidFX+closeShort*askFX-p.sellPrice):null;

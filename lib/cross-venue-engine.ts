@@ -1,3 +1,4 @@
+import {capacityLevels} from './market-capacity.ts';
 import type {Market,Settings,Snapshot} from './market-types';
 import {calculateFundingPairs,settlementCount} from './funding-engine.ts';
 import {vwap} from './spread-engine.ts';
@@ -10,7 +11,7 @@ export function calculateCrossVenuePairs(snap:Snapshot,s:Settings,now=Date.now()
   if([p.buy,p.sell].some(m=>m.quote==='USDC')&&(snap.fx?.sourceTime??0)>now+5000)reasons.push('兑换行情时钟超前');
   const fx=(m:Market,receipt:boolean)=>m.quote==='USDT'?1:snap.fx?(receipt?snap.fx.bid:snap.fx.ask):null;
   const leg=(m:Market,isLong:boolean)=>{
-   const entry=isLong?p.buyPrice:p.sellPrice,close=vwap(isLong?m.bids:m.asks,p.shares),conversion=fx(m,isLong);
+   const entry=isLong?p.buyPrice:p.sellPrice,close=vwap(capacityLevels(m,!isLong),p.shares),conversion=fx(m,isLong);
    const exit=close!==null&&conversion!==null?close*conversion:null;
    const feeRate=m.fee??s.feeBps/10000;
    const openFee=entry!==null?p.shares*entry*feeRate:null,closeFee=exit!==null?p.shares*exit*feeRate:null;

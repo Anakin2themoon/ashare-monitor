@@ -1,7 +1,8 @@
 import {DATA_POLICY} from '../scripts/data-policy.mjs';
 import type { Market, Settings, Snapshot } from './market-types';
 import {tradingFee} from '../scripts/trading-fees.mjs';
-export type Pair = { id: string; asset: string; buy: Market; sell: Market; shares: number; buyPrice: number | null; sellPrice: number | null; gapPct: number | null; gross: number | null; fees: number | null; funding: number | null; net: number | null; reasons: string[]; costs: { residual: number; exit: number; buffer: number }; };
+import {marketCapacity,capacityLevels} from './market-capacity.ts';
+export type Pair = { id: string; asset: string; buy: Market; sell: Market; shares: number; buyPrice: number | null; sellPrice: number | null; gapPct: number | null; gross: number | null; fees: number | null; funding: number | null; net: number | null; reasons: string[]; capacity:{buy:ReturnType<typeof marketCapacity>;sell:ReturnType<typeof marketCapacity>}; costs: { residual: number; exit: number; buffer: number }; };
 const finitePositive = (x: number) => Number.isFinite(x) && x > 0;
 export function vwap(levels: {price:number; shares:number}[], shares: number): number | null {
   if (!finitePositive(shares)) return null;
@@ -55,8 +56,8 @@ export function calculatePairs(snap: Snapshot, s: Settings, now=Date.now()): Pai
       const step=Math.max(...steps,0.01);
       if(steps.some(x=>Math.abs(Math.log10(x)-Math.round(Math.log10(x)))>1e-8))reasons.push('不支持的数量步长');
       let q=p&&cb?Math.floor((s.budget/(p*cb)+1e-10)/step)*step:0;
-      let ap=vwap(buy.asks,q),bp=vwap(sell.bids,q);
-      if(ap&&cb&&q*ap*cb>s.budget){q=Math.floor((s.budget/(ap*cb)+1e-10)/step)*step;ap=vwap(buy.asks,q);bp=vwap(sell.bids,q);}
+      let ap=vwap(capacityLevels(buy,true),q),bp=vwap(capacityLevels(sell,false),q);
+      if(ap&&cb&&q*ap*cb>s.budget){q=Math.floor((s.budget/(ap*cb)+1e-10)/step)*step;ap=vwap(capacityLevels(buy,true),q);bp=vwap(capacityLevels(sell,false),q);}
       if(ap===null||bp===null||q<=0)reasons.push('目标规模深度不足');
       if(q<(buy.minShares??0)||q<(sell.minShares??0))reasons.push('小于最小下单量');
       if(buy.maxShares===0||sell.maxShares===0)reasons.push('市价单限额为0，IOC路径待核');
@@ -74,7 +75,9 @@ export function calculatePairs(snap: Snapshot, s: Settings, now=Date.now()): Pai
       const base=notion!==null?notion/2:0;
       const costs={residual:base*s.residualBps/10000,exit:base*s.exitBps/10000,buffer:base*s.bufferBps/10000};
       const net=gross!==null&&fees!==null&&funding!==null?gross-fees+funding-costs.residual-costs.exit-costs.buffer:null;
-      results.push({id:buy.id+'>'+sell.id,asset:asset.id,buy,sell,shares:q,buyPrice:a,sellPrice:b,gapPct,gross,fees,funding,net,reasons:[...new Set(reasons)],costs});
+      const capacity={buy:marketCapacity(buy,snap,'LONG',s.budget,now),sell:marketCapacity(sell,snap,'SHORT',q*(sell.bids[0]?.price??0)*(cs??0),now)};
+      for(const [leg,c]of [[buy,capacity.buy],[sell,capacity.sell]] as const)for(const r of c.reasons)reasons.push('容量·'+leg.venue+'：'+r);
+      results.push({id:buy.id+'>'+sell.id,asset:asset.id,buy,sell,shares:q,buyPrice:a,sellPrice:b,gapPct,gross,fees,funding,net,reasons:[...new Set(reasons)],capacity,costs});
     }
   }
   return results.sort((a,b)=>(a.reasons.length?1:0)-(b.reasons.length?1:0)||(b.net??-Infinity)-(a.net??-Infinity));

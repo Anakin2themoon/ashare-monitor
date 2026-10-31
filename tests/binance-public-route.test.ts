@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { binancePublicUrl } from '../scripts/binance-public-route.mjs';
 test('Binance local transport accepts only supported public market-data reads',()=>{
- for(const p of ['exchangeInfo','ticker/bookTicker','premiumIndex','fundingInfo'])assert.equal(binancePublicUrl('/fapi/v1/'+p),'https://fapi.binance.com/fapi/v1/'+p);
+ for(const p of ['exchangeInfo','ticker/bookTicker','ticker/24hr','premiumIndex','fundingInfo'])assert.equal(binancePublicUrl('/fapi/v1/'+p),'https://fapi.binance.com/fapi/v1/'+p);
  assert.equal(binancePublicUrl('/fapi/v1/depth?symbol=CXMTUSDT&limit=100'),'https://fapi.binance.com/fapi/v1/depth?symbol=CXMTUSDT&limit=100');
  assert.equal(binancePublicUrl('/fapi/v1/premiumIndex?symbol=NVDAUSDT'),'https://fapi.binance.com/fapi/v1/premiumIndex?symbol=NVDAUSDT');
  assert.equal(binancePublicUrl('/fapi/v1/premiumIndex?symbol=ZHONGJIUSDT'),'https://fapi.binance.com/fapi/v1/premiumIndex?symbol=ZHONGJIUSDT');

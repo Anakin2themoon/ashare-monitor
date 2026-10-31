@@ -4,7 +4,7 @@ import {limitThrough} from '../lib/paper-limit-orders.ts';import {makerTradingFe
 import type {Snapshot,Market} from '../lib/market-types.ts';
 const start=Date.parse('2026-10-31T02:00:00Z');
 function frame(now:number,gap=.03,asset='CXMT'):SuiteFrame{
- const m:Market={id:'Binance:'+asset,asset,venue:'Binance',symbol:asset+'USDT',quote:'USDT',bids:[{price:100*(1+gap),shares:10000}],asks:[{price:100*(1+gap)+.1,shares:10000}],sourceTime:now,receivedAt:now,status:'trading',mapping:'verified',fee:.0009,makerFee:.0001,funding:.00001,fundingHours:1,fundingObservedAt:now,fundingKind:'predicted',fundingNext:now+1800000,mark:100,index:100,evidence:'fixture',priceTick:.01,quantityStep:.001,minShares:.001,maxShares:1000,minNotional:1};
+ const m:Market={id:'Binance:'+asset,asset,venue:'Binance',symbol:asset+'USDT',quote:'USDT',bids:[{price:100*(1+gap),shares:10000}],asks:[{price:100*(1+gap)+.1,shares:10000}],sourceTime:now,receivedAt:now,status:'trading',mapping:'verified',fee:.0009,makerFee:.0001,funding:.00001,fundingHours:1,fundingObservedAt:now,fundingKind:'predicted',fundingNext:now+1800000,mark:100,index:100,evidence:'fixture',priceTick:.01,activity:{notional:1e9,quote:'USDT',observedAt:now,window:'rolling24h',source:'fixture'},quantityStep:.001,minShares:.001,maxShares:1000,minNotional:1};
  const cn:Snapshot={at:now,assets:[{id:asset,name:asset,code:'688825.SH',gate:'',sector:'test',region:'CN',currency:'CNY'}],aquotes:{[asset]:{price:666,bid:null,ask:null,sourceTime:Date.parse('2026-10-30T07:00:00Z'),receivedAt:now,source:'fixture'}},markets:[m],fx:null,health:[],mode:'live',pollingSeconds:60};return {now,cn,prints:[],errors:[]};
 }
 function pending(){let s=initialSuite(start);for(let i=0;i<3;i++)s=advanceSuite(s,frame(start+i*60000));return s;}
