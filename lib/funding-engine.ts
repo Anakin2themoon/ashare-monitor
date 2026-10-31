@@ -1,6 +1,6 @@
 import {DATA_POLICY} from '../scripts/data-policy.mjs';
 import type {Market,Settings,Snapshot} from './market-types';
-import {calculatePairs,vwap} from './spread-engine.ts';
+import {calculatePairs,vwap,pairLevels,type LiquidityPolicy} from './spread-engine.ts';
 import {tradingFee} from '../scripts/trading-fees.mjs';
 import {marketCapacity,capacityLevels} from './market-capacity.ts';
 export const FUNDING_CAPITAL=10000;
@@ -67,8 +67,8 @@ export function settlementCount(next:number|null|undefined,hours:number|null,hol
  if(!next||!hours||hours<=0||!Number.isFinite(next)||next<=now||next-now>hours*3600000+60000)return null;
  const end=now+holdHours*3600000;return next>end?0:Math.floor((end-next)/(hours*3600000))+1;
 }
-export function calculateFundingPairs(snap:Snapshot,s:Settings,now=Date.now()){
- return calculatePairs(snap,s,now).map(p=>{
+export function calculateFundingPairs(snap:Snapshot,s:Settings,now=Date.now(),liquidity:LiquidityPolicy='legacy'){
+ return calculatePairs(snap,s,now,liquidity).map(p=>{
   const reasons=[...p.reasons],notes:string[]=[];const long=p.buy,short=p.sell;
   for(const m of [long,short]){
    if(m.fundingKind!=='predicted')reasons.push(m.venue+'缺少下一期预估费率');
@@ -88,7 +88,7 @@ export function calculateFundingPairs(snap:Snapshot,s:Settings,now=Date.now()){
   const scheduled=nl!==null&&ns!==null&&lp!==null&&sp!==null?lp*nl+sp*ns:null;
   if(scheduled===null)notes.push('结算时间不完整，仅连续费率情景');
   for(const m of [long,short])if(m.fundingNext&&m.fundingNext>now&&m.fundingNext-now<60000)reasons.push(m.venue+'距结算不足60秒，入场持仓资格不确定');
-  const closeLong=vwap(capacityLevels(long,false),p.shares),closeShort=vwap(capacityLevels(short,true),p.shares);
+  const closeLong=vwap(pairLevels(long,false,liquidity),p.shares),closeShort=vwap(pairLevels(short,true,liquidity),p.shares);
   if(closeLong===null||closeShort===null)reasons.push('当前反向平仓深度不足');
   const bidFX=fx(long,true),askFX=fx(short,false);
   const spread=closeLong!==null&&closeShort!==null&&bidFX&&askFX&&p.buyPrice!==null&&p.sellPrice!==null?p.shares*(p.buyPrice-closeLong*bidFX+closeShort*askFX-p.sellPrice):null;

@@ -26,10 +26,10 @@ export function auditReturnedGrid(series){
 // across an uncertain transition is silently filled in.
 export function auditHistoryWindows(series){
  const grid=auditReturnedGrid(series),coverage=[...grid.coverage],windows={};
- for(const days of [30,14]){
-  const start=series.end-days*DAY;if(start<series.start)continue;
-  const audit=auditReturnedGrid({...series,start,events:series.events.filter(e=>e.at>=start&&e.at<series.end)});windows[days]=audit;
-  if(!covered({coverage},start,series.end))coverage.push(...audit.coverage);
+ for(const end of [...new Set([series.end,Math.floor(series.end/DAY)*DAY])])for(const days of [90,60,30,14,7]){
+  const start=end-days*DAY;if(start<series.start)continue;
+  const audit=auditReturnedGrid({...series,start,end,events:series.events.filter(e=>e.at>=start&&e.at<end)});windows[end===series.end?days:days+':utc']=audit;
+  if(!covered({coverage},start,end))coverage.push(...audit.coverage);
  }
  return {...grid,coverage,windows};
 }

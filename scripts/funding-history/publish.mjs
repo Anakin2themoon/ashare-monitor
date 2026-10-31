@@ -1,3 +1,4 @@
+import {ARCHIVE_POLICY_VERSION,RANKING_POLICY_VERSION} from './policy.mjs';
 import path from 'node:path';import {fileURLToPath} from 'node:url';
 import {readJson,atomicJson,cacheKey} from './cache.mjs';import {cleanHistorySeries} from '../../lib/funding-history-storage.ts';
 import {attestHistorySemantics,HISTORY_NORMALIZATION_VERSION} from './semantics.mjs';
@@ -16,11 +17,11 @@ export async function publishCachedHistory({forceAssets=[]}={}){
  for(const item of instruments){const key=cacheKey(item);try{const raw=await readJson(path.join(directory,key+'.json'));if(raw)byKey[key]=cleanHistorySeries(attestHistorySemantics({...raw,quote:raw.quote??item.quote}));}catch(e){errors.push(key+': '+e.message);}}
  const {ready,pending}=readyHistoryBatches(instruments,byKey),receiptFile=path.join(directory,'upload-receipts.json'),receipts=await readJson(receiptFile)??{};let uploaded=0,batches=0;
  for(const batch of ready){
-  if(!forceAssets.includes(batch.asset)&&batch.series.every(data=>receipts[cacheKey(data)]?.updatedAt>=data.updatedAt&&receipts[cacheKey(data)]?.normalizationVersion===HISTORY_NORMALIZATION_VERSION))continue;
+  if(!forceAssets.includes(batch.asset)&&batch.series.every(data=>receipts[cacheKey(data)]?.updatedAt>=data.updatedAt&&receipts[cacheKey(data)]?.normalizationVersion===HISTORY_NORMALIZATION_VERSION&&receipts[cacheKey(data)]?.archivePolicyVersion===ARCHIVE_POLICY_VERSION&&receipts[cacheKey(data)]?.rankingPolicyVersion===RANKING_POLICY_VERSION))continue;
   const response=await fetch('https://ashare.date/api/funding/history',{method:'POST',headers:{Authorization:'Bearer '+config.ingestKey,'Content-Type':'application/json'},body:JSON.stringify({series:batch.series,expectedVenues:batch.expectedVenues}),signal:AbortSignal.timeout(15000)});
   if(!response.ok&&response.status!==409){if(response.status===400){errors.push(batch.asset+': invalid batch');continue;}throw Error('History batch upload HTTP '+response.status);}
   if(response.ok){const ack=await response.json();if(!ack.atomic||ack.normalizationVersion!==HISTORY_NORMALIZATION_VERSION)throw Error('History server has not activated atomic normalized ingestion');}
-  for(const data of batch.series)receipts[cacheKey(data)]={updatedAt:data.updatedAt,normalizationVersion:HISTORY_NORMALIZATION_VERSION};uploaded+=batch.series.length;batches++;
+  for(const data of batch.series)receipts[cacheKey(data)]={updatedAt:data.updatedAt,archivePolicyVersion:ARCHIVE_POLICY_VERSION,rankingPolicyVersion:RANKING_POLICY_VERSION,normalizationVersion:HISTORY_NORMALIZATION_VERSION};uploaded+=batch.series.length;batches++;
   await atomicJson(receiptFile,receipts);await new Promise(r=>setTimeout(r,250));
  }
  return {uploaded,batches,pendingAssets:pending.length,errors,receipts:Object.keys(receipts).length};

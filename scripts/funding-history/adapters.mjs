@@ -1,6 +1,6 @@
 import {normalizeEvents,DAY} from './core.mjs';
 import {lighterHistoryVerified,HISTORY_NORMALIZATION_VERSION} from './semantics.mjs';
-import {MAX_HISTORY_DAYS,MAX_HISTORY_PAGES} from './policy.mjs';
+import {MAX_ARCHIVE_DAYS,MAX_HISTORY_PAGES} from './policy.mjs';
 
 export const VENUES=['Binance','Gate','Bitget','trade.xyz','Lighter'];
 const HOUR=3600000;
@@ -67,7 +67,7 @@ export function validateCoverage(events,start,end,{exhausted=false,schedule=[],u
 }
 
 export async function fetchHistory({asset,venue,symbol,marketId,start,end,schedule=[],unitVerified=venue!=='Lighter'||lighterHistoryVerified},{request,maxPages=MAX_HISTORY_PAGES,clock=Date.now,onPage=async()=>{}}={}){
- if(!asset||!VENUES.includes(venue)||!Number.isSafeInteger(start)||!Number.isSafeInteger(end)||end<=start||end-start>MAX_HISTORY_DAYS*DAY||end>clock())throw Error('Invalid bounded historical selection');
+ if(!asset||!VENUES.includes(venue)||!Number.isSafeInteger(start)||!Number.isSafeInteger(end)||end<=start||end-start>MAX_ARCHIVE_DAYS*DAY||end>clock())throw Error('Invalid bounded historical selection');
  if(typeof request!=='function')throw Error('History transport required');
  const requestedAt=clock(),events=[],pages=[];let left=start,right=end,page=1,exhausted=false,error=null;
  try{

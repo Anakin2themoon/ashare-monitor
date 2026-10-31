@@ -1,3 +1,5 @@
+import {tradingFee} from '../scripts/trading-fees.mjs';
+import {pairLevels,type LiquidityPolicy} from './spread-engine.ts';
 import {capacityLevels} from './market-capacity.ts';
 import type {Market,Settings,Snapshot} from './market-types';
 import {calculateFundingPairs,settlementCount} from './funding-engine.ts';
@@ -5,15 +7,16 @@ import {vwap} from './spread-engine.ts';
 
 // Equal share exposure on both legs. These are conditional exit scenarios,
 // not an assertion that an opening basis is an immediately realizable profit.
-export function calculateCrossVenuePairs(snap:Snapshot,s:Settings,now=Date.now()){
- return calculateFundingPairs(snap,s,now).filter(p=>p.buy.venue!==p.sell.venue).map(p=>{
+export function calculateCrossVenuePairs(snap:Snapshot,s:Settings,now=Date.now(),liquidity:LiquidityPolicy='legacy'){
+ if(liquidity==='visible50')snap={...snap,markets:snap.markets.map(m=>m.researchBook?{...m,bids:m.researchBook.bids,asks:m.researchBook.asks,sourceTime:m.researchBook.sourceAt}:m)};
+ return calculateFundingPairs(snap,s,now,liquidity).filter(p=>p.buy.venue!==p.sell.venue).map(p=>{
   const reasons=[...p.reasons];
   if([p.buy,p.sell].some(m=>m.quote==='USDC')&&(snap.fx?.sourceTime??0)>now+5000)reasons.push('兑换行情时钟超前');
   const fx=(m:Market,receipt:boolean)=>m.quote==='USDT'?1:snap.fx?(receipt?snap.fx.bid:snap.fx.ask):null;
   const leg=(m:Market,isLong:boolean)=>{
-   const entry=isLong?p.buyPrice:p.sellPrice,close=vwap(capacityLevels(m,!isLong),p.shares),conversion=fx(m,isLong);
+   const entry=isLong?p.buyPrice:p.sellPrice,close=vwap(pairLevels(m,!isLong,liquidity),p.shares),conversion=fx(m,isLong);
    const exit=close!==null&&conversion!==null?close*conversion:null;
-   const feeRate=m.fee??s.feeBps/10000;
+   const fee=tradingFee(m,s.feeBps/10000),feeRate=fee.rate;
    const openFee=entry!==null?p.shares*entry*feeRate:null,closeFee=exit!==null?p.shares*exit*feeRate:null;
    const base=m.fundingBase==='index'?m.index:m.mark,rate=m.funding,hours=m.fundingHours;
    const sign=isLong?-1:1,fundingFX=fx(m,sign*(rate??0)>=0);
@@ -21,7 +24,7 @@ export function calculateCrossVenuePairs(snap:Snapshot,s:Settings,now=Date.now()
    const hourly=perSettlement!==null&&hours!==null&&Number.isFinite(hours)&&hours>0?perSettlement/hours:null;
    const payments=settlementCount(m.fundingNext,hours,s.holdHours,now);
    const scheduled=perSettlement!==null&&payments!==null?perSettlement*payments:null;
-   return {entry,exit,feeRate,feeEstimated:m.fee===null,openFee,closeFee,perSettlement,hourly,payments,scheduled};
+   return {entry,exit,feeRate,feeEstimated:fee.estimated,openFee,closeFee,perSettlement,hourly,payments,scheduled};
   };
   const longLeg=leg(p.buy,true),shortLeg=leg(p.sell,false);
   if(longLeg.hourly===null||shortLeg.hourly===null)reasons.push('资金费计价基准或周期异常');

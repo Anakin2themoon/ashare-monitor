@@ -1,3 +1,4 @@
+import {fundingDepth} from './funding-depth.ts';
 import {DATA_POLICY} from '../scripts/data-policy.mjs';
 import type { Market, Settings, Snapshot } from './market-types';
 import {tradingFee} from '../scripts/trading-fees.mjs';
@@ -34,7 +35,9 @@ export function marketMid(m: Market, snap: Snapshot, now=Date.now()): number | n
   const factor=buy!==null&&sell!==null?(buy+sell)/2:null;
   return factor ? (m.bids[0].price+m.asks[0].price)/2*factor : null;
 }
-export function calculatePairs(snap: Snapshot, s: Settings, now=Date.now()): Pair[] {
+export type LiquidityPolicy='legacy'|'visible50';
+export function pairLevels(m:Market,buy:boolean,policy:LiquidityPolicy='legacy'){return policy==='legacy'?capacityLevels(m,buy):(buy?m.asks:m.bids);}
+export function calculatePairs(snap: Snapshot, s: Settings, now=Date.now(),liquidity:LiquidityPolicy='legacy'): Pair[] {
   const results:Pair[]=[];
   for(const asset of snap.assets){
     const markets=snap.markets.filter(m=>m.asset===asset.id);
@@ -53,11 +56,14 @@ export function calculatePairs(snap: Snapshot, s: Settings, now=Date.now()): Pai
       if((buy.bids[0]&&buy.asks[0]&&buy.bids[0].price>=buy.asks[0].price)||(sell.bids[0]&&sell.asks[0]&&sell.bids[0].price>=sell.asks[0].price))reasons.push('盘口交叉或锁定');
       // Common share lattice: all supported quantities are powers of ten; reject other grids until explicitly supported.
       const steps=[buy.quantityStep,sell.quantityStep].filter((x):x is number=>!!x);
-      const step=Math.max(...steps,0.01);
+      const step=Math.max(...steps,liquidity==='legacy'?0.01:0.00000001);
       if(steps.some(x=>Math.abs(Math.log10(x)-Math.round(Math.log10(x)))>1e-8))reasons.push('不支持的数量步长');
-      let q=p&&cb?Math.floor((s.budget/(p*cb)+1e-10)/step)*step:0;
-      let ap=vwap(capacityLevels(buy,true),q),bp=vwap(capacityLevels(sell,false),q);
-      if(ap&&cb&&q*ap*cb>s.budget){q=Math.floor((s.budget/(ap*cb)+1e-10)/step)*step;ap=vwap(capacityLevels(buy,true),q);bp=vwap(capacityLevels(sell,false),q);}
+      const otherAsk=sell.asks[0]?.price,otherFX=conversion(sell,snap,now,s.ttlSeconds,'buy');
+      const reference=liquidity==='visible50'&&p&&cb&&otherAsk&&otherFX?Math.max(p*cb,otherAsk*otherFX):p&&cb?p*cb:null;
+      let q=reference?Math.floor((s.budget/reference+1e-10)/step)*step:0;
+      if(liquidity==='visible50'&&cb&&otherFX)for(let i=0;i<12;i++){const x=vwap(buy.asks,q),y=vwap(sell.asks,q);if(x===null||y===null)break;const highest=Math.max(x*cb,y*otherFX);if(q*highest<=s.budget+1e-9)break;const next=Math.floor((s.budget/highest+1e-10)/step)*step;if(next>=q)break;q=next;}
+      let ap=vwap(pairLevels(buy,true,liquidity),q),bp=vwap(pairLevels(sell,false,liquidity),q);
+      if(ap&&cb&&q*ap*cb>s.budget){q=Math.floor((s.budget/(ap*cb)+1e-10)/step)*step;ap=vwap(pairLevels(buy,true,liquidity),q);bp=vwap(pairLevels(sell,false,liquidity),q);}
       if(ap===null||bp===null||q<=0)reasons.push('目标规模深度不足');
       if(q<(buy.minShares??0)||q<(sell.minShares??0))reasons.push('小于最小下单量');
       if(buy.maxShares===0||sell.maxShares===0)reasons.push('市价单限额为0，IOC路径待核');
@@ -76,6 +82,7 @@ export function calculatePairs(snap: Snapshot, s: Settings, now=Date.now()): Pai
       const costs={residual:base*s.residualBps/10000,exit:base*s.exitBps/10000,buffer:base*s.bufferBps/10000};
       const net=gross!==null&&fees!==null&&funding!==null?gross-fees+funding-costs.residual-costs.exit-costs.buffer:null;
       const capacity={buy:marketCapacity(buy,snap,'LONG',s.budget,now),sell:marketCapacity(sell,snap,'SHORT',q*(sell.bids[0]?.price??0)*(cs??0),now)};
+      if(liquidity==='visible50')for(const [key,m] of [['buy',buy],['sell',sell]] as const){const d=fundingDepth(m,snap,now,s.budget);const errors=[...d.reasons,...(!d.buy.targetCovered||!d.sell.targetCovered?['0.5%范围内目标开仓或退出未核']:[])];capacity[key]={...capacity[key],maxU:d.buy.amountU!==null&&d.sell.amountU!==null?Math.min(d.buy.amountU,d.sell.amountU):null,bottleneck:'中间价±0.5%已观测深度（完整上限须另核覆盖）',eligible:errors.length===0,reasons:errors};}
       for(const [leg,c]of [[buy,capacity.buy],[sell,capacity.sell]] as const)for(const r of c.reasons)reasons.push('容量·'+leg.venue+'：'+r);
       results.push({id:buy.id+'>'+sell.id,asset:asset.id,buy,sell,shares:q,buyPrice:a,sellPrice:b,gapPct,gross,fees,funding,net,reasons:[...new Set(reasons)],capacity,costs});
     }

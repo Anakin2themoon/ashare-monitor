@@ -11,7 +11,7 @@ test('atomic history ingestion rejects duplicate venues, mismatched securities a
  const a=fixture(),b={...fixture(),venue:'Gate',symbol:'NVDA_USDT'},batch={series:[a,b],expectedVenues:['Binance','Gate']};
  const good=cleanHistoryBatch(batch,end+2000);assert.equal(good.atomic,true);assert.equal(good.series.length,2);
  for(const change of [{series:[a,a]},{series:[a,{...b,end:end-3600000}]},{series:[a,{...b,asset:'TSLA',symbol:'TSLA_USDT'}]},{expectedVenues:['Binance']},{expectedVenues:['Binance','Lighter']}])assert.throws(()=>cleanHistoryBatch({...batch,...change},end+2000));
- const normalized=cleanHistorySeries(a,end+2000);assert.equal(historyIsNewer({updatedAt:a.updatedAt,normalizationVersion:1},normalized),true);assert.equal(historyIsNewer({updatedAt:a.updatedAt,normalizationVersion:normalized.normalizationVersion,mappingPolicyVersion:normalized.mappingPolicyVersion,unitVerified:true},normalized),false);assert.equal(historyIsNewer({updatedAt:a.updatedAt+1,normalizationVersion:1},normalized),false);
+ const normalized=cleanHistorySeries(a,end+2000);assert.equal(historyIsNewer({updatedAt:a.updatedAt,normalizationVersion:1},normalized),true);assert.equal(historyIsNewer({updatedAt:a.updatedAt,normalizationVersion:normalized.normalizationVersion,mappingPolicyVersion:normalized.mappingPolicyVersion,archivePolicyVersion:normalized.archivePolicyVersion,unitVerified:true},normalized),false);assert.equal(historyIsNewer({updatedAt:a.updatedAt+1,normalizationVersion:1},normalized),false);
 });
 test('verified funding units do not promote observation-only CXMT/Lighter share identity',()=>{
  const raw={...fixture(),asset:'CXMT',venue:'Lighter',symbol:'CXMT',marketId:217,quote:'USDC'};
@@ -31,5 +31,5 @@ test('history storage chunks stay below DO limits and missing fragments fail clo
 test('a 90-day hourly archive remains bounded and round-trips through chunked storage',async()=>{
  const raw={...fixture(),end:start+90*86400000,updatedAt:start+90*86400000+1000,requestedAt:start+90*86400000+1000};raw.events=Array.from({length:2160},(_,i)=>({at:start+i*3600000,rate:.00001,kind:'Regular'}));raw.pages=[];
  const data=cleanHistorySeries(raw,raw.end+2000),writes=historyStorageWrites(data);assert.equal(data.events.length,2160);assert.ok(data.coverage.some(c=>c.start===raw.start&&c.end===raw.end));for(const v of Object.values(writes))assert.ok(Buffer.byteLength(JSON.stringify(v))<128*1024);assert.deepEqual(await readHistorySeries('NVDA','Binance',async k=>writes[k]),data);
- assert.throws(()=>cleanHistorySeries({...raw,start:raw.start-86400000},raw.end+2000));
+ assert.throws(()=>cleanHistorySeries({...raw,start:raw.start-4*86400000},raw.end+2000));
 });

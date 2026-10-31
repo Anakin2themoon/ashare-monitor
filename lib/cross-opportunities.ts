@@ -17,5 +17,5 @@ export function rankCrossOpportunities(pairs:CrossVenuePair[],mode:CrossMode){
  const compare=(a:CrossVenuePair,b:CrossVenuePair)=>Number(crossAssessment(b,mode).valid)-Number(crossAssessment(a,mode).valid)||score(b)-score(a)||a.id.localeCompare(b.id);
  const groups=new Map<string,CrossVenuePair[]>();
  for(const p of pairs){const key=JSON.stringify([p.asset,[p.buy.id,p.sell.id].sort()]);const group=groups.get(key)??[];group.push(p);groups.set(key,group);}
- return [...groups].map(([key,directions])=>{const sorted=[...directions].sort(compare);return {key,best:sorted[0],reverse:sorted.find(p=>p.buy.id===sorted[0].sell.id&&p.sell.id===sorted[0].buy.id),directions:sorted};}).sort((a,b)=>compare(a.best,b.best));
+ return [...groups].map(([key,directions])=>{const sorted=[...directions].sort(compare);return {key,best:sorted[0],priceBest:[...directions].filter(p=>p.gapPct!==null&&Number.isFinite(p.gapPct)&&!p.reasons.some(r=>/证券|市场不可|盘口过期|缺少源时间|源时间|时钟超前|报价相差|汇率不可|盘口交叉|目标规模深度不足/.test(r))).sort((a,b)=>b.gapPct!-a.gapPct!)[0]??null,reverse:sorted.find(p=>p.buy.id===sorted[0].sell.id&&p.sell.id===sorted[0].buy.id),directions:sorted};}).sort((a,b)=>compare(a.best,b.best));
 }

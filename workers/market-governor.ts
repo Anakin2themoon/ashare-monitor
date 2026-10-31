@@ -1,3 +1,4 @@
+import {RANKING_POLICY_VERSION} from '../scripts/funding-history/policy.mjs';
 import {fixedPairDirections} from '../scripts/funding-history/fixed-directions.mjs';
 import {binanceStorageWrites,readBinanceStorage} from '../lib/binance-storage';
 import {historicalPaperCandidates} from '../scripts/funding-history/paper-cohort.mjs';
@@ -118,10 +119,10 @@ export class MarketGovernor extends DurableObject<Cloudflare.Env> {
     try{
      const batch=cleanHistoryBatch(JSON.parse(text)),data=batch.series[0],indexKey='history-index:'+data.asset,previous=await this.ctx.storage.get<Record<string,any>>(indexKey)??{},index:Record<string,any>=batch.atomic?{}:{...previous},writes:Record<string,unknown>={};let changed=false;
      for(const item of batch.series){const old=await this.ctx.storage.get(`history:${item.asset}:${item.venue}`);if(old&&(old as any).updatedAt>item.updatedAt)return new Response('Out of order',{status:409});changed=historyIsNewer(old,item)||changed;Object.assign(writes,historyStorageWrites(item));index[item.venue]={updatedAt:item.updatedAt,start:item.start,end:item.end,count:item.events.length,exhausted:item.exhausted,error:item.error,coverage:item.coverage};}
-     if(!changed&&previous.fixedPairWindowsVersion===1)return new Response('Already stored',{status:409});
+     if(!changed&&previous.rankingPolicyVersion===RANKING_POLICY_VERSION&&previous.rankingAsOf===Math.floor(Date.now()/86400000)*86400000)return new Response('Already stored',{status:409});
      const histories=batch.atomic?batch.series:[...(await Promise.all(HISTORY_VENUES.filter(v=>v!==data.venue).map(v=>readHistorySeries(data.asset,v,k=>this.ctx.storage.get(k))))).filter(Boolean),data];
      index.fixedPairWindowsVersion=1;try{index.fixedPairWindows=fixedPairDirections(histories,data.asset);}catch{index.fixedPairWindows=[];}
-     index.pairs=historyPairSummaries(histories);index.pairsByDays={'30':index.pairs,'60':historyPairSummaries(histories,60),'90':historyPairSummaries(histories,90)};if(batch.atomic)index.batch={start:data.start,end:data.end,venues:batch.series.map((s:any)=>s.venue)};
+     const rankingAsOf=Math.floor(Date.now()/86400000)*86400000;index.rankingAsOf=rankingAsOf;index.rankingPolicyVersion=RANKING_POLICY_VERSION;index.pairs=historyPairSummaries(histories,30,rankingAsOf);index.pairsByDays={'30':index.pairs,'60':historyPairSummaries(histories,60,rankingAsOf),'90':historyPairSummaries(histories,90,rankingAsOf)};if(batch.atomic)index.batch={start:data.start,end:data.end,venues:batch.series.map((s:any)=>s.venue)};
      await this.ctx.storage.put({...writes,[indexKey]:index});return Response.json({ok:true,asset:data.asset,count:batch.series.length,normalizationVersion:data.normalizationVersion,atomic:batch.atomic});
     }catch{return new Response('Invalid history series',{status:400});}
    }

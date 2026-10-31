@@ -69,8 +69,8 @@ export default function Home(){
  useEffect(()=>{void refresh();},[refresh]);
  useEffect(()=>{if(!auto||!['monitor','funding','health'].includes(section))return;return startVisiblePolling(document,refresh,DATA_POLICY.browserMs);},[auto,refresh,section]);
  useEffect(()=>{if(!snapshot||fundingView)return;setPoints(old=>{if(old.some(p=>p.at===snapshot.at))return old;const next=[...old,...snapshot.assets.map(a=>{const m=snapshot.markets.find(m=>m.asset===a.id&&m.venue==='Gate')??snapshot.markets.find(m=>m.asset===a.id);const mid=m?marketMid(m,snapshot,snapshot.at):null,ref=referenceInUsdt(snapshot,a,settings,snapshot.at);return {referenceCode:a.code,at:snapshot.at,asset:a.id,a:ref,mid,gap:mid&&ref?(mid/ref-1)*100:null};})].slice(-2200);try{localStorage.setItem('ashare-observations-v1',JSON.stringify(next));}catch{}return next;});},[snapshot,settings.fx,settings.usdPerUsdt,settings.usdFxMode,fundingView]);
- const [selectedCross,setSelectedCross]=useState(''),[crossMode,setCrossMode]=useState<CrossMode>('carry'),[crossShowAll,setCrossShowAll]=useState(false);
- const crossPairs=useMemo(()=>snapshot&&!fundingView?calculateCrossVenuePairs(snapshot,settings,now):[],[snapshot,settings,now,isUS,fundingView]);
+ const [selectedCross,setSelectedCross]=useState(''),[crossMode,setCrossMode]=useState<CrossMode>('convergence'),[crossShowAll,setCrossShowAll]=useState(true);
+ const crossPairs=useMemo(()=>snapshot&&!fundingView?calculateCrossVenuePairs(snapshot,settings,now,'visible50'):[],[snapshot,settings,now,isUS,fundingView]);
  const pairs=fundingView?[]:crossPairs;
  const valid=pairs.filter(p=>!p.reasons.length),positive=rankCrossOpportunities(crossPairs,crossMode).filter(g=>crossAssessment(g.best,crossMode).positive).map(g=>g.best);
  const selectedOpportunities=rankCrossOpportunities(crossPairs.filter(p=>p.asset===selected),crossMode);
