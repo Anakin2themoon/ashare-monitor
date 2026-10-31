@@ -153,7 +153,7 @@ export class MarketGovernor extends DurableObject<Cloudflare.Env> {
   }
   if(path==='/venues')return this.ctx.blockConcurrencyWhile(async()=>{
    if(request.method==='POST'){
-    const text=await request.text();if(text.length>1000000)return new Response('Payload too large',{status:413});
+    const text=await request.text();if(text.length>3000000)return new Response('Payload too large',{status:413});
     try{const data=JSON.parse(text);if(!validateExtraVenues(data))return new Response('Invalid snapshot',{status:400});const old=await this.ctx.storage.get<{collectedAt:number}>('venues-meta')??await this.ctx.storage.get<{collectedAt:number}>('venues');if(old&&old.collectedAt>=data.collectedAt)return new Response('Out of order',{status:409});await this.ctx.storage.put(venueStorageWrites(data));return Response.json({ok:true});}catch{return new Response('Invalid snapshot',{status:400});}
    }
    const meta=await this.ctx.storage.get<{collectedAt:number}>('venues-meta');if(meta)return Response.json(await readVenueStorage(meta,key=>this.ctx.storage.get(key)),{headers:{'Cache-Control':'no-store'}});const data=await this.ctx.storage.get<Record<string,unknown>>('venues');return data?Response.json({...data,schemaVersion:2},{headers:{'Cache-Control':'no-store'}}):new Response('Not collected yet',{status:503});
