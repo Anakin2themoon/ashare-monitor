@@ -1,3 +1,4 @@
+export type HistoryFundingCandidate={asset:string;long:string;short:string;asOf:number;sources:{days:number;rank:number;asOf:number}[]};
 import {holdingFunding} from './paper-audit.ts';
 import type {Market,Snapshot} from './market-types.ts';
 import {DEFAULT_SETTINGS} from './market-types.ts';
@@ -15,15 +16,15 @@ export const SUITE_POLICY={sampleMs:60000,ttlMs:150000,confirmations:3,spreadTar
 export type BookId='CN'|'US'|'FUNDING';
 export type SpreadMath={referenceU:number;targetExitU:number;grossU:number;openFeeU:number;closeFeeU:number;fundingReserveU:number;netU:number;roi:number;fundingPeriods:number;holdHours:number;targetNative?:number;anchorAt?:number;exitAt?:number};
 export type SuiteLeg={marketId:string;venue:string;symbol:string;quote:string;side:'LONG'|'SHORT';qty:number;entry:number;entryFX:number;notional:number;feeRate:number;exitFeeRate?:number;feeNote?:string;feeEvidence?:string|null;lastPrice:number;lastFX:number;lastAt:number;funding:number;benchmark:number;settlements:Record<string,{benchmark:number;cash:number|null}>};
-export type SuitePosition={id:string;asset:string;openedAt:number;closedAt?:number;status:'OPEN'|'CLOSED';legs:SuiteLeg[];fees:number;gross:number;unrealized:number;stale:boolean;funding:number;benchmark:number;entryGap:number|null;entryApr:number|null;currentApr:number|null;entryMath?:SpreadMath;exitReason?:string;pendingExit?:string;targetBlocked?:string;negativeSamples:number;policyVersion?:number;fundingHourlyU?:number|null;fundingEstimateReason?:string|null};
+export type SuitePosition={id:string;asset:string;openedAt:number;closedAt?:number;status:'OPEN'|'CLOSED';legs:SuiteLeg[];fees:number;gross:number;unrealized:number;stale:boolean;funding:number;benchmark:number;entryGap:number|null;entryApr:number|null;currentApr:number|null;entryMath?:SpreadMath;exitReason?:string;pendingExit?:string;targetBlocked?:string;negativeSamples:number;policyVersion?:number;historyCandidate?:HistoryFundingCandidate;fundingHourlyU?:number|null;fundingEstimateReason?:string|null};
 export type SuiteCandidate={asset:string;direction:string;metric:number|null;reasons:string[];confirmations:number;math?:SpreadMath;monitorGap?:number|null;monitorRank?:number|null};
 export type SuiteBook={id:BookId;capitalTotal?:number;enabled:boolean;halted:boolean;balance:number;equity:number;peak:number;day:string;dayStart:number;fees:number;funding:number;benchmark:number;positions:SuitePosition[];candidates:SuiteCandidate[];signals:Record<string,{count:number;stamp:string}>;cooldown:Record<string,number>};
 type StudyMark={equity:number;balance:number;fees:number;funding:number;open:number;stale:number};
 type StudyDaily={date:string;at:number;books:Record<BookId,StudyMark>};
 type Study={startedAt:number;targetEnd:number;days:30;baseline:Record<BookId,StudyMark>;daily:StudyDaily[];closed:Record<BookId,number>;firstPeriod?:{at:number;books:Record<BookId,StudyMark>;closed:Record<BookId,number>;daily:StudyDaily[]}};
-export type PaperSuite={version:1;orders?:LimitOrder[];feePolicyVersion?:number;strategyPolicyVersion?:number;capacityPolicyVersion?:number;study?:Study;indexAsOf?:{QQQ:string;SPY:string};indexRetrievedAt?:number;indexFresh?:boolean;mode:'paper';enabled:boolean;startedAt:number;lastTick:number;ticks:number;sequence:number;books:Record<BookId,SuiteBook>;events:{id:number;at:number;book:BookId;type:string;message:string}[];feedErrors:string[]};
+export type PaperSuite={version:1;orders?:LimitOrder[];feePolicyVersion?:number;strategyPolicyVersion?:number;capacityPolicyVersion?:number;historyFundingCandidates?:HistoryFundingCandidate[];study?:Study;indexAsOf?:{QQQ:string;SPY:string};indexRetrievedAt?:number;indexFresh?:boolean;mode:'paper';enabled:boolean;startedAt:number;lastTick:number;ticks:number;sequence:number;books:Record<BookId,SuiteBook>;events:{id:number;at:number;book:BookId;type:string;message:string}[];feedErrors:string[]};
 export type SettledPrint={asset:string;venue:string;symbol:string;at:number;rate:number;kind:string;markPrice?:number;verified:boolean};
-export type SuiteFrame={now:number;cn?:Snapshot;us?:Snapshot;funding?:Snapshot;prints:SettledPrint[];errors:string[];legacyOpen?:boolean;indexUniverse?:any};
+export type SuiteFrame={now:number;cn?:Snapshot;us?:Snapshot;funding?:Snapshot;prints:SettledPrint[];errors:string[];historyFundingCandidates?:HistoryFundingCandidate[];legacyOpen?:boolean;indexUniverse?:any};
 export function initialSuite(now=Date.now()):PaperSuite{
  const book=(id:BookId):SuiteBook=>{const capital=id==='FUNDING'?10000:30000;return {id,capitalTotal:capital,enabled:true,halted:false,balance:capital,equity:capital,peak:capital,day:'',dayStart:capital,fees:0,funding:0,benchmark:0,positions:[],candidates:[],signals:{},cooldown:{}};};
  return {version:1,feePolicyVersion:2,mode:'paper',enabled:true,startedAt:now,lastTick:0,ticks:0,sequence:0,books:{CN:book('CN'),US:book('US'),FUNDING:book('FUNDING')},events:[],feedErrors:[]};
@@ -76,18 +77,18 @@ export function spreadMath(snap:Snapshot,m:Market,l:SuiteLeg,reference:number,no
 export function advanceSuite(previous:PaperSuite,f:SuiteFrame):PaperSuite{
  if(previous.mode!=='paper')throw Error('Paper-only suite');if(f.now<=previous.lastTick)return previous;
  const s=structuredClone(previous),now=f.now,c=SUITE_POLICY;s.lastTick=now;s.ticks++;s.feedErrors=f.errors;s.feePolicyVersion=2;
- s.strategyPolicyVersion=8;const orders=s.orders??=[];const index=f.indexUniverse??seedIndex;s.indexFresh=freshPaperIndex(index,now);s.indexAsOf=index.asOf;s.indexRetrievedAt=index.retrievedAt;const allowedUs=new Set<string>(s.indexFresh?index.constituents.map((a:any)=>a.id):[]);
+ s.strategyPolicyVersion=9;const orders=s.orders??=[];const index=f.indexUniverse??seedIndex;s.indexFresh=freshPaperIndex(index,now);s.indexAsOf=index.asOf;s.indexRetrievedAt=index.retrievedAt;const allowedUs=new Set<string>(s.indexFresh?index.constituents.map((a:any)=>a.id):[]);
  if(!s.indexFresh)s.feedErrors=[...s.feedErrors,'指数白名单过期/缺失：停止美股新开仓，继续管理既有持仓'];
  s.study??={startedAt:now,targetEnd:now+30*86400000,days:30,baseline:marks(s.books),daily:[],closed:{CN:0,US:0,FUNDING:0}};
  const ready:{book:BookId;asset:string;score:number;candidate:SuiteCandidate;open:()=>void}[]=[];
  const emit=(book:BookId,type:string,message:string)=>{s.events.push({id:++s.sequence,at:now,book,type,message});};
- s.capacityPolicyVersion=1;
+ s.capacityPolicyVersion=1;s.historyFundingCandidates=f.historyFundingCandidates??[];
  if((previous as PaperSuite&{fundingEvaluationVersion?:number}).fundingEvaluationVersion!==1){for(const p of s.books.FUNDING.positions)p.negativeSamples=0;for(const key of Object.keys(s.books.FUNDING.signals))if(key.startsWith('exit:'))delete s.books.FUNDING.signals[key];}
  (s as PaperSuite&{fundingEvaluationVersion?:number}).fundingEvaluationVersion=1;
- if(previous.strategyPolicyVersion!==8)for(const id of ['CN','US','FUNDING'] as BookId[])emit(id,'POLICY_UPDATE','策略v8：持仓资金费按实际股数独立评估，不以新仓容量代替持仓费率；分解价格/费用/待核结算；新价差净额门槛10U且10bps；旧成交不重写');
+ if(previous.strategyPolicyVersion!==9)for(const id of ['CN','US','FUNDING'] as BookId[])emit(id,'POLICY_UPDATE','策略v9：30/90日榜ticker加入资金费候选，历史同方向优先；入场仍须通过当前容量及成本；30日费率回看不补记历史成交');
  const cancel=(o:LimitOrder,reason:string)=>{o.status='CANCELLED';o.endedAt=now;o.reason=reason;emit(o.book,'LIMIT_CANCEL',o.id+' '+reason);};
  for(const id of ['CN','US','FUNDING'] as BookId[]){const b=s.books[id],target=id==='FUNDING'?10000:30000,previousCapital=b.capitalTotal??10000,added=target-previousCapital;if(added>0){b.balance+=added;b.equity+=added;b.peak+=added;b.dayStart+=added;const base=s.study!.baseline[id];base.balance+=added;base.equity+=added;emit(id,'PAPER_DEPOSIT',`补充虚拟本金 ${added} U，不计交易PnL；观察基线同步调整`);}b.capitalTotal=Math.max(target,previousCapital);}
- if(previous.strategyPolicyVersion!==8)for(const o of orders.filter(o=>o.status==='WORKING'&&o.purpose==='OPEN'&&o.book!=='FUNDING'))cancel(o,'旧规模入场单撤销，按10000U预算重新筛选挂单');
+ if(previous.strategyPolicyVersion!==9)for(const o of orders.filter(o=>o.status==='WORKING'&&o.purpose==='OPEN'&&o.book!=='FUNDING'))cancel(o,'旧规模入场单撤销，按10000U预算重新筛选挂单');
  for(const o of orders.filter(o=>o.status==='WORKING'&&o.purpose==='OPEN'))if(now>=o.expiresAt||!s.enabled||!s.books[o.book].enabled||s.books[o.book].halted)cancel(o,'入场限价到期或账户暂停');
  const placeTarget=(id:BookId,p:SuitePosition,snap:Snapshot)=>{
   if(id==='FUNDING'||p.pendingExit||!p.entryMath?.targetNative)return;
@@ -186,8 +187,9 @@ export function advanceSuite(previous:PaperSuite,f:SuiteFrame):PaperSuite{
    const capReasons=capacityReasons();candidate.reasons.push(...capReasons);if(pending&&capReasons.length){cancel(pending,capReasons.join('; '));return;}
    if(reasons.length||capReasons.length||!legs)return;
    const commit=()=>{const fees=legs.reduce((n,l)=>n+l.notional*l.feeRate,0);b.balance-=fees;b.fees+=fees;
-   const p:SuitePosition={id:`paper-${id}-${++s.sequence}`,asset,openedAt:now,status:'OPEN',policyVersion:8,legs,fees,gross:0,unrealized:0,stale:false,funding:0,benchmark:0,entryGap:gap,entryApr:apr,currentApr:apr,...(math?{entryMath:math}:{}),negativeSamples:0};
+   const p:SuitePosition={id:`paper-${id}-${++s.sequence}`,asset,openedAt:now,status:'OPEN',policyVersion:9,legs,fees,gross:0,unrealized:0,stale:false,funding:0,benchmark:0,entryGap:gap,entryApr:apr,currentApr:apr,...(math?{entryMath:math}:{}),negativeSamples:0};
    for(const l of legs){const m=market.get(l.marketId)!,price=vwap((l.side==='LONG'?m.bids:m.asks).map(x=>({...x,shares:x.shares*.25})),l.qty)!,conversion=fx(snap!,m,l.side==='LONG',now)!;l.lastPrice=price;l.lastFX=conversion;p.unrealized+=sign(l)*l.qty*(l.lastPrice*conversion-l.entry*l.entryFX)-l.qty*l.lastPrice*conversion*l.feeRate;}
+   if(id==='FUNDING')p.historyCandidate=structuredClone(s.historyFundingCandidates?.find(h=>h.asset===asset&&h.long===legs[0].venue&&h.short===legs[1].venue)??s.historyFundingCandidates?.find(h=>h.asset===asset));
    b.positions.push(p);if(snap)placeTarget(id,p,snap);if(pending){pending.status='FILLED';pending.endedAt=now;}emit(id,'OPEN',`${p.id} 限价成交 ${asset} ${direction}；正股仅参考；名义 ${legs.reduce((n,l)=>n+l.notional,0).toFixed(2)} U${math?'；假设收敛净额 '+math.netU.toFixed(4)+' U':''}`);};
    if(pending){commit();return;}
    const place=()=>{const checks=capacityReasons();if(checks.length){candidate.reasons.push(...checks);return;}const o:LimitOrder={id:'paper-limit-'+(++s.sequence),book:id,asset,key,purpose:'OPEN',createdAt:now,expiresAt:now+300000,status:'WORKING',legs:structuredClone(legs!),sourceTimes:legs!.map(l=>market.get(l.marketId)!.sourceTime!),gap,apr,...(math?{math}:{})};orders.push(o);candidate.reasons.push('已挂POST_ONLY限价，尚未成交');emit(id,'LIMIT_OPEN_PLACED',o.id+' '+asset+' '+direction+'；占用入场名额，成交前不扣费');};
@@ -195,7 +197,8 @@ export function advanceSuite(previous:PaperSuite,f:SuiteFrame):PaperSuite{
   };
   if(snap){
    if(id==='FUNDING'){
-    for(const p of projected){const reasons=[...p.reasons];if(p.netApr===null||p.netApr<c.minApr)reasons.push('净单利年化未达到5%');
+    const priority=(p:typeof projected[number])=>s.historyFundingCandidates?.some(h=>h.asset===p.asset&&h.long===p.long.venue&&h.short===p.short.venue)?2:s.historyFundingCandidates?.some(h=>h.asset===p.asset)?1:0;
+    for(const p of projected.toSorted((a,b)=>priority(b)-priority(a))){const reasons=[...p.reasons];if(p.netApr===null||p.netApr<c.minApr)reasons.push('净单利年化未达到5%');
      const l=sized(p.long,snap,'LONG',5000,now),r=sized(p.short,snap,'SHORT',5000,now);
      if(l&&r&&Math.abs(l.qty-r.qty)/Math.max(l.qty,r.qty)>.01)reasons.push('等额5000U两腿股数差超过1%');
      offer(p.asset,p.id,l&&r?[l,r]:null,p.netApr,reasons,`${p.long.sourceTime}:${p.short.sourceTime}:${p.long.fundingObservedAt}:${p.short.fundingObservedAt}`,null,p.netApr);

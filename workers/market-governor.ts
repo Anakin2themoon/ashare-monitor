@@ -1,3 +1,4 @@
+import {historicalPaperCandidates} from '../scripts/funding-history/paper-cohort.mjs';
 import { DurableObject } from 'cloudflare:workers';
 import { MarketRequestGovernor } from '../scripts/market-request-governor.mjs';
 import { longbridgeQuotes } from '../lib/longbridge-reference';
@@ -36,7 +37,8 @@ export class MarketGovernor extends DurableObject<Cloudflare.Env> {
   const assets=[...new Set([...wanted.values()].map(x=>x.asset))];
   await Promise.all(assets.map(async asset=>{try{const d=await read('funding-history-v1','funding/history?asset='+encodeURIComponent(asset));for(const h of d.series??[]){const w=wanted.get(asset+':'+h.venue);if(!w||h.symbol!==w.symbol||!h.unitVerified||h.mapping!=='verified')continue;for(const e of h.events??[])prints.push({asset,venue:h.venue,symbol:h.symbol,at:e.at,rate:e.rate,kind:e.kind,markPrice:e.markPrice,verified:h.coverage.some((c:any)=>c.verified&&c.start<=e.at&&c.end>e.at)});}}catch{errors.push(asset+'历史结算暂缺，保留待核');}}));
   const index=await read('extra-venues-v1','venues/index').catch(()=>null);
-  const legacyStatus=await read('paper-engine-v1','paper/status'),state=advanceSuite(old,{now:Date.now(),cn,us,funding,prints,errors,indexUniverse:index??seedIndex,legacyOpen:legacyStatus.state?.positions.some((p:any)=>p.status==='OPEN')});
+  const historyFundingCandidates=await read('funding-history-v1','funding/history').then(c=>historicalPaperCandidates(c,Date.now())).catch(()=>{errors.push('Historical funding shortlist unavailable');return [];});
+  const legacyStatus=await read('paper-engine-v1','paper/status'),state=advanceSuite(old,{now:Date.now(),cn,us,funding,prints,errors,historyFundingCandidates,indexUniverse:index??seedIndex,legacyOpen:legacyStatus.state?.positions.some((p:any)=>p.status==='OPEN')});
   await this.ctx.blockConcurrencyWhile(async()=>{
    const writes=suiteWrites(state);for(const e of state.events.filter(e=>e.id>old.sequence))writes['suite-event:'+String(e.id).padStart(12,'0')]=e;
    await this.ctx.storage.put(writes);
