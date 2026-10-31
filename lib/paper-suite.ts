@@ -82,6 +82,8 @@ export function advanceSuite(previous:PaperSuite,f:SuiteFrame):PaperSuite{
  const ready:{book:BookId;asset:string;score:number;candidate:SuiteCandidate;open:()=>void}[]=[];
  const emit=(book:BookId,type:string,message:string)=>{s.events.push({id:++s.sequence,at:now,book,type,message});};
  s.capacityPolicyVersion=1;
+ if((previous as PaperSuite&{fundingEvaluationVersion?:number}).fundingEvaluationVersion!==1){for(const p of s.books.FUNDING.positions)p.negativeSamples=0;for(const key of Object.keys(s.books.FUNDING.signals))if(key.startsWith('exit:'))delete s.books.FUNDING.signals[key];}
+ (s as PaperSuite&{fundingEvaluationVersion?:number}).fundingEvaluationVersion=1;
  if(previous.strategyPolicyVersion!==8)for(const id of ['CN','US','FUNDING'] as BookId[])emit(id,'POLICY_UPDATE','策略v8：持仓资金费按实际股数独立评估，不以新仓容量代替持仓费率；分解价格/费用/待核结算；新价差净额门槛10U且10bps；旧成交不重写');
  const cancel=(o:LimitOrder,reason:string)=>{o.status='CANCELLED';o.endedAt=now;o.reason=reason;emit(o.book,'LIMIT_CANCEL',o.id+' '+reason);};
  for(const id of ['CN','US','FUNDING'] as BookId[]){const b=s.books[id],target=id==='FUNDING'?10000:30000,previousCapital=b.capitalTotal??10000,added=target-previousCapital;if(added>0){b.balance+=added;b.equity+=added;b.peak+=added;b.dayStart+=added;const base=s.study!.baseline[id];base.balance+=added;base.equity+=added;emit(id,'PAPER_DEPOSIT',`补充虚拟本金 ${added} U，不计交易PnL；观察基线同步调整`);}b.capitalTotal=Math.max(target,previousCapital);}
