@@ -4,6 +4,7 @@ import type {PaperSuite,BookId} from '../lib/paper-suite';
 import {bookPnl,positionPnl} from '../lib/paper-pnl';
 import {positionAudit} from '../lib/paper-audit';
 import PaperSuiteDetails from './paper-suite-details';
+import FundingAutomationMonitor from './funding-automation-monitor';
 const n=(v:number|undefined,d=2)=>v===undefined||!Number.isFinite(v)?'—':v.toLocaleString('en-US',{minimumFractionDigits:d,maximumFractionDigits:d});
 const time=(t:number|undefined)=>t?new Date(t).toLocaleString('zh-CN',{timeZone:'Asia/Shanghai',hour12:false}):'—';
 const labels={CN:'A股 / 港股',US:'美股',FUNDING:'资金费'};
@@ -18,8 +19,8 @@ export default function PaperSuiteMonitor(props:{suite?:PaperSuite|null;error?:{
  return <section className="panel standalone funding-panel"><div className="panel-heading"><h2>实盘操作 · 模拟PnL</h2><span>{running?'运行中':'等待行情 / 暂停'} · 价差名额 {occupied}/3</span></div>
  <div className="region-switch">{(['CN','US','FUNDING'] as BookId[]).map(key=><button key={key} className={id===key?'active':''} onClick={()=>setId(key)}>{labels[key]}</button>)}</div>
  {suite?.resetArchive&&<><p>本轮统计起点：{time(suite.startedAt)}。旧账归档 {suite.resetArchive.archiveKey}，含{suite.resetArchive.archivedOpen}个旧模拟敞口；归档不代表市场平仓成交。过去30日费率回看另列，不回填为本轮现金PnL。</p><p>当前策略倒推30日净PnL：未知。历史候选快照、同期双边深度/容量、限价成交、开平费用、价格路径与结算换汇未完全核实。新账起始PnL为0不代表过去30天无盈亏；资金费基准也不等于通过现行入场规则后的收益。</p></>}
- <p>策略v8：新价差仓扣开平费用及不利资金费后的预期净额至少10U且10bps；持仓净资金费与新入场容量分别评估。费用与待核结算可展开下方核账明细，旧亏损不重置。</p>
- <p>价差仅正股休市入场，每仓10,000 U，成交即挂固定收盘锚目标限价；资金费全天候，每组10,000 U（多空各5,000 U）。旧成交保留原规模。{suite?.study&&<>30天观察至 {time(suite.study.targetEnd)}，期满继续运行。</>}</p>
+ <p>价差仅正股休市入场，每仓10,000 U，预期净额至少10U且10bps，成交即挂固定收盘锚目标限价。资金费全天候，每组预算10,000 U，双边数量等效、费用预留后取整。旧账保留。{suite?.study&&<>观察至 {time(suite.study.targetEnd)}，期满继续运行。</>}</p>
+ {id==='FUNDING'&&<FundingAutomationMonitor suite={suite} now={now}/>}
  {error&&error.at>=(suite?.lastTick??0)&&<div className="error-banner">策略异常：{error.message}</div>}
  <div className="stats-grid paper-stats"><div className="stat-card"><div className="stat-label">持仓 PnL</div><div className="stat-value">{n(pnl?.floating)} U</div><small>已扣开仓费、含预计平仓费及已核实资金费{pnl?.stale?' · '+pnl.stale+'仓估值过期':''}</small></div><div className="stat-card"><div className="stat-label">已平仓 PnL</div><div className="stat-value">{n(pnl?.realized)} U</div><small>累计已实现净损益，包含归档成交</small></div><div className="stat-card"><div className="stat-label">总 PnL</div><div className="stat-value">{n(pnl?.total)} U</div><small>持仓＋已平仓；虚拟入金不计收益</small></div></div>
  <details><summary>成本与资金费核账（价格亏损与费用分开）</summary><p>确认资金费只含具备结算价格和必要换汇证据的现金模拟记录。名义费率基准不是应收现金，不计入PnL；旧成交手续费保留原记录。负数不等于方向必错，也不会通过改符号、下调历史费用来变正。</p>{audits.map(({p,a})=><div key={p.id}><strong>{p.asset} · {p.status==='OPEN'?'持仓':'已平仓'} · {p.policyVersion?'策略v'+p.policyVersion:'旧策略成交'}</strong><p>价格及汇率盈亏 {n(a.pricePnl)} U − 已扣费用 {n(p.fees)} U − 预计退出费用 {n(a.fees.estimatedCloseFees)} U ＋ 确认资金费 {n(p.funding)} U ＝ 净PnL {n(a.expectedNet)} U。</p>{a.pendingCount>0&&<p>尚有 {a.pendingCount} 笔结算待核；名义费率基准 {n(a.pendingBenchmark)} U（不是核实现金金额）。</p>}{id==='FUNDING'&&p.status==='OPEN'&&<p>当前持仓净资金费：{p.fundingHourlyU==null?'未知':n(p.fundingHourlyU,4)+' U/小时'}；按实际持仓股数及当前费率测算，未扣未来退出成本，不重复扣已付开仓费。{p.fundingEstimateReason}</p>}{p.status==='OPEN'&&now-p.openedAt>6*3600000&&positionPnl(p)<0&&<p>持续负值超过6小时：需核查基差扩大、结算缺口及费用拖累，未自动翻转方向。</p>}{a.issues.length>0&&<p className="red">核账异常：{a.issues.join('；')}</p>}</div>)}</details>

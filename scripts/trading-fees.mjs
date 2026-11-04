@@ -22,7 +22,7 @@ export function makerTradingFee(m){
  const fee=tradingFee(m);return {rate:fee.rate,note:'maker费率缺失，保守预留公开taker数值；订单仍为post-only限价，账户费率未核',evidence:fee.evidence};
 }
 export function positionFeeAudit(p){
- const legs=p.legs.map(l=>{const openFee=l.notional*l.feeRate,estimatedCloseFee=l.qty*l.lastPrice*l.lastFX*(l.exitFeeRate??l.feeRate);return {venue:l.venue,side:l.side,rate:l.feeRate,exitRate:l.exitFeeRate??l.feeRate,notional:l.notional,openFee,estimatedCloseFee,note:l.feeNote??'旧版入场费率快照，账户费率未核'};});
- const openFees=legs.reduce((n,l)=>n+l.openFee,0),closeFees=p.status==='CLOSED'?p.fees-openFees:0,estimatedCloseFees=p.status==='OPEN'?legs.reduce((n,l)=>n+l.estimatedCloseFee,0):0;
+ const legs=p.legs.map(l=>{const openFee=l.notional*l.feeRate,estimatedCloseFee=(l.openQty??l.qty)*l.lastPrice*l.lastFX*(l.exitFeeRate??l.feeRate);return {venue:l.venue,side:l.side,rate:l.feeRate,exitRate:l.exitFeeRate??l.feeRate,notional:l.notional,openFee,estimatedCloseFee,note:l.feeNote??'旧版入场费率快照，账户费率未核'};});
+ const openFees=legs.reduce((n,l)=>n+l.openFee,0),closeFees=p.execution?.closeFees??(p.status==='CLOSED'?p.fees-openFees:0),estimatedCloseFees=p.status==='OPEN'?legs.reduce((n,l)=>n+l.estimatedCloseFee,0):0;
  return {legs,openFees,closeFees,debitedFees:p.fees,estimatedCloseFees,roundTripScenario:p.fees+estimatedCloseFees};
 }

@@ -1,7 +1,7 @@
 import {RANKING_POLICY_VERSION} from '../scripts/funding-history/policy.mjs';
 import {fixedPairDirections} from '../scripts/funding-history/fixed-directions.mjs';
 import {binanceStorageWrites,readBinanceStorage} from '../lib/binance-storage';
-import {historicalPaperCandidates} from '../scripts/funding-history/paper-cohort.mjs';
+import {historicalPaperCandidates,prospectiveFundingEvidence} from '../scripts/funding-history/paper-cohort.mjs';
 import { DurableObject } from 'cloudflare:workers';
 import { MarketRequestGovernor } from '../scripts/market-request-governor.mjs';
 import { longbridgeQuotes } from '../lib/longbridge-reference';
@@ -41,11 +41,17 @@ export class MarketGovernor extends DurableObject<Cloudflare.Env> {
   const assets=[...new Set([...wanted.values()].map(x=>x.asset))];
   await Promise.all(assets.map(async asset=>{try{const d=await read('funding-history-v1','funding/history?asset='+encodeURIComponent(asset));for(const h of d.series??[]){const w=wanted.get(asset+':'+h.venue);if(!w||h.symbol!==w.symbol||!h.unitVerified||h.mapping!=='verified')continue;for(const e of h.events??[])prints.push({asset,venue:h.venue,symbol:h.symbol,at:e.at,rate:e.rate,kind:e.kind,markPrice:e.markPrice,verified:h.coverage.some((c:any)=>c.verified&&c.start<=e.at&&c.end>e.at)});}}catch{errors.push(asset+'历史结算暂缺，保留待核');}}));
   const index=await read('extra-venues-v1','venues/index').catch(()=>null);
-  const historyFundingCandidates=await read('funding-history-v1','funding/history').then(c=>historicalPaperCandidates(c,Date.now())).catch(()=>{errors.push('Historical funding shortlist unavailable');return [];});
-  const legacyStatus=await read('paper-engine-v1','paper/status'),state=advanceSuite(old,{now:Date.now(),cn,us,funding,prints,errors,historyFundingCandidates,indexUniverse:index??seedIndex,legacyOpen:legacyStatus.state?.positions.some((p:any)=>p.status==='OPEN')});
+  const historyCatalog=await read('funding-history-v1','funding/history').catch(()=>{errors.push('Historical funding evidence unavailable');return null;});
+  const historyFundingCandidates=historicalPaperCandidates(historyCatalog,Date.now()),fundingHistoryEvidence=prospectiveFundingEvidence(historyCatalog,Date.now());
+  const legacyStatus=await read('paper-engine-v1','paper/status'),state=advanceSuite(old,{now:Date.now(),cn,us,funding,prints,errors,historyFundingCandidates,fundingHistoryEvidence,indexUniverse:index??seedIndex,legacyOpen:legacyStatus.state?.positions.some((p:any)=>p.status==='OPEN')});
   await this.ctx.blockConcurrencyWhile(async()=>{
    const writes=suiteWrites(state);for(const e of state.events.filter(e=>e.id>old.sequence))writes['suite-event:'+String(e.id).padStart(12,'0')]=e;
    await this.ctx.storage.put(writes);
+   // Persist individual fills and completed execution groups beyond the recent UI window.
+   for(const r of state.fundingAutomation?.runs??[]){
+    for(const fill of r.fills.filter(fill=>fill.at>old.lastTick))await this.ctx.storage.put('suite-funding-fill:'+fill.id,fill);
+    if(r.endedAt&&r.endedAt>old.lastTick){const json=JSON.stringify(r),key='suite-funding-run:'+r.id;await this.ctx.storage.put(key+':meta',{parts:Math.ceil(json.length/24000),endedAt:r.endedAt});for(let i=0;i<json.length;i+=24000)await this.ctx.storage.put(key+':'+i/24000,json.slice(i,i+24000));}
+   }
    for(const o of state.orders?.filter(o=>o.endedAt&&o.endedAt>old.lastTick)??[]){const json=JSON.stringify(o);for(let i=0;i<json.length;i+=24000)await this.ctx.storage.put(`suite-limit:${o.id}:${i/24000}`,json.slice(i,i+24000));}
    // Durable trade journal survives compacting recent closed positions in the dashboard state.
    for(const b of Object.values(state.books))for(const p of b.positions.filter(p=>p.closedAt&&p.closedAt>old.lastTick)){

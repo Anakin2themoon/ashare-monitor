@@ -26,8 +26,10 @@ test('global best-three selection crosses regions and is independent of CN-first
  assert.equal(s.books.US.positions.filter(p=>p.status==='OPEN').length+s.books.CN.positions.filter(p=>p.status==='OPEN').length,3);assert.equal(s.books.CN.positions.length,0);assert.ok(s.books.CN.candidates.some(c=>c.reasons.some(r=>r.includes('合计最多3仓'))));
 });
 test('same stock across venues occupies only one price-spread position',()=>{const s=three(now=>{const cn=snapshot(now,'CN',{CXMT:.03});cn.markets.push({...cn.markets[0],id:'Bitget:CXMT',venue:'Bitget'});return {cn};});assert.equal(s.books.CN.positions.length,1);});
-test('funding account remains independent when all three spread slots are occupied',()=>{
- const s=three(now=>{const funding=snapshot(now,'CN',{CXMT:0}),m=funding.markets[0];m.bids[0].price=99.99;m.asks[0].price=100.01;funding.markets.push({...m,id:'Bitget:CXMT',venue:'Bitget',funding:.0002});return {cn:snapshot(now,'CN',{CNA:.03,CNB:.02,CNC:.01}),funding};});assert.equal(s.books.CN.positions.length,3);assert.equal(s.books.FUNDING.positions.length,1);
+test('funding account remains independent when all three spread slots are occupied',async()=>{
+ const {fundingFrame,throughFunding}=await import('./fixtures/funding-automation.ts');
+ let s=three(now=>({...fundingFrame(now),cn:snapshot(now,'CN',{CNA:.03,CNB:.02,CNC:.01})}));assert.equal(s.books.CN.positions.length,3);
+ assert.ok(s.fundingAutomation?.runs.some(r=>r.stage==='MAKER_PENDING'),JSON.stringify(s.fundingAutomation));s=throughFunding(s,start+130000);assert.equal(s.fundingAutomation!.runs.at(-1)!.stage,'HEDGING',JSON.stringify(s.fundingAutomation!.runs));s=throughFunding(s,start+135000);assert.equal(s.books.FUNDING.positions[0].legs.length,2);assert.equal(s.books.CN.positions.length,3);
 });
 test('HK mathematical reference uses HKD/USD and USD/USDT, not fixed CNY 6.66',()=>{
  const s=three(now=>{const cn=snapshot(now,'CN',{ZHONGJI:.03});cn.assets[0]={...cn.assets[0],code:'3308.HK',region:'HK',currency:'HKD'};cn.aquotes.ZHONGJI={...cn.aquotes.ZHONGJI,price:780,sourceTime:Date.parse('2026-10-30T08:00:00Z'),currency:'HKD'};cn.hkdFx={usdPerHkd:1/7.8,hkdObservedAt:now,usdPerUsdtBid:.999,usdPerUsdtAsk:1.001,usdtObservedAt:now,usdtTradeTime:now-1000};return {cn};});assert.equal(s.books.CN.positions.length,1);assert.ok(Math.abs(s.books.CN.positions[0].entryMath!.referenceU-100)<1e-10);

@@ -1,5 +1,18 @@
 import {rankHistoricalPairs} from './summary.mjs';
 import {compareFunding,DAY} from './core.mjs';
+// Use all verified comparisons, not only a retrospectively selected top ten.
+export function prospectiveFundingEvidence(catalog,now){
+ const result=new Map();
+ for(const [asset,value]of Object.entries(catalog?.assets??{}))for(const p of value.pairsByDays?.['30']??value.pairs??[]){
+  if(p.asset!==asset||!Number.isFinite(p.end)||p.end>now||now-p.end>36*3600000||p.long===p.short)continue;
+  for(const reverse of [false,true]){
+   const window=days=>{const w=p.comparisonWindows?.find(w=>w.days===days);return w?.verified&&Number.isFinite(w.difference)?w.difference*(reverse?-1:1):null;};
+   const row={asset,long:reverse?p.short:p.long,short:reverse?p.long:p.short,asOf:p.end,days7:window(7),days30:window(30)};
+   result.set([asset,row.long,row.short].join('|'),row);
+  }
+ }
+ return [...result.values()];
+}
 export function historicalPaperCandidates(catalog,now){
  const map=new Map(),venues=new Set(['Binance','Gate','Bitget','trade.xyz','Lighter']);
  for(const days of [30,90]){

@@ -2,11 +2,11 @@ import type {SuitePosition} from './paper-suite.ts';
 import type {Snapshot} from './market-types.ts';
 import {positionFeeAudit} from '../scripts/trading-fees.mjs';
 export function positionAudit(p:SuitePosition){
- const fees=positionFeeAudit(p),pricePnl=p.legs.reduce((n,l)=>n+(l.side==='LONG'?1:-1)*l.qty*(l.lastPrice*l.lastFX-l.entry*l.entryFX),0);
+ const fees=positionFeeAudit(p),pricePnl=p.execution?p.gross+(p.status==='OPEN'?p.legs.reduce((n,l)=>n+(l.side==='LONG'?1:-1)*(l.openQty??l.qty)*(l.lastPrice*l.lastFX-l.entry*l.entryFX),0):0):p.legs.reduce((n,l)=>n+(l.side==='LONG'?1:-1)*l.qty*(l.lastPrice*l.lastFX-l.entry*l.entryFX),0);
  const pending=p.legs.flatMap(l=>Object.values(l.settlements)).filter(s=>s.cash===null),cash=p.legs.flatMap(l=>Object.values(l.settlements)).reduce((n,s)=>n+(s.cash??0),0);
- const expectedNet=pricePnl-p.fees-fees.estimatedCloseFees+p.funding,recordedNet=p.status==='CLOSED'?p.gross-p.fees+p.funding:p.unrealized-p.fees+p.funding;
+ const expectedNet=pricePnl-p.fees-fees.estimatedCloseFees+p.funding,recordedNet=p.status==='CLOSED'?p.gross-p.fees+p.funding:(p.execution?p.gross:0)+p.unrealized-p.fees+p.funding;
  const issues:string[]=[];if(!Number.isFinite(expectedNet)||Math.abs(expectedNet-recordedNet)>1e-6)issues.push('价格/费用与记录PnL不一致');if(Math.abs(cash-p.funding)>1e-6)issues.push('结算现金明细与累计资金费不一致');
- if(p.status==='OPEN'&&Math.abs(fees.openFees-p.fees)>1e-6)issues.push('开仓费用明细与累计扣费不一致');
+ if(p.status==='OPEN'&&Math.abs(fees.openFees+(p.execution?.closeFees??0)-p.fees)>1e-6)issues.push('开仓费用明细与累计扣费不一致');
  return {pricePnl,fees,confirmedFunding:p.funding,pendingCount:pending.length,pendingBenchmark:pending.reduce((n,s)=>n+s.benchmark,0),expectedNet,recordedNet,issues};
 }
 // Holding cashflow uses actual fixed quantities, not a fresh 5000U entry scenario.
