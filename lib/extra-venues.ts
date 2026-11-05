@@ -1,5 +1,5 @@
 import {DATA_POLICY} from '../scripts/data-policy.mjs';
-import {getMarketBinding} from './market-binding.ts';
+import {getMarketBinding,noteMarketStorage} from './market-binding.ts';
 import {CN_GATE_IDS,CN_XYZ_IDS} from '../scripts/public-market-route.mjs';
 import {US_IDS,US_MARKETS} from '../scripts/us-universe.mjs';
 import {validPaperIndex} from '../scripts/paper-index-policy.mjs';
@@ -21,11 +21,11 @@ export function validateExtraVenues(d:any,now=Date.now()):boolean{
 }
 let cached:any=null,readAt=0,pending:Promise<any>|null=null;
 export async function loadExtraVenues():Promise<any>{
- if(cached&&Date.now()-readAt<2000&&Date.now()-cached.collectedAt<DATA_POLICY.collectorTtlMs)return cached;
- if(pending)return pending;
+ if(cached&&Date.now()-readAt<2000&&Date.now()-cached.collectedAt<DATA_POLICY.collectorTtlMs){noteMarketStorage('CEX / DEX',cached.storage);return cached;}
+ if(pending){const data=await pending;noteMarketStorage('CEX / DEX',data.storage);return data;}
  pending=(async()=>{const b=getMarketBinding(),local=process.env.NODE_ENV==='development';
   const r=b&&!local?await b.get(b.idFromName('extra-venues-v1')).fetch('https://internal/venues'):await fetch(local?'http://127.0.0.1:5173/__local/extra-venues':'https://ashare.date/api/venues/snapshot',{signal:AbortSignal.timeout(8000)});
-  if(!r.ok)throw Error('平台公共采集 HTTP '+r.status);const d=await r.json() as any;
+  if(!r.ok)throw Error('平台公共采集 HTTP '+r.status);const d=await r.json() as any;noteMarketStorage('CEX / DEX',d.storage);
   if(!validateExtraVenues(d)||Date.now()-d.collectedAt>DATA_POLICY.collectorTtlMs)throw Error(`平台公共采集离线或过期：距上次上传${Number.isFinite(d?.collectedAt)?Math.floor((Date.now()-d.collectedAt)/1000):'未知'}秒；旧盘口停用`);cached=d;readAt=Date.now();return d;
  })().finally(()=>{pending=null;});return pending;
 }

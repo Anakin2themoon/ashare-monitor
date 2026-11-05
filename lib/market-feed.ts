@@ -3,7 +3,7 @@ import {marketActivity} from './market-activity.ts';
 import type { AQuote, Health, Level, Market, Snapshot, Venue } from './market-types';
 import { SECURITIES, SOURCES } from './registry';
 import { localPublicTarget } from '../scripts/public-market-route.mjs';
-import { getMarketBinding } from './market-binding';
+import { getMarketBinding,marketStorageHealth } from './market-binding';
 import { GOVERNED_PROVIDERS } from '../scripts/market-request-governor.mjs';
 import { publicMarketHosts } from '../scripts/public-market-route.mjs';
 import { loadBinanceSnapshot } from './binance-snapshot';
@@ -149,7 +149,7 @@ async function buildSnapshot():Promise<Snapshot>{
   const expected:[string,Venue,string,'USDT'|'USDC',string][]=[['UNITREE','Binance','UNITREEUSDT','USDT',SOURCES.binanceUnitree],['UNITREE','Bitget','UNITREEUSDT','USDT','https://www.bitget.com/support/articles/12560603892507'],['UNITREE','Lighter','UNITREE / 220','USDC',SOURCES.lighter],['ZHONGJI','Binance','ZHONGJIUSDT','USDT',SOURCES.binanceZhongji],['CXMT','Binance','CXMTUSDT','USDT',SOURCES.binance],['CXMT','Bitget','CXMTUSDT','USDT',SOURCES.bitget],['CXMT','MEXC','CXMTSTOCK_USDT','USDT',SOURCES.mexc],['CXMT','Lighter','CXMT / 217','USDC',SOURCES.lighter],...['CXMT','CAMBRICON','GIGADEV','UNITREE'].map(a=>[a,'trade.xyz','xyz:'+a,'USDC',SOURCES.xyz] as [string,Venue,string,'USDT'|'USDC',string]),...SECURITIES.filter(s=>s.gate).map(s=>[s.id,'Gate',s.gate+'_USDT','USDT',SOURCES.gate] as [string,Venue,string,'USDT'|'USDC',string])];
   for(const [asset,venue,symbol,quote,evidence] of expected)if(!markets.some(m=>m.venue===venue&&m.asset===asset))markets.push({...shell(asset,venue,symbol,quote,evidence,asset==='ZHONGJI'?'pending':'verified'),error:health.find(h=>h.source===venue)?.detail??'行情不可用'});
   if(markets.length){const [venues,binance]=await Promise.all([loadExtraVenues().catch(()=>null),loadBinanceSnapshot().catch(()=>null)]);for(const m of markets){m.activity=marketActivity(m,venues,binance);enrichFundingResearch(m,venues,binance);}}
-  return {at:Date.now(),assets:SECURITIES,aquotes,markets,health,fx,hkdFx,mode:'live',pollingSeconds:DATA_POLICY.browserMs/1000};
+  return {at:Date.now(),assets:SECURITIES,aquotes,markets,health:[...health,...marketStorageHealth()],fx,hkdFx,mode:'live',pollingSeconds:DATA_POLICY.browserMs/1000};
 }
 export async function getSnapshot():Promise<Snapshot>{
   if(cached&&Date.now()-cached.at<DATA_POLICY.snapshotMs)return cached;

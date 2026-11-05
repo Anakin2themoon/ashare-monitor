@@ -5,7 +5,7 @@ import type { AQuote, Health, Market, Snapshot } from './market-types';
 import { easternTimestamp } from './equity-reference';
 import { chartCashQuote, latestCashQuote } from './us-cash-reference';
 import { json, metadata, metadataObservedAt, positive, numberOrNull, timestamp, levels, shell, safeBook } from './market-feed';
-import { getCashSettings } from './market-binding';
+import { getCashSettings,marketStorageHealth } from './market-binding';
 import { loadAlpacaReference } from './alpaca-reference';
 import { loadLongbridgeReference } from './longbridge-reference';
 import { loadBinanceSnapshot } from './binance-snapshot';
@@ -92,6 +92,7 @@ async function buildUsSnapshot(segment:Segment):Promise<Snapshot>{
    m={...m,status:c.state===0?'trading':'restricted',fee:numberOrNull(c.takerFeeRate),makerFee:numberOrNull(c.makerFeeRate),quantityStep:positive(c.contractSize)?Number(c.contractSize)*Number(c.volUnit):null,error:'目录已核实API别名；参考证券/公司行动及完整行情待核，仅观察'};
    markets.push(m);
   }
+  throw Error('目录接口可读；美股实时盘口、资金费与证券映射待核，目前仅观察，不是有效行情源');
  }));
  jobs.push(run('Lighter',async()=>{
   const data=(await loadExtraVenues()).lighter;if(Date.now()-data.catalogAt>180000)throw Error('Lighter目录过期');let ready=0;
@@ -111,7 +112,7 @@ async function buildUsSnapshot(segment:Segment):Promise<Snapshot>{
  const knownMexc:Record<string,string>={TSLA:'TESLA_USDT',NVDA:'NVIDIA_USDT',COIN:'COINBASE_USDT',HOOD:'ROBINHOOD_USDT'};
  for(const a of US_SECURITIES)for(const venue of ['Gate','trade.xyz','Binance','Bitget','MEXC','Lighter'] as const){if(!venueSymbol(a.id,venue)||segment!=='all'&&!segmentSources[segment].includes(venue)||markets.some(m=>m.asset===a.id&&m.venue===venue)||venue==='Lighter'&&a.id==='NFLX')continue;const symbol=venue==='trade.xyz'?'xyz:'+a.id:venue==='Gate'?a.id+'_USDT':venue==='MEXC'?knownMexc[a.id]??a.id+'STOCK_USDT':venue==='Lighter'?a.id:a.id+'USDT';markets.push({...shell(a.id,venue,symbol,venue==='trade.xyz'||venue==='Lighter'?'USDC':'USDT',venue==='trade.xyz'?SOURCES.xyz:venue==='Gate'?US_GATE:venue==='Binance'?US_BINANCE:venue==='Bitget'?US_BITGET:venue==='Lighter'?SOURCES.lighter:'https://mexcdevelop.github.io/apidocs/contract_v1_en/',venue==='Lighter'||venue==='MEXC'?'pending':'verified'),error:health.find(h=>h.source===venue)?.detail??'未获取到有效市场数据'});}
  if(markets.length){const [venues,binance]=await Promise.all([loadExtraVenues().catch(()=>null),loadBinanceSnapshot().catch(()=>null)]);for(const m of markets){m.activity=marketActivity(m,venues,binance);enrichFundingResearch(m,venues,binance);}}
- return {at:Date.now(),assets:US_SECURITIES,aquotes,markets:markets.filter(m=>venueSymbol(m.asset,m.venue)),health,fx,usdFx,mode:'live',pollingSeconds:DATA_POLICY.browserMs/1000,region:'US'};
+ return {at:Date.now(),assets:US_SECURITIES,aquotes,markets:markets.filter(m=>venueSymbol(m.asset,m.venue)),health:[...health,...marketStorageHealth()],fx,usdFx,mode:'live',pollingSeconds:DATA_POLICY.browserMs/1000,region:'US'};
 }
 export async function getUsSnapshot(segment:Segment='all'):Promise<Snapshot>{const cash=getCashSettings(),key=[cash.provider??'legacy',cash.dayFeed??'sip',cash.nightFeed??'boats',segment].join(':');const cached=snapshots.get(key);if(cached&&Date.now()-cached.at<DATA_POLICY.snapshotMs)return cached;const running=pending.get(key);if(running)return running;const task=buildUsSnapshot(segment).then(s=>{snapshots.set(key,s);return s;}).finally(()=>pending.delete(key));pending.set(key,task);return task;}
 

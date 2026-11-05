@@ -3,7 +3,7 @@ import type {AQuote,Health,UsdFx} from './market-types';
 import {collectedUsdFx} from './usdt-usd-reference.ts';
 import {usSession} from './equity-reference.ts';
 import {latestCashQuote} from './us-cash-reference.ts';
-import {getMarketBinding} from './market-binding.ts';
+import {getMarketBinding,noteMarketStorage} from './market-binding.ts';
 import {US_IDS,canonicalUsTicker} from '../scripts/us-universe.mjs';
 export function longbridgeQuotes(payload:unknown,symbols:string[],now=Date.now()):Record<string,AQuote>{
  const result:Record<string,AQuote>={};
@@ -32,7 +32,7 @@ export async function loadLongbridgeReference(symbols:string[],fetcher:typeof fe
  const local=process.env.NODE_ENV==='development';
  const response=binding&&!local?await binding.get(binding.idFromName('longbridge-cash-v1')).fetch('https://internal/cash'):await fetcher(local?'http://127.0.0.1:5173/__local/longbridge-reference':'https://ashare.date/api/longbridge/reference',{signal:AbortSignal.timeout(8000)});
  if(!response.ok)throw new Error(`长桥采集服务 HTTP ${response.status}`);
- const data=await response.json() as {rows:unknown;collectedAt:number};
+ const data=await response.json() as {rows:unknown;collectedAt:number;storage?:unknown};noteMarketStorage('长桥',data.storage);
  const aquotes=longbridgeQuotes(data.rows,symbols),count=Object.keys(aquotes).length;
  const active=Number.isFinite(data.collectedAt)&&data.collectedAt<=Date.now()+60000&&Date.now()-data.collectedAt<DATA_POLICY.collectorTtlMs;
  const usdFx=collectedUsdFx(data);

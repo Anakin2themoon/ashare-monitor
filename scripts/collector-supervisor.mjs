@@ -6,16 +6,16 @@ import {fileURLToPath,pathToFileURL} from 'node:url';
 // Child stderr is diagnostic data, not a PowerShell NativeCommandError.
 /** @param {{launch:()=>any,log?:(text:string)=>void,save?:(state:any)=>void,now?:()=>number,delay?:(fn:()=>void,ms:number)=>any,cancel?:(timer:any)=>void,stallMs?:number,retryMs?:number}} options */
 export function createCollectorSupervisor({launch,log=()=>{},save=()=>{},now=Date.now,delay=(fn,ms)=>setTimeout(fn,ms),cancel=clearTimeout,stallMs=180000,retryMs=10000}){
- let child=null,retry=null,stopped=false,terminating=false,startedAt=0,lastUpload=0,restarts=0,lastExit=null;
- const state=()=>({pid:child?.pid??null,startedAt,lastUpload,restarts,lastExit,stopped,terminating});
+ let child=null,retry=null,stopped=false,terminating=false,startedAt=0,lastUpload=0,lastActivity=0,restarts=0,lastExit=null;
+ const state=()=>({pid:child?.pid??null,startedAt,lastUpload,lastActivity,restarts,lastExit,stopped,terminating});
  const persist=()=>save(state());
- function start(){if(stopped||child)return;startedAt=now();lastUpload=0;terminating=false;const proc=launch();child=proc;log('supervisor start '+proc.pid);persist();
-  proc.stdout.on('data',bytes=>{const text=String(bytes);log(text);if(/Binance upload \d|Longbridge upload \d|\d{4}-\d\d-\d\dT\S+ Bitget /.test(text)){lastUpload=now();persist();}});
-  proc.stderr.on('data',bytes=>log('stderr '+String(bytes)));
+ function start(){if(stopped||child)return;startedAt=now();lastUpload=0;lastActivity=now();terminating=false;const proc=launch();child=proc;log('supervisor start '+proc.pid);persist();
+  proc.stdout.on('data',bytes=>{lastActivity=now();const text=String(bytes);log(text);if(/Binance upload \d|Longbridge upload \d|\d{4}-\d\d-\d\dT\S+ Bitget /.test(text))lastUpload=now();persist();});
+  proc.stderr.on('data',bytes=>{lastActivity=now();log('stderr '+String(bytes));persist();});
   proc.on('error',error=>log('child process error '+error.message));
   proc.on('close',(code,signal)=>{if(child!==proc)return;child=null;lastExit={at:now(),code,signal};persist();log('supervisor child closed; retry in '+retryMs+'ms');if(!stopped){restarts++;retry=delay(start,retryMs);}});
  }
- function tick(){if(child&&!terminating&&now()-(lastUpload||startedAt)>stallMs){terminating=true;log('supervisor no successful upload for '+stallMs+'ms; restarting owned child '+child.pid);child.kill();}persist();}
+ function tick(){if(child&&!terminating&&now()-Math.max(lastActivity,lastUpload,startedAt)>stallMs){terminating=true;log('supervisor no activity for '+stallMs+'ms; restarting owned child '+child.pid);child.kill();}persist();}
  function stop(){stopped=true;if(retry)cancel(retry);child?.kill();persist();}
  return {start,tick,stop,state};
 }

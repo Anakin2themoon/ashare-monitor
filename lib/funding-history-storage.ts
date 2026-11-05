@@ -33,7 +33,10 @@ export function cleanHistoryBatch(raw:any,now=Date.now()):{atomic:boolean;series
 export function historyIsNewer(old:any,data:ReturnType<typeof cleanHistorySeries>){if(old&&data.updatedAt<old.updatedAt)return false;return !old||data.archivePolicyVersion>(old.archivePolicyVersion??0)||data.updatedAt>old.updatedAt||data.updatedAt===old.updatedAt&&(data.normalizationVersion>(old.normalizationVersion??1)||data.mappingPolicyVersion>(old.mappingPolicyVersion??1)||data.normalizationVersion===(old.normalizationVersion??1)&&data.unitVerified&&!old.unitVerified);}
 export async function readHistorySeries(asset:string,venue:string,read:(key:string)=>Promise<any>){
  const key=`history:${asset}:${venue}`,meta=await read(key);if(!meta)return null;
+ if(meta.encoding)return readPacked(meta,key+':packed:',read);
  if(!Number.isInteger(meta.parts)||meta.parts<1||meta.parts>40)throw Error('Invalid stored history');
  const chunks=await Promise.all(Array.from({length:meta.parts},(_,i)=>read(key+':'+i)));if(chunks.some(x=>typeof x!=='string'))throw Error('Incomplete stored history');
  return JSON.parse(chunks.join(''));
 }
+import {packedWrites,readPacked} from './packed-storage.ts';
+export function compactHistoryWrites(data:ReturnType<typeof cleanHistorySeries>){const key=`history:${data.asset}:${data.venue}`;return packedWrites(key,key+':packed:',data,{start:data.start,end:data.end,updatedAt:data.updatedAt,archivePolicyVersion:data.archivePolicyVersion,normalizationVersion:data.normalizationVersion,mappingPolicyVersion:data.mappingPolicyVersion,unitVerified:data.unitVerified,count:data.events.length,error:data.error});}

@@ -48,7 +48,7 @@ export default {
        // Legacy positions remain under their existing account; retire entries without erasing the journal.
        const old=await stub.fetch(new Request('https://internal/paper/control',{method:'POST',body:JSON.stringify({mode:'paper',action:'pause'})}));if(!old.ok)return old;
        const result=await suite.fetch(new Request('https://internal/paper/suite-control',{method:'POST',body:text}));if(!result.ok)return result;const receipt=await result.json() as Record<string,unknown>;return Response.json({mode:'paper',...receipt,enabled:body.action!=='pause',liveOrdersAllowed:false});})();
-      return (async()=>{const [old,next]=await Promise.all([stub.fetch('https://internal/paper/status'),suite.fetch('https://internal/paper/suite-status')]);if(!old.ok||!next.ok)return new Response('模拟账本状态不可用',{status:503});const a=await old.json() as Record<string,unknown>,b=await next.json() as Record<string,unknown>;return Response.json({...a,...b,nextAlarm:b.suiteNextAlarm,legacyNextAlarm:a.nextAlarm},{headers:{'Cache-Control':'no-store'}});})();
+      return (async()=>{const [old,next]=await Promise.all([stub.fetch('https://internal/paper/status'),suite.fetch('https://internal/paper/suite-status')]);if(!old.ok)return old;if(!next.ok)return next;const a=await old.json() as Record<string,unknown>,b=await next.json() as Record<string,unknown>;return Response.json({...a,...b,nextAlarm:b.suiteNextAlarm,legacyNextAlarm:a.nextAlarm},{headers:{'Cache-Control':'no-store'}});})();
     }
     if(pathname.startsWith('/api/paper/'))return new Response('Unsupported paper operation',{status:403});
     if(pathname==='/api/venues/snapshot'){

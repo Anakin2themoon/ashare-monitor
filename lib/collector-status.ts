@@ -1,5 +1,5 @@
 type Governor={provider:string;requests:number;cacheHits?:number;cooling:boolean;reason?:string;retryAt?:number};
-export type CollectorStatus={at:number;collectors:{source:string;ageSeconds:number|null;lastUpload:number|null;online:boolean;detail:string;error:string|null}[];localGovernors:Governor[];governors:(Governor|null)[]};
+export type CollectorStatus={at:number;storage?:Record<string,{mode:string;error:string|null;cacheError?:string|null;retryAt?:number|null}|undefined>;collectors:{source:string;ageSeconds:number|null;lastUpload:number|null;online:boolean;detail:string;error:string|null}[];localGovernors:Governor[];governors:(Governor|null)[]};
 export function validCollectorStatus(d:unknown):d is CollectorStatus{
  if(!d||typeof d!=='object')return false;
  const s=d as CollectorStatus;
