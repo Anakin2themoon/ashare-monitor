@@ -25,7 +25,7 @@ function main(){
  if(fs.existsSync(lock)){try{process.kill(Number(fs.readFileSync(lock,'utf8')),0);return;}catch{}}
  fs.writeFileSync(lock,String(process.pid));
  const append=text=>fs.appendFileSync(path.join(dir,name+'-supervisor.log'),new Date().toISOString()+' '+text.trimEnd()+'\n');
- const supervisor=createCollectorSupervisor({launch:()=>spawn(process.execPath,[...(name==='longbridge'?['--experimental-strip-types']:[]),path.join(root,'scripts',name+'-collector.mjs')],{cwd:root,env:process.env,windowsHide:true,stdio:['ignore','pipe','pipe']}),log:append,save:s=>fs.writeFileSync(path.join(dir,name+'-supervisor.json'),JSON.stringify({...s,supervisorPid:process.pid,updatedAt:Date.now()}))});
+ const supervisor=createCollectorSupervisor({launch:()=>spawn(process.execPath,[...(name==='longbridge'?['--experimental-strip-types']:[]),path.join(root,'scripts',name+'-collector.mjs')],{cwd:root,env:process.env,windowsHide:true,stdio:['ignore','pipe','pipe']}),log:append,save:s=>fs.writeFileSync(path.join(dir,name+'-supervisor.json'),JSON.stringify({...s,routeId:process.env.ASHARE_ROUTE_ID??null,supervisorPid:process.pid,updatedAt:Date.now()}))});
  supervisor.start();const timer=setInterval(supervisor.tick,15000);
  for(const signal of ['SIGINT','SIGTERM'])process.on(signal,()=>{clearInterval(timer);supervisor.stop();});
  process.on('exit',()=>{try{if(fs.readFileSync(lock,'utf8')===String(process.pid))fs.unlinkSync(lock);}catch{}});

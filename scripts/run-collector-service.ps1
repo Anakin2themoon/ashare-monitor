@@ -39,12 +39,25 @@ try {
  Write-ServiceLog ('service started ' + $PID)
  do {
   $taskProxy = Get-ItemProperty -LiteralPath 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Internet Settings' -ErrorAction SilentlyContinue
-  if ($taskProxy.ProxyEnable -eq 1 -and $taskProxy.ProxyServer -and $taskProxy.ProxyServer -notmatch '=') {
+  # Node fixes its transport at process startup. Record the effective route so
+  # a login before the desktop proxy starts cannot strand a collector for days.
+  if (-not $taskProxy) { throw 'Cannot read system proxy configuration' }
+  $taskAddress = $null
+  if ($taskProxy.ProxyEnable -eq 1 -and $taskProxy.ProxyServer) {
    $taskAddress = [string]$taskProxy.ProxyServer
-   if ($taskAddress -notmatch '^https?://') { $taskAddress = 'http://' + $taskAddress }
-   $env:HTTPS_PROXY = $taskAddress
+   if ($taskAddress -match '=') {
+    $taskRoutes = @{}
+    foreach ($taskPart in $taskAddress.Split(';')) {
+     $taskPair = $taskPart.Split('=',2)
+     if ($taskPair.Count -eq 2) { $taskRoutes[$taskPair[0].Trim()] = $taskPair[1].Trim() }
+    }
+    $taskAddress = $taskRoutes['https']
+   }
+   if ($taskAddress -and $taskAddress -notmatch '^https?://') { $taskAddress = 'http://' + $taskAddress }
   }
+  $env:HTTPS_PROXY = $taskAddress
   $env:NODE_USE_ENV_PROXY = '1'; $env:NO_PROXY = 'localhost,127.0.0.1,::1'
+  $env:ASHARE_ROUTE_ID = [BitConverter]::ToString($taskHash.ComputeHash([Text.Encoding]::UTF8.GetBytes(('https=' + $taskAddress))))
   $taskResults = @()
   foreach ($taskName in @('binance', 'extra-venues', 'longbridge')) {
    try {
@@ -71,17 +84,21 @@ try {
     $taskState = $null
     if (Test-Path -LiteralPath $taskStateFile) { try { $taskState = Get-Content -LiteralPath $taskStateFile -Raw | ConvertFrom-Json } catch {} }
     $taskNow = [DateTimeOffset]::UtcNow.ToUnixTimeMilliseconds()
-    if ($taskProcess -and $taskState -and $taskNow - [double]$taskState.updatedAt -gt 90000) {
+    if ($taskProcess -and $taskState -and $taskState.supervisorPid -eq $taskProcess.ProcessId -and ($taskNow - [double]$taskState.updatedAt -gt 90000 -or $taskState.routeId -ne $env:ASHARE_ROUTE_ID)) {
      # Stop only a verified supervisor and its verified direct collector child.
      $taskChildren = Get-CimInstance Win32_Process -Filter "ParentProcessId=$($taskProcess.ProcessId)"
      foreach ($taskChild in $taskChildren) {
-      if (Test-OwnedScript $taskChild $taskCollectorScript) { Stop-Process -Id $taskChild.ProcessId -Force -ErrorAction SilentlyContinue }
+      if (Test-OwnedScript $taskChild $taskCollectorScript) {
+       if ($taskName -eq 'longbridge') {
+        Get-CimInstance Win32_Process -Filter "ParentProcessId=$($taskChild.ProcessId)" | Where-Object { $_.Name -eq 'longbridge.exe' -and $_.CommandLine -match '\sserve\s*$' } | ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }
+       }
+       Stop-Process -Id $taskChild.ProcessId -Force -ErrorAction SilentlyContinue }
      }
      Stop-Process -Id $taskProcess.ProcessId -Force -ErrorAction SilentlyContinue
      $taskProcess = $null
      Repair-PidRecord $taskSupervisorRecord $taskSupervisorScript $taskName
      Repair-PidRecord $taskCollectorRecord $taskCollectorScript
-     Write-ServiceLog ('recycled stalled supervisor ' + $taskName)
+     Write-ServiceLog ('reloaded supervisor after route change or stalled heartbeat: ' + $taskName)
     }
     if (-not $taskProcess) {
      # A dead supervisor may leave a collector alive. Reclaim that verified

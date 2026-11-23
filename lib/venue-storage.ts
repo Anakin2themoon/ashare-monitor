@@ -13,4 +13,5 @@ export async function readVenueStorage(meta:any,read:(key:string)=>Promise<any>)
  return data;
 }
 import {packedWrites,readPacked} from './packed-storage.ts';
-export const compactVenueWrites=(data:Record<string,any>)=>packedWrites('venues-meta','venues-packed:',data,{collectedAt:data.collectedAt,indexUniverse:data.indexUniverse??null});
+import {venueHealthInput} from './data-health.ts';
+export const compactVenueWrites=(data:Record<string,any>)=>packedWrites('venues-meta','venues-packed:',data,{health:venueHealthInput(data),collectedAt:data.collectedAt,indexUniverse:data.indexUniverse??null});

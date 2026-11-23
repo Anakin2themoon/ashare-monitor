@@ -1,3 +1,4 @@
+import {SharedPublicReads} from '../lib/public-read-cache';
 import {RANKING_POLICY_VERSION} from '../scripts/funding-history/policy.mjs';
 import {fixedPairDirections} from '../scripts/funding-history/fixed-directions.mjs';
 import {compactBinanceWrites,readBinanceStorage} from '../lib/binance-storage';
@@ -17,7 +18,7 @@ import {runWithMarketBinding} from '../lib/market-binding';
 import {marketRoute} from '../lib/market-route';
 import {compactVenueWrites,readVenueStorage} from '../lib/venue-storage';
 import {readResponseCache,writeResponseCache} from '../lib/response-cache-storage';
-import {collectorHealth} from '../lib/data-health';
+import {binanceHealthInput,venueHealthInput,collectorHealth} from '../lib/data-health';
 import {GOVERNED_PROVIDERS} from '../scripts/market-request-governor.mjs';
 import {cleanHistoryBatch,historyIsNewer,compactHistoryWrites,readHistorySeries,historyRoute,HISTORY_VENUES} from '../lib/funding-history-storage';
 import {historyPairSummaries} from '../scripts/funding-history/summary.mjs';
@@ -30,6 +31,7 @@ import seedIndex from '../data/paper-index-universe.json';
 import {MarketStorage,isStorageQuota,storageFailure,quotaMessage} from '../lib/market-storage';
 export class MarketGovernor extends DurableObject<Cloudflare.Env> {
  private governor!:MarketRequestGovernor;
+ private publicReads=new SharedPublicReads();
  private marketStore!:MarketStorage;
  private volatileSuiteError:{at:number;message:string}|undefined;
  private paperPending:Promise<PaperState>|null=null;
@@ -148,14 +150,29 @@ export class MarketGovernor extends DurableObject<Cloudflare.Env> {
   if(path==='/snapshot'){
    if(request.method!=='GET')return new Response('GET only',{status:405});
    const route=marketRoute(request.url);if(!route)return Response.json({error:'不支持的采集分组'},{status:400});
-   try{const s=await runWithMarketBinding(this.env.MARKET_GOVERNOR,()=>route.region==='CN'?getSnapshot():getUsSnapshot(route.segment!),{provider:this.env.US_CASH_PROVIDER??'longbridge',key:this.env.ALPACA_API_KEY,secret:this.env.ALPACA_API_SECRET,dayFeed:this.env.ALPACA_DAY_FEED,nightFeed:this.env.ALPACA_NIGHT_FEED});return Response.json({...s,health:[...s.health,...(!s.health.some(h=>h.source==='Cloudflare存储')&&this.marketStore.status().error?[{source:'Cloudflare存储',ok:false,elapsedMs:0,detail:quotaMessage,at:Date.now()}]:[])]},{headers:{'Cache-Control':'no-store','X-Market-Shared':'durable-single-flight'}});}catch{return Response.json({error:'共享行情暂不可用'},{status:503});}
+   try{return await this.publicReads.json(route.key,async()=>{const s=await runWithMarketBinding(this.env.MARKET_GOVERNOR,()=>route.region==='CN'?getSnapshot():getUsSnapshot(route.segment!),{provider:this.env.US_CASH_PROVIDER??'longbridge',key:this.env.ALPACA_API_KEY,secret:this.env.ALPACA_API_SECRET,dayFeed:this.env.ALPACA_DAY_FEED,nightFeed:this.env.ALPACA_NIGHT_FEED});return {...s,health:[...s.health,...(!s.health.some(h=>h.source==='Cloudflare存储')&&this.marketStore.status().error?[{source:'Cloudflare存储',ok:false,elapsedMs:0,detail:quotaMessage,at:Date.now()}]:[])]};});}catch{return Response.json({error:'共享行情暂不可用'},{status:503});}
+  }
+  if(path==='/binance/health'||path==='/venues/health'){
+   const isBinance=path==='/binance/health';
+   const key=isBinance?'binance':'venues';
+   const meta=await this.marketStore.get<any>(key+'-meta');
+   let summary=meta?.health;
+   if(!summary){
+    // Existing checkpoints predate the compact summary.
+    const data=isBinance?await readBinanceStorage(k=>this.marketStore.get(k)):meta?await readVenueStorage(meta,k=>this.marketStore.get(k)):await this.marketStore.get(key);
+    if(!data)return Response.json({error:'No snapshot yet'},{status:503});
+    summary=isBinance?binanceHealthInput(data):venueHealthInput(data);
+   }
+   return Response.json({...summary,storage:this.marketStore.status()});
   }
   if(path==='/data/status'){
    if(request.method!=='GET')return new Response('GET only',{status:405});
+   return this.publicReads.json('status',async()=>{
    const read=async(name:string,path:string):Promise<any>=>{try{const r=await this.env.MARKET_GOVERNOR!.get(this.env.MARKET_GOVERNOR!.idFromName(name)).fetch('https://internal/'+path);return r.ok?await r.json():null;}catch{return null;}};
-   const [binance,venues,cash]=await Promise.all([read('binance-public-snapshot-v1','binance'),read('extra-venues-v1','venues'),read('longbridge-cash-v1','cash')]);
+   const [binance,venues,cash]=await Promise.all([read('binance-public-snapshot-v1','binance/health'),read('extra-venues-v1','venues/health'),read('longbridge-cash-v1','cash')]);
    const governors=await Promise.all(GOVERNED_PROVIDERS.map((p:string)=>read(p,'diagnostics?provider='+p)));
-   return Response.json({...collectorHealth(binance,venues,cash),storage:{binance:binance?.storage,venues:venues?.storage,cash:cash?.storage},governors},{headers:{'Cache-Control':'no-store'}});
+   return {...collectorHealth(binance,venues,cash),storage:{binance:binance?.storage,venues:venues?.storage,cash:cash?.storage},governors};
+   });
   }
   if(path==='/paper/status'){
    if(request.method!=='GET')return new Response('GET only',{status:405});
@@ -176,7 +193,7 @@ export class MarketGovernor extends DurableObject<Cloudflare.Env> {
    const meta=await this.marketStore.get<{collectedAt:number}>('venues-meta');if(meta)return Response.json({...await readVenueStorage(meta,key=>this.marketStore.get(key)),storage:this.marketStore.status()},{headers:{'Cache-Control':'no-store'}});const data=await this.marketStore.get<Record<string,unknown>>('venues');return data?Response.json({...data,schemaVersion:2},{headers:{'Cache-Control':'no-store'}}):new Response('Not collected yet',{status:503});
   });
   if(path==='/diagnostics')return Response.json(this.governor.diagnostics(new URL(request.url).searchParams.get('provider')??'binance'),{headers:{'Cache-Control':'no-store'}});
-  if(path==='/binance'){
+  if(path==='/binance')return this.ctx.blockConcurrencyWhile(async()=>{
    if(request.method==='POST'){
     const text=await request.text();if(text.length>2000000)return new Response('Payload too large',{status:413});
     try{const data=JSON.parse(text);if(!validateBinanceSnapshot(data))return new Response('Invalid Binance snapshot',{status:400});
@@ -185,8 +202,8 @@ export class MarketGovernor extends DurableObject<Cloudflare.Env> {
     }catch{return new Response('Invalid snapshot',{status:400});}
    }
    const data=await readBinanceStorage(k=>this.marketStore.get(k));return data?Response.json({...data,storage:this.marketStore.status()},{headers:{'Cache-Control':'no-store'}}):Response.json({error:'Binance公共采集尚未上传'},{status:503});
-  }
-  if(new URL(request.url).pathname==='/cash'){
+  });
+  if(path==='/cash')return this.ctx.blockConcurrencyWhile(async()=>{
    if(request.method==='POST'){
     const text=await request.text();if(text.length>250000)return new Response('Payload too large',{status:413});
     try{
@@ -199,7 +216,7 @@ export class MarketGovernor extends DurableObject<Cloudflare.Env> {
     }catch{return new Response('Invalid quotes',{status:400});}
    }
    const data=await this.marketStore.get<Record<string,unknown>>('cash');return data?Response.json({...data,schemaVersion:3,storage:this.marketStore.status()},{headers:{'Cache-Control':'no-store'}}):Response.json({error:'长桥采集尚未上传',schemaVersion:3},{status:503});
-  }
+  });
   if(request.method!=='GET')return new Response('GET only',{status:405});
   const u=new URL(request.url),provider=u.searchParams.get('provider')??'',target=u.searchParams.get('target')??'';
   const r=await this.governor.request(provider,target);return new Response(r.body,{status:r.status,headers:r.headers});

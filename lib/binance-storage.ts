@@ -10,4 +10,5 @@ export async function readBinanceStorage(read:(key:string)=>Promise<any>){
  if(chunks.some(s=>typeof s!=='string'))throw Error('Incomplete Binance storage');return JSON.parse(chunks.join(''));
 }
 import {packedWrites,readPacked} from './packed-storage.ts';
-export const compactBinanceWrites=(data:any)=>packedWrites('binance-meta','binance-packed:',data,{collectedAt:data.collectedAt});
+import {binanceHealthInput} from './data-health.ts';
+export const compactBinanceWrites=(data:any)=>packedWrites('binance-meta','binance-packed:',data,{health:binanceHealthInput(data),collectedAt:data.collectedAt});
