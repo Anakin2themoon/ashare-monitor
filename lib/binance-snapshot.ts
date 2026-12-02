@@ -17,6 +17,12 @@ export function validateBinanceSnapshot(data:any,now=Date.now()):boolean{
  if(data.funding.some((x:any)=>!known.has(x.symbol)||!Number.isFinite(Number(x.fundingIntervalHours))||Number(x.fundingIntervalHours)<=0))return false;
  return data.book.length>0&&data.book.every((x:any)=>['bidPrice','askPrice','bidQty','askQty'].every(k=>Number.isFinite(Number(x[k]))&&Number(x[k])>=0));
 }
+export function collectorFailureReason(failure:{observedAt:number;status:number|null;retryAt:number|null}|null,now=Date.now()){
+ if(!failure||!Number.isFinite(failure.observedAt)||failure.observedAt>now+5000||now-failure.observedAt>DATA_POLICY.collectorTtlMs)return '缺少近期采集状态，请检查采集服务及网络';
+ const reason=failure.status===451?'Binance HTTP 451 地区或资格限制':failure.status?'上游 HTTP '+failure.status:'采集请求失败';
+ const retry=failure.retryAt&&failure.retryAt>now?'；下次允许重试 '+new Date(failure.retryAt).toLocaleString('zh-CN',{timeZone:'Asia/Shanghai',hour12:false})+'（北京）':'';
+ return '采集器在线；'+reason+retry;
+}
 export async function loadBinanceSnapshot():Promise<any>{
  const binding=getMarketBinding(),local=process.env.NODE_ENV==='development';
  const r=binding&&!local?await binding.get(binding.idFromName('binance-public-snapshot-v1')).fetch('https://internal/binance'):await fetch(local?'http://127.0.0.1:5173/__local/binance-snapshot':'https://ashare.date/api/binance/snapshot',{signal:AbortSignal.timeout(8000)});
@@ -24,7 +30,7 @@ export async function loadBinanceSnapshot():Promise<any>{
  const data=await r.json() as any;
  noteMarketStorage('Binance',data.storage);
  const age=Number.isFinite(data?.collectedAt)?Math.floor((Date.now()-data.collectedAt)/1000):null;
- if(age===null||age>DATA_POLICY.collectorTtlMs/1000)throw Error(`Binance采集未更新：${age===null?'缺少上传时间':`距上次成功上传${age}秒（${new Date(data.collectedAt).toISOString()}）`}；本机采集离线或网络中断，旧盘口已停用`);
+ if(age===null||age>DATA_POLICY.collectorTtlMs/1000)throw Error(`Binance采集未更新：${age===null?'缺少上传时间':`距上次成功上传${age}秒（${new Date(data.collectedAt).toISOString()}）`}；${collectorFailureReason(data.collectorFailure)}；旧盘口已停用`);
  if(!validateBinanceSnapshot(data))throw Error('Binance采集校验失败：目录身份、元数据时效或响应结构异常；旧盘口已停用');
  return data;
 }

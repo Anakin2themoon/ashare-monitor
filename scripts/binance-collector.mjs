@@ -37,8 +37,14 @@ async function sample(){
  if(!r.ok)throw Error('Binance upload HTTP '+r.status);
  const receipt=await r.json();console.log(new Date().toISOString()+' Binance upload '+receipt.count+' contracts');
 }
+async function reportFailure(){
+ const d=governor.diagnostics('binance');
+ const report={kind:'collector-failure',observedAt:Date.now(),status:d.cooling?d.status:null,retryAt:d.cooling?d.retryAt:null};
+ const r=await fetch(config.endpoint,{method:'POST',headers:{Authorization:'Bearer '+config.ingestKey,'Content-Type':'application/json'},body:JSON.stringify(report),signal:AbortSignal.timeout(12000)});
+ if(!r.ok)throw Error('故障状态上传 HTTP '+r.status);
+}
 for(const sig of ['SIGINT','SIGTERM'])process.on(sig,()=>{stopping=true;});
-do{const start=Date.now();try{await sample();}catch(e){console.error(new Date().toISOString()+' '+e.message);}
+do{try{await sample();}catch(e){console.error(new Date().toISOString()+' '+e.message);try{await reportFailure();}catch(failure){console.error(failure.message);}}
  if(process.argv.includes('--once'))break;
  if(!stopping)await new Promise(resolve=>setTimeout(resolve,nextSampleDelay(DATA_POLICY.collectorMs)));
 }while(!stopping);

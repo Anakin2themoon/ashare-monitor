@@ -196,12 +196,20 @@ export class MarketGovernor extends DurableObject<Cloudflare.Env> {
   if(path==='/binance')return this.ctx.blockConcurrencyWhile(async()=>{
    if(request.method==='POST'){
     const text=await request.text();if(text.length>2000000)return new Response('Payload too large',{status:413});
-    try{const data=JSON.parse(text);if(!validateBinanceSnapshot(data))return new Response('Invalid Binance snapshot',{status:400});
+    try{const data=JSON.parse(text);
+     if(data?.kind==='collector-failure'){
+      const {observedAt,status,retryAt}=data,now=Date.now();
+      if(!Number.isSafeInteger(observedAt)||Math.abs(observedAt-now)>150000||!(status==null||Number.isInteger(status)&&status>=100&&status<=599)||!(retryAt==null||Number.isSafeInteger(retryAt)&&retryAt>=observedAt-5000))return new Response('Invalid collector status',{status:400});
+      const previous=await this.marketStore.get<{observedAt:number}>('binance-failure');
+      if(!previous||previous.observedAt<observedAt)await this.marketStore.put({'binance-failure':{observedAt,status,retryAt}});
+      return Response.json({ok:true});
+     }
+     if(!validateBinanceSnapshot(data))return new Response('Invalid Binance snapshot',{status:400});
      const previous=await this.marketStore.get<{collectedAt:number}>('binance-meta')??await this.marketStore.get<{collectedAt:number}>('binance');if(previous&&previous.collectedAt>=data.collectedAt)return new Response('Out of order',{status:409});
      await this.marketStore.put(compactBinanceWrites(data));return Response.json({ok:true,count:data.info.symbols.length,storage:this.marketStore.status()});
     }catch{return new Response('Invalid snapshot',{status:400});}
    }
-   const data=await readBinanceStorage(k=>this.marketStore.get(k));return data?Response.json({...data,storage:this.marketStore.status()},{headers:{'Cache-Control':'no-store'}}):Response.json({error:'Binance公共采集尚未上传'},{status:503});
+   const data=await readBinanceStorage(k=>this.marketStore.get(k));const failure=await this.marketStore.get<{observedAt:number}>('binance-failure');return data?Response.json({...data,collectorFailure:failure&&failure.observedAt>data.collectedAt?failure:null,storage:this.marketStore.status()},{headers:{'Cache-Control':'no-store'}}):Response.json({error:'Binance公共采集尚未上传'},{status:503});
   });
   if(path==='/cash')return this.ctx.blockConcurrencyWhile(async()=>{
    if(request.method==='POST'){
