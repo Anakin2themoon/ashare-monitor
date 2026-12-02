@@ -1,0 +1,9 @@
+T1-AM · V36 日度适配格式
+顶层 JSON 对象包含 schema ("V36-PIT-T1/1")、source（V36 数据版本）、asOf（截止日 YYYY-MM-DD）、initialSpyLong（布尔）、calendar、days。
+calendar 是 V36 美股交易日历，自 2003 年首个交易日起，至少覆盖 asOf 后一个交易日。days 与 calendar 逐日对齐至 asOf。月末由下一实际交易日跨月判定。
+每个交易日包含 date、spyClose（连续口径收盘）、qqqReturn（复权日简单收益）、bars。月末 members 为该日收盘时已知并生效的 Nasdaq-100 成分 SecurityID 数组。
+bars 为以 V36 SecurityID 为键的对象。每日各证券字段如下
+issuer 为 V36 发行人 ID，ticker 仅供显示。close、high、volume 为当日原始收盘、最高与成交股数。ret 为按当时已知公司行为调整的日简单收益。必须覆盖入选前 12 个月及持有期。redeemed=true 表示 V36 已按当天 ret 核算终止兑现，资产转现金。
+2003 年最后两个完整月须提供 V36 账户的 navLogReturn。2004-01-02 起从现金净值 1 开始按本策略账户重算，以已扣成本的每日 NAV 计算后续预算。资金流、股票对价换股或不可用执行价等特殊情况需要在 V36 侧先核对；该适配仅支持映射为同 SecurityID 连续收益或终止现金结算的事件。
+回撤的分子使用复权收盘，最高价由当日 high/close 与复权收益序列构造。标准差用样本标准差。初选的最多十只用于下行半波动；资格剔除后不再递补。同分按 SecurityID 排序。单一幸存股无法同时满足组合权重合计 1 和单股上限，按 50% 配权再乘总预算，余额留现金。连续持仓沿用入场 Beta。初始许可和账户预热值由输入提供。
+输入方须核验交易日历、复权、退市事件、历史成分与身份映射的来源。文件中的 source 名称仅作标记。
