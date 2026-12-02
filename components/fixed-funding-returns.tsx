@@ -5,7 +5,7 @@ import {ResponsiveContainer,LineChart,Line,XAxis,YAxis,Tooltip,CartesianGrid,Ref
 import {fixedFundingReturns} from '../scripts/funding-history/fixed-returns.mjs';
 import {fundingRateOverview,currentPairRates} from '../scripts/funding-history/rate-overview.mjs';
 import {startVisiblePolling} from '../lib/visible-polling';
-import {commonReturnAssets,selectedCommonAsset} from '../scripts/funding-history/common-return-assets.mjs';
+import {fundingDirectory,selectedCommonAsset} from '../scripts/funding-history/common-return-assets.mjs';
 import {SECURITIES,US_SECURITIES} from '../lib/registry';
 const names:Record<string,string>=Object.fromEntries([...SECURITIES,...US_SECURITIES].map(a=>[a.id,a.name]));
 const n=(v:number|null|undefined)=>v==null||!Number.isFinite(v)?'待核':v.toLocaleString('zh-CN',{maximumFractionDigits:4});
@@ -18,7 +18,22 @@ export default function FixedFundingReturns(){
  const [catalog,setCatalog]=useState<any>(null),[sources,setSources]=useState<any>({}),[rankDays,setRankDays]=useState(7),[rankDesc,setRankDesc]=useState(true),[positiveOnly,setPositiveOnly]=useState(false);
  const [page,setPage]=useState(0),[detailOpen,setDetailOpen]=useState(false);
  const asset=selectedCommonAsset(matches,requested);
- useEffect(()=>{let active=true;const read=async()=>{try{const paths=['/api/binance/snapshot','/api/venues/snapshot','/api/funding/history'];const [binance,venues,catalog]=await Promise.all(paths.map(async path=>{try{const r=await fetch(path,{cache:'no-store',signal:AbortSignal.timeout(20000)});if(!r.ok)throw Error('HTTP '+r.status);return await r.json();}catch(e){if(path==='/api/funding/history')return null;throw e;}}));const rows=commonReturnAssets(binance,venues,catalog,names);if(active){setMatches(rows);setSources({binance,venues});setCatalog(catalog);setMatchingError('');}}catch(e){if(active)setMatchingError(String(e));}};void read();const stop=startVisiblePolling(document,read,60000);return()=>{active=false;stop();};},[]);
+ useEffect(()=>{
+  let active=true;
+  async function read(){
+   const paths=['/api/binance/snapshot','/api/venues/snapshot','/api/funding/history'];
+   const [binance,venues,archive]=await Promise.all(paths.map(async path=>{
+    try{const r=await fetch(path,{cache:'no-store',signal:AbortSignal.timeout(20000)});return r.ok?await r.json():null;}catch{return null;}
+   }));
+   if(!active)return;
+   const catalog=(archive as {version?:number}|null)?.version===1?archive:null;
+   const {rows,archived}=fundingDirectory(binance,venues,catalog,names);
+   setMatches(rows);setSources({binance,venues});setCatalog(catalog);
+   setMatchingError(!catalog?'历史目录读取失败，等待刷新。':archived?'显示双平台历史归档标的。实时上市状态待核，当前费率按平台分别校验。':'');
+  }
+  void read();const stop=startVisiblePolling(document,read,60000);
+  return()=>{active=false;stop();};
+ },[]);
  useEffect(()=>{if(!asset||!detailOpen){setHistory(null);return;}let active=true;setHistory(null);setHistoryError('');setLoading(true);const read=async()=>{try{const r=await fetch('/api/funding/history?asset='+encodeURIComponent(asset),{cache:'no-store',signal:AbortSignal.timeout(20000)});if(!r.ok)throw Error('历史HTTP '+r.status);const d:any=await r.json();if(d.version!==1||d.asset!==asset||!Array.isArray(d.series))throw Error('历史身份不匹配');fixedFundingReturns(d.series,asset);if(active){setHistory(d);setHistoryError('');setFetchedAt(Date.now());}}catch(e){if(active)setHistoryError(String(e));}finally{if(active)setLoading(false);}};void read();const stop=startVisiblePolling(document,read,60000);return()=>{active=false;stop();};},[asset,detailOpen]);
  const rows=useMemo(()=>!asset||history?.asset!==asset?[]:fixedFundingReturns(history.series,asset,null,[7,30,60,90]),[history,asset]);
  const chosen=rows.find(r=>r.days===days);
@@ -35,9 +50,9 @@ export default function FixedFundingReturns(){
  <p>年化费差＝|trade.xyz累计普通结算费率−Binance累计普通结算费率|÷2×365÷窗口天数。÷2表示两平台等权归一，不依赖任何开仓金额或数量；属于费前年化差异，不是成交净收益。各平台自身年化及带正负号的累计差额可展开查看。</p>
 </SectionDetails>
  <div className="history-controls"><input aria-label="搜索共有标的" placeholder="Ticker / 公司名称" value={search} onChange={e=>{setSearch(e.target.value);setPage(0);}}/>{[7,30].map(d=><button key={d} className={'button '+(rankDays===d?'primary':'')} onClick={()=>{setRankDays(d);setPage(0);}}>按{d}日年化排序</button>)}<button className="button" onClick={()=>{setRankDesc(x=>!x);setPage(0);}}>{rankDesc?'降序 ↓':'升序 ↑'}</button><label><input type="checkbox" checked={positiveOnly} onChange={e=>{setPositiveOnly(e.target.checked);setPage(0);}}/>仅看所选窗口年化差异大于0</label></div>
- {matchingError&&<p className="red">{matchingError}；平台匹配本轮未核实，保留列表仅作旧参考，暂停选择。</p>}
+ {matchingError&&<p className="red">{matchingError}</p>}
  <p className="compact-note">{matches.length}只共有标的 · 历史截止 {stamp(overview.cutoff)} · 缺口／不同截止标为待核</p>
- <div className="table-scroll"><table className="market-table"><thead><tr><th>标的</th><th>7日历史年化费差 APR</th><th>30日历史年化费差 APR</th><th>Binance当前资金费率／周期</th><th>trade.xyz当前资金费率／周期</th></tr></thead><tbody>{tableRows.slice(currentPage*10,(currentPage+1)*10).map((m:any)=><tr key={m.asset}><td><button className={'button '+(asset===m.asset?'primary':'')} disabled={!!matchingError} onClick={()=>{setRequested(m.asset);setDetailOpen(true);}}>{m.asset} · {m.name}</button></td><td><HistoryDetail r={m.week}/></td><td><HistoryDetail r={m.month}/></td><td><Rate r={m.rates.binance}/></td><td><Rate r={m.rates.xyz}/></td></tr>)}</tbody></table>{!tableRows.length&&<p>暂无符合搜索与筛选条件的记录，未将缺失数据当作0。</p>}</div>
+ <div className="table-scroll"><table className="market-table"><thead><tr><th>标的</th><th>7日历史年化费差 APR</th><th>30日历史年化费差 APR</th><th>Binance当前资金费率／周期</th><th>trade.xyz当前资金费率／周期</th></tr></thead><tbody>{tableRows.slice(currentPage*10,(currentPage+1)*10).map((m:any)=><tr key={m.asset}><td><button className={'button '+(asset===m.asset?'primary':'')}  onClick={()=>{setRequested(m.asset);setDetailOpen(true);}}>{m.asset} · {m.name}</button></td><td><HistoryDetail r={m.week}/></td><td><HistoryDetail r={m.month}/></td><td><Rate r={m.rates.binance}/></td><td><Rate r={m.rates.xyz}/></td></tr>)}</tbody></table>{!tableRows.length&&<p>暂无符合搜索与筛选条件的记录，未将缺失数据当作0。</p>}</div>
  <div className="compact-pagination"><span>{tableRows.length}只 · 每页10只</span><button className="button" disabled={currentPage===0} onClick={()=>setPage(currentPage-1)}>上一页</button><span>{currentPage+1} / {pages}</span><button className="button" disabled={currentPage>=pages-1} onClick={()=>setPage(currentPage+1)}>下一页</button></div>
  <details className="section-details" open={detailOpen} onToggle={e=>setDetailOpen(e.currentTarget.open)}><summary>{asset} · 历史构成与费差曲线</summary><div className="section-details-body">
  <div className="panel-heading"><h3>{names[asset]??asset} {asset} · 年化与当前费率详情</h3></div>

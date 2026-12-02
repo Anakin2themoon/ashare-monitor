@@ -11,3 +11,15 @@ export function commonReturnAssets(binance,venues,catalog,names={},now=Date.now(
  return rows.sort((a,b)=>a.asset==='CXMT'?-1:b.asset==='CXMT'?1:a.asset==='UNITREE'?-1:b.asset==='UNITREE'?1:a.asset.localeCompare(b.asset));
 }
 export function selectedCommonAsset(rows,requested){return rows.find(r=>r.asset===requested)?.asset??rows[0]?.asset??'';}
+
+export function fundingDirectory(binance,venues,catalog,names={},now=Date.now()){
+ try{return {rows:commonReturnAssets(binance,venues,catalog,names,now),archived:false};}
+ catch{
+  const rows=Object.entries(catalog?.assets??{}).filter(([asset,entry])=>
+   entry?.Binance && entry?.['trade.xyz'] &&
+   registeredHistoryIdentity({asset,venue:'Binance',symbol:asset+'USDT',quote:'USDT'}) &&
+   registeredHistoryIdentity({asset,venue:'trade.xyz',symbol:'xyz:'+asset,quote:'USDC'})
+  ).map(([asset])=>({asset,name:names[asset]??asset,binanceSymbol:asset+'USDT',xyzSymbol:'xyz:'+asset,historyAvailable:true}));
+  return {rows,archived:true};
+ }
+}
