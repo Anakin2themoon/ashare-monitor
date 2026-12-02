@@ -1,0 +1,20 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {DAY} from './core.mjs';
+import {tickerMonth} from './ticker-month.mjs';
+test('ticker month uses completed UTC days, deduplicated regular settlements and independent coverage',()=>{
+  const start=DAY*100, end=start+30*DAY;
+  const regular={at:start,rate:-0.001,kind:'Regular'};
+  const series={mapping:'verified',unitVerified:true,coverage:[{start,end,verified:true}],events:[regular,regular,{...regular,kind:'Special',rate:1},{...regular,at:end,rate:1}]};
+  const month=tickerMonth(series,end+123);
+  assert.equal(month.total,-0.001);
+  assert.equal(month.apr,-0.001*365/30);
+  assert.equal(month.days[0].count,1);
+  assert.equal(month.days[1].rate,0);
+  series.coverage[0].end=end-1;
+  const partial=tickerMonth(series,end);
+  assert.equal(partial.days.at(-1).rate,null);
+  assert.equal(partial.total,null);
+  assert.equal(partial.complete,29);
+  assert.equal(tickerMonth({...series,mapping:'pending'},end).complete,0);
+});
