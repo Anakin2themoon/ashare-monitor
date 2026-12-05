@@ -1,3 +1,4 @@
+import {binanceShadowId} from '../workers/binance-shadow';
 import {edgePublicRead} from '../lib/public-read-cache';
 import {validPaperControl} from '../lib/paper-reset';
 import handler from "vinext/server/fetch-handler";
@@ -10,12 +11,23 @@ import {historyRoute} from '../lib/funding-history-storage';
 export { MarketGovernor } from '../workers/market-governor';
 
 export default {
-  async scheduled(_event:ScheduledController,env:Cloudflare.Env,ctx:ExecutionContext){
+  async scheduled(event:ScheduledController,env:Cloudflare.Env,ctx:ExecutionContext){
     if(env.MARKET_GOVERNOR)ctx.waitUntil(env.MARKET_GOVERNOR.get(env.MARKET_GOVERNOR.idFromName('paper-engine-v1')).fetch(new Request('https://internal/paper/tick',{method:'POST'})).then(()=>{}));
     if(env.MARKET_GOVERNOR)ctx.waitUntil(env.MARKET_GOVERNOR.get(env.MARKET_GOVERNOR.idFromName('paper-suite-engine-v1')).fetch(new Request('https://internal/paper/suite-tick',{method:'POST'})).then(()=>{}));
+    if(env.MARKET_GOVERNOR){
+      const shadow=env.MARKET_GOVERNOR.get(env.MARKET_GOVERNOR.idFromName(binanceShadowId));
+      ctx.waitUntil(shadow.fetch('https://internal/binance-shadow?scheduledAt='+event.scheduledTime,{method:'POST'}).then(r=>{
+        if(!r.ok)throw Error('Binance shadow status '+r.status);
+      }));
+    }
   },
   fetch(request: Request, env: Cloudflare.Env, ctx: ExecutionContext<{ CONNECTORS?: ConnectorBinding }>) {
     const pathname=new URL(request.url).pathname;
+    if(pathname==='/api/binance/shadow'){
+      if(request.method!=='GET')return new Response('GET only',{status:405});
+      if(!env.MARKET_GOVERNOR)return new Response('Storage unavailable',{status:503});
+      return env.MARKET_GOVERNOR.get(env.MARKET_GOVERNOR.idFromName(binanceShadowId)).fetch('https://internal/binance-shadow');
+    }
     if(pathname==='/api/funding/history'){
       if(!['GET','POST'].includes(request.method))return new Response('Method not allowed',{status:405});
       if(request.method==='GET'&&!historyRoute(request.url))return new Response('Invalid history selection',{status:400});

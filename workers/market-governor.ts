@@ -1,3 +1,4 @@
+import {runBinanceShadow,type ShadowReport} from './binance-shadow';
 import {SharedPublicReads} from '../lib/public-read-cache';
 import {RANKING_POLICY_VERSION} from '../scripts/funding-history/policy.mjs';
 import {fixedPairDirections} from '../scripts/funding-history/fixed-directions.mjs';
@@ -110,7 +111,19 @@ export class MarketGovernor extends DurableObject<Cloudflare.Env> {
  }
  async fetch(request:Request):Promise<Response>{try{return await this.handle(request);}catch(e){return storageFailure(e);}}
  private async handle(request:Request):Promise<Response>{
-  const path=new URL(request.url).pathname;
+  const url=new URL(request.url);
+  const path=url.pathname;
+  if(path==='/binance-shadow'){
+   if(request.method==='GET')return Response.json(await this.ctx.storage.get<ShadowReport>('binance-shadow')??{status:'waiting',runs:[]},{headers:{'Cache-Control':'no-store'}});
+   const scheduledAt=Number(url.searchParams.get('scheduledAt'));
+   if(request.method!=='POST'||!Number.isSafeInteger(scheduledAt)||scheduledAt<=0)return new Response('Invalid probe invocation',{status:400});
+   return this.ctx.blockConcurrencyWhile(async()=>{
+    const previous=await this.ctx.storage.get<ShadowReport>('binance-shadow');
+    const next=await runBinanceShadow(this.governor,scheduledAt,previous);
+    if(next!==previous)await this.ctx.storage.put('binance-shadow',next);
+    return Response.json(next);
+   });
+  }
   if(path==='/venues/index'){const meta=await this.marketStore.get<any>('venues-meta');return Response.json(meta?.indexUniverse??null);}
   if(path==='/paper/suite-status')return Response.json({suite:await readSuite(k=>this.ctx.storage.get(k)),suiteError:await this.ctx.storage.get('paper-suite-error'),suiteNextAlarm:await this.ctx.storage.getAlarm()},{headers:{'Cache-Control':'no-store'}});
   if(path==='/paper/suite-tick'&&request.method==='POST'){await this.runSuite();return this.volatileSuiteError?Response.json({ok:false,error:this.volatileSuiteError.message},{status:503}):Response.json({ok:true});}
