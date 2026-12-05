@@ -11,7 +11,7 @@ async function collectStream({kind,group,event}:typeof streams[number]):Promise<
  const report:StreamResult={kind,status:null,events:{}};
  const url='https://fstream.binance.com/'+group+'/stream?streams='+symbols.map(s=>s.toLowerCase()+'@'+event).join('/');
  try{
-  const response=await fetch(url,{headers:{Upgrade:'websocket'},redirect:'error',signal:AbortSignal.timeout(5000)});
+  const response=await fetch(url,{headers:{Upgrade:'websocket'},redirect:'manual',signal:AbortSignal.timeout(5000)});
   report.status=response.status;
   const socket=response.webSocket;
   if(!socket)return {...report,error:'WebSocket upgrade rejected'};
@@ -42,7 +42,7 @@ async function collectStream({kind,group,event}:typeof streams[number]):Promise<
   });
   if(Object.keys(report.events).length!==symbols.length)report.error='Missing fresh contract events';
  }catch(error){
-  report.error=error instanceof Error?error.name:'Stream request failed';
+  report.error=error instanceof Error?error.message.slice(0,180):'Stream request failed';
  }
  return report;
 }
