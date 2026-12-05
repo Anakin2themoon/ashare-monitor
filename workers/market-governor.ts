@@ -1,3 +1,4 @@
+import {runBinanceStreamTrial,type StreamReport} from './binance-stream-shadow';
 import {runBinanceShadow,type ShadowReport} from './binance-shadow';
 import {SharedPublicReads} from '../lib/public-read-cache';
 import {RANKING_POLICY_VERSION} from '../scripts/funding-history/policy.mjs';
@@ -113,6 +114,18 @@ export class MarketGovernor extends DurableObject<Cloudflare.Env> {
  private async handle(request:Request):Promise<Response>{
   const url=new URL(request.url);
   const path=url.pathname;
+  if(path==='/binance-stream-shadow'){
+   const key='binance-stream-shadow';
+   if(request.method==='GET')return Response.json(await this.ctx.storage.get<StreamReport>(key)??{status:'waiting',runs:[]},{headers:{'Cache-Control':'no-store'}});
+   const scheduledAt=Number(url.searchParams.get('scheduledAt'));
+   if(request.method!=='POST'||!Number.isSafeInteger(scheduledAt)||scheduledAt<=0)return new Response('Invalid probe invocation',{status:400});
+   return this.ctx.blockConcurrencyWhile(async()=>{
+    const previous=await this.ctx.storage.get<StreamReport>(key);
+    const next=await runBinanceStreamTrial(scheduledAt,previous);
+    if(next!==previous)await this.ctx.storage.put(key,next);
+    return Response.json(next);
+   });
+  }
   if(path==='/binance-shadow'){
    if(request.method==='GET')return Response.json(await this.ctx.storage.get<ShadowReport>('binance-shadow')??{status:'waiting',runs:[]},{headers:{'Cache-Control':'no-store'}});
    const scheduledAt=Number(url.searchParams.get('scheduledAt'));

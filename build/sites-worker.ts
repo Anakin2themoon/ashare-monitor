@@ -20,9 +20,20 @@ export default {
         if(!r.ok)throw Error('Binance shadow status '+r.status);
       }));
     }
+    if(env.MARKET_GOVERNOR){
+      const streamTrial=env.MARKET_GOVERNOR.get(env.MARKET_GOVERNOR.idFromName('binance-stream-shadow-v1'));
+      ctx.waitUntil(streamTrial.fetch('https://internal/binance-stream-shadow?scheduledAt='+event.scheduledTime,{method:'POST'}).then(r=>{
+        if(!r.ok)throw Error('Binance stream probe status '+r.status);
+      }));
+    }
   },
   fetch(request: Request, env: Cloudflare.Env, ctx: ExecutionContext<{ CONNECTORS?: ConnectorBinding }>) {
     const pathname=new URL(request.url).pathname;
+    if(pathname==='/api/binance/stream-shadow'){
+      if(request.method!=='GET')return new Response('GET only',{status:405});
+      if(!env.MARKET_GOVERNOR)return new Response('Storage unavailable',{status:503});
+      return env.MARKET_GOVERNOR.get(env.MARKET_GOVERNOR.idFromName('binance-stream-shadow-v1')).fetch('https://internal/binance-stream-shadow');
+    }
     if(pathname==='/api/binance/shadow'){
       if(request.method!=='GET')return new Response('GET only',{status:405});
       if(!env.MARKET_GOVERNOR)return new Response('Storage unavailable',{status:503});
