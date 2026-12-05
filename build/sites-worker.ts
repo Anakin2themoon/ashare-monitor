@@ -46,7 +46,7 @@ export default {
       if(new URL(request.url).hostname!=='ashare.date'&&request.method==='GET')return fetch('https://ashare.date'+pathname+new URL(request.url).search,{headers:{Accept:'application/json'},signal:AbortSignal.timeout(15000)});
       if(!env.MARKET_GOVERNOR)return new Response('History storage unavailable',{status:503});
       const history=()=>env.MARKET_GOVERNOR!.get(env.MARKET_GOVERNOR!.idFromName('funding-history-v1')).fetch(new Request('https://internal/funding/history'+new URL(request.url).search,{method:request.method,...(request.method==='POST'?{body:request.body,duplex:'half'}:{})} as RequestInit));
-      if(request.method==='GET'&&!historyRoute(request.url)?.asset)return edgePublicRead('history-index',(caches as unknown as {default:Cache}).default,p=>ctx.waitUntil(p),history);
+      if(request.method==='GET'&&!historyRoute(request.url)?.asset)return edgePublicRead('history-index-two-venues',(caches as unknown as {default:Cache}).default,p=>ctx.waitUntil(p),history);
       return history();
     }
     if((pathname==='/api/markets'||pathname==='/api/data/status')&&!import.meta.env.DEV){
@@ -58,7 +58,7 @@ export default {
       if(new URL(request.url).hostname!=='ashare.date')return fetch('https://ashare.date'+pathname+new URL(request.url).search,{headers:{Accept:'application/json'},signal:AbortSignal.timeout(25000)});
       if(!env.MARKET_GOVERNOR)return Response.json({error:'共享行情存储不可用'},{status:503});
       const origin=()=>env.MARKET_GOVERNOR!.get(env.MARKET_GOVERNOR!.idFromName(pathname==='/api/markets'?'shared-market-snapshots-v2':'data-health-v2')).fetch('https://internal/'+(pathname==='/api/markets'?'snapshot'+new URL(request.url).search:'data/status'));
-      return edgePublicRead(route?.key??'status',(caches as unknown as {default:Cache}).default,p=>ctx.waitUntil(p),origin);
+      return edgePublicRead('two-venues:'+(route?.key??'status'),(caches as unknown as {default:Cache}).default,p=>ctx.waitUntil(p),origin);
     }
     if(pathname==='/api/live/status')return request.method==='GET'?Response.json(LIVE_STATUS,{headers:{'Cache-Control':'no-store'}}):new Response('Live execution disabled',{status:403});
     if(pathname.startsWith('/api/live/'))return new Response('Live execution disabled',{status:403});

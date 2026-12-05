@@ -1,3 +1,4 @@
+import {isActiveVenue} from '../active-venues.mjs';
 import {US_MARKETS} from '../us-universe.mjs';
 import {CN_GATE_IDS,CN_XYZ_IDS} from '../public-market-route.mjs';
 import {BINANCE_SYMBOLS} from '../binance-symbols.mjs';
@@ -19,5 +20,5 @@ export function historyUniverse(binance,venues){
  for(const s of venues?.bitget?.specs??[]){const asset=Object.keys(US_MARKETS).find(id=>US_MARKETS[id].Bitget===s.symbol)??(['CXMTUSDT','UNITREEUSDT'].includes(s.symbol)?s.symbol.replace(/USDT$/,''):null);if(asset&&s.isRwa==='YES')add(asset,'Bitget',s.symbol);}
  for(const s of venues?.xyz?.specs??[]){const asset=s.name?.replace(/^xyz:/,'');if(US_MARKETS[asset]?.['trade.xyz']===s.name||CN_XYZ_IDS.includes(asset))add(asset,'trade.xyz',s.name);}
  for(const s of venues?.lighter?.details??[]){if(verifiedLighterEquity(s)&&(US_MARKETS[s.symbol]?.Lighter===s.symbol||['CXMT','UNITREE'].includes(s.symbol)))add(s.symbol,'Lighter',s.symbol,{marketId:s.market_id});}
- return result;
+ return result.filter(s=>isActiveVenue(s.venue));
 }

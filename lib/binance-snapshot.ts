@@ -34,3 +34,11 @@ export async function loadBinanceSnapshot():Promise<any>{
  if(!validateBinanceSnapshot(data))throw Error('Binance采集校验失败：目录身份、元数据时效或响应结构异常；旧盘口已停用');
  return data;
 }
+
+export async function loadBinanceSpotFx(){
+ const fx=(await loadBinanceSnapshot()).spotFx;
+ const now=Date.now();
+ if(!fx||!Number.isFinite(fx.bid)||!Number.isFinite(fx.ask)||fx.bid<=0||fx.ask<fx.bid||
+    !Number.isFinite(fx.sourceTime)||fx.sourceTime>now+5000||now-fx.sourceTime>DATA_POLICY.fxTtlMs)throw Error('Binance USDC/USDT 双边汇率缺失或过期');
+ return fx;
+}

@@ -32,7 +32,14 @@ async function sample(){
  if(!researchTask&&sampleDue(researchAt,DATA_POLICY.collectorMs)){researchAt=Date.now();researchTask=(async()=>{for(const symbol of known){if(stopping)break;try{research.depths[symbol]=await read('/fapi/v1/depth?symbol='+symbol+'&limit=100');research.openInterests[symbol]=await read('/fapi/v1/openInterest?symbol='+symbol);}catch(e){console.error('Research depth '+symbol+': '+e.message);}}})().finally(()=>{researchTask=null;});}
  const depth=await read('/fapi/v1/depth?symbol=CXMTUSDT&limit=100');
  const usdIndex=await read('/fapi/v1/assetIndex?symbol=USDTUSD');
- const data={...meta,book,tickers24h,premium,depth,depths:research.depths,openInterests:research.openInterests,usdIndex,collectedAt:Date.now(),transport:'local-official-public',diagnostics:governor.diagnostics('binance')};
+ let spotFx=null;
+ try{
+  const response=await fetch('https://data-api.binance.vision/api/v3/ticker/24hr?symbol=USDCUSDT',{signal:AbortSignal.timeout(5000),cache:'no-store'});
+  if(!response.ok)throw Error('HTTP '+response.status);
+  const row=await response.json();
+  if(row.symbol==='USDCUSDT')spotFx={bid:Number(row.bidPrice),ask:Number(row.askPrice),sourceTime:row.closeTime,receivedAt:Date.now(),source:'Binance USDC/USDT'};
+ }catch(e){console.error('Binance spot FX: '+e.message);}
+ const data={...meta,spotFx,book,tickers24h,premium,depth,depths:research.depths,openInterests:research.openInterests,usdIndex,collectedAt:Date.now(),transport:'local-official-public',diagnostics:governor.diagnostics('binance')};
  const r=await fetch(config.endpoint,{method:'POST',headers:{Authorization:'Bearer '+config.ingestKey,'Content-Type':'application/json'},body:JSON.stringify(data),signal:AbortSignal.timeout(12000)});
  if(!r.ok)throw Error('Binance upload HTTP '+r.status);
  const receipt=await r.json();console.log(new Date().toISOString()+' Binance upload '+receipt.count+' contracts');

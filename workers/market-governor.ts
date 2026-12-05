@@ -1,3 +1,4 @@
+import {ACTIVE_VENUES,isActiveVenue} from '../scripts/active-venues.mjs';
 import {runBinanceStreamTrial,type StreamReport} from './binance-stream-shadow';
 import {runBinanceShadow,type ShadowReport} from './binance-shadow';
 import {SharedPublicReads} from '../lib/public-read-cache';
@@ -31,6 +32,18 @@ import {mergeFundingSnapshots} from '../lib/funding-snapshot';
 import type {Snapshot} from '../lib/market-types';
 import seedIndex from '../data/paper-index-universe.json';
 import {MarketStorage,isStorageQuota,storageFailure,quotaMessage} from '../lib/market-storage';
+function activeHistoryIndex(value:unknown){
+ const archive=value as Record<string,any>;
+ if(!archive||!ACTIVE_VENUES.some(venue=>archive[venue]))return null;
+ const out={...archive};
+ for(const venue of HISTORY_VENUES)if(!isActiveVenue(venue))delete out[venue];
+ const activePair=(pair:{long:string;short:string})=>isActiveVenue(pair.long)&&isActiveVenue(pair.short);
+ out.pairs=Array.isArray(archive.pairs)?archive.pairs.filter(activePair):[];
+ out.pairsByDays=Object.fromEntries(Object.entries(archive.pairsByDays??{}).map(([days,pairs])=>[days,Array.isArray(pairs)?pairs.filter(activePair):[]]));
+ if(archive.batch?.venues)out.batch={...archive.batch,venues:archive.batch.venues.filter(isActiveVenue)};
+ return out;
+}
+
 export class MarketGovernor extends DurableObject<Cloudflare.Env> {
  private governor!:MarketRequestGovernor;
  private publicReads=new SharedPublicReads();
@@ -46,7 +59,7 @@ export class MarketGovernor extends DurableObject<Cloudflare.Env> {
   const funding=mergeFundingSnapshots(parts),prints:SettledPrint[]=[],wanted=new Map<string,{asset:string;venue:string;symbol:string}>();
   for(const b of Object.values(old.books))for(const p of b.positions)if(p.status==='OPEN'||Date.now()-(p.closedAt??0)<2*86400000)for(const l of p.legs)wanted.set(p.asset+':'+l.venue,{asset:p.asset,venue:l.venue,symbol:l.symbol});
   const assets=[...new Set([...wanted.values()].map(x=>x.asset))];
-  await Promise.all(assets.map(async asset=>{try{const d=await read('funding-history-v1','funding/history?asset='+encodeURIComponent(asset));for(const h of d.series??[]){const w=wanted.get(asset+':'+h.venue);if(!w||h.symbol!==w.symbol||!h.unitVerified||h.mapping!=='verified')continue;for(const e of h.events??[])prints.push({asset,venue:h.venue,symbol:h.symbol,at:e.at,rate:e.rate,kind:e.kind,markPrice:e.markPrice,verified:h.coverage.some((c:any)=>c.verified&&c.start<=e.at&&c.end>e.at)});}}catch{errors.push(asset+'历史结算暂缺，保留待核');}}));
+  await Promise.all(assets.map(async asset=>{try{const d=await read('funding-history-v1','funding/history-archive?asset='+encodeURIComponent(asset));for(const h of d.series??[]){const w=wanted.get(asset+':'+h.venue);if(!w||h.symbol!==w.symbol||!h.unitVerified||h.mapping!=='verified')continue;for(const e of h.events??[])prints.push({asset,venue:h.venue,symbol:h.symbol,at:e.at,rate:e.rate,kind:e.kind,markPrice:e.markPrice,verified:h.coverage.some((c:any)=>c.verified&&c.start<=e.at&&c.end>e.at)});}}catch{errors.push(asset+'历史结算暂缺，保留待核');}}));
   const index=await read('extra-venues-v1','venues/index').catch(()=>null);
   const historyCatalog=await read('funding-history-v1','funding/history').catch(()=>{errors.push('Historical funding evidence unavailable');return null;});
   const historyFundingCandidates=historicalPaperCandidates(historyCatalog,Date.now()),fundingHistoryEvidence=prospectiveFundingEvidence(historyCatalog,Date.now());
@@ -155,7 +168,7 @@ export class MarketGovernor extends DurableObject<Cloudflare.Env> {
    }
    if(this.suitePending)await this.suitePending;const state=await readSuite(k=>this.ctx.storage.get(k))??initialSuite();state.enabled=body.action==='resume';await this.ctx.storage.put(compactSuiteWrites(state));await this.runSuite();return Response.json({ok:true});
   }
-  if(path==='/funding/history')return this.ctx.blockConcurrencyWhile(async()=>{
+  if(path==='/funding/history'||(path==='/funding/history-archive'&&request.method==='GET'))return this.ctx.blockConcurrencyWhile(async()=>{
    if(request.method==='POST'){
     const text=await request.text();if(text.length>2000000)return new Response('History payload too large',{status:413});
     try{
@@ -170,8 +183,8 @@ export class MarketGovernor extends DurableObject<Cloudflare.Env> {
    }
    if(request.method!=='GET')return new Response('GET only',{status:405});
    const route=historyRoute(request.url);if(!route)return new Response('Invalid history selection',{status:400});
-   if(!route.asset){const index=await this.marketStore.list({prefix:'history-index:',limit:1000});return Response.json({version:1,storage:this.marketStore.status(),assets:Object.fromEntries([...index].map(([key,value])=>[key.slice('history-index:'.length),value])),at:Date.now()},{headers:{'Cache-Control':'no-store'}});}
-   try{const index=await this.marketStore.get<Record<string,any>>('history-index:'+route.asset);if(!index&&this.marketStore.status().error)return storageFailure(this.marketStore.status().error);const venues=HISTORY_VENUES.filter(v=>index?.[v]);const rows=await Promise.all(venues.map(v=>readHistorySeries(route.asset!,v,k=>this.marketStore.get(k))));return Response.json({version:1,storage:this.marketStore.status(),asset:route.asset,series:rows.filter(Boolean),at:Date.now()},{headers:{'Cache-Control':'no-store'}});}catch{return Response.json({error:'历史存储不完整，请稍后重试'},{status:503});}
+   if(!route.asset){const index=await this.marketStore.list({prefix:'history-index:',limit:1000});return Response.json({version:1,storage:this.marketStore.status(),assets:Object.fromEntries([...index].flatMap(([key,value])=>{const active=activeHistoryIndex(value);return active?[[key.slice('history-index:'.length),active]]:[];})),at:Date.now()},{headers:{'Cache-Control':'no-store'}});}
+   try{const index=await this.marketStore.get<Record<string,any>>('history-index:'+route.asset);if(!index&&this.marketStore.status().error)return storageFailure(this.marketStore.status().error);const venues=path.endsWith('-archive')?HISTORY_VENUES:ACTIVE_VENUES.filter(v=>index?.[v]);const rows=await Promise.all(venues.map(v=>readHistorySeries(route.asset!,v,k=>this.marketStore.get(k))));return Response.json({version:1,storage:this.marketStore.status(),asset:route.asset,series:rows.filter(Boolean),at:Date.now()},{headers:{'Cache-Control':'no-store'}});}catch{return Response.json({error:'历史存储不完整，请稍后重试'},{status:503});}
   });
   if(path==='/snapshot'){
    if(request.method!=='GET')return new Response('GET only',{status:405});
@@ -196,8 +209,9 @@ export class MarketGovernor extends DurableObject<Cloudflare.Env> {
    return this.publicReads.json('status',async()=>{
    const read=async(name:string,path:string):Promise<any>=>{try{const r=await this.env.MARKET_GOVERNOR!.get(this.env.MARKET_GOVERNOR!.idFromName(name)).fetch('https://internal/'+path);return r.ok?await r.json():null;}catch{return null;}};
    const [binance,venues,cash]=await Promise.all([read('binance-public-snapshot-v1','binance/health'),read('extra-venues-v1','venues/health'),read('longbridge-cash-v1','cash')]);
-   const governors=await Promise.all(GOVERNED_PROVIDERS.map((p:string)=>read(p,'diagnostics?provider='+p)));
-   return {...collectorHealth(binance,venues,cash),storage:{binance:binance?.storage,venues:venues?.storage,cash:cash?.storage},governors};
+   const governors=await Promise.all(GOVERNED_PROVIDERS.filter(p=>p==='binance'||p==='tencent').map((p:string)=>read(p,'diagnostics?provider='+p)));
+   const health=collectorHealth(binance,venues,cash);
+   return {...health,collectors:health.collectors.filter(c=>c.source==='长桥'||isActiveVenue(c.source)),localGovernors:health.localGovernors.filter(g=>g.provider==='binance'),storage:{binance:binance?.storage,venues:venues?.storage,cash:cash?.storage},governors:governors.filter(Boolean)};
    });
   }
   if(path==='/paper/status'){

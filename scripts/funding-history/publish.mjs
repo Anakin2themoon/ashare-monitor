@@ -1,3 +1,4 @@
+import {isActiveVenue} from '../active-venues.mjs';
 import {ARCHIVE_POLICY_VERSION,RANKING_POLICY_VERSION} from './policy.mjs';
 import path from 'node:path';import {fileURLToPath} from 'node:url';
 import {readJson,atomicJson,cacheKey} from './cache.mjs';import {cleanHistorySeries} from '../../lib/funding-history-storage.ts';
@@ -14,7 +15,7 @@ export async function publishCachedHistory({forceAssets=[]}={}){
   const read=async url=>{const r=await fetch(url,{signal:AbortSignal.timeout(15000)});if(!r.ok)throw Error('History registry HTTP '+r.status);return r.json();};
   const [binance,venues]=await Promise.all([read('https://ashare.date/api/binance/snapshot'),read('https://ashare.date/api/venues/snapshot')]);expectedCache=historyUniverse(binance,venues);expectedAt=Date.now();
  }
- const instruments=manifest.instruments??expectedCache,byKey={},errors=[];
+ const instruments=(manifest.instruments??expectedCache).filter(s=>isActiveVenue(s.venue)),byKey={},errors=[];
  for(const item of instruments){const key=cacheKey(item);try{const raw=await readJson(path.join(directory,key+'.json'));if(raw)byKey[key]=cleanHistorySeries(attestHistorySemantics({...raw,quote:raw.quote??item.quote}));}catch(e){errors.push(key+': '+e.message);}}
  const {ready,pending}=readyHistoryBatches(instruments,byKey),receiptFile=path.join(directory,'upload-receipts.json'),receipts=await readJson(receiptFile)??{};let uploaded=0,batches=0;
  // A previous acknowledgement may refer to an evicted volatile cache. Check
