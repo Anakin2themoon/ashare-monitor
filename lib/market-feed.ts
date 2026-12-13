@@ -13,6 +13,12 @@ import {hkCashReference} from './hk-reference';
 import {loadExtraVenues} from './extra-venues';
 import {DATA_POLICY} from '../scripts/data-policy.mjs';
 import {xyzTradingFee} from '../scripts/trading-fees.mjs';
+import {loadKrakenUsdcReference} from './usdc-reference';
+
+export async function loadUsdcReference(){
+  try{return await loadBinanceSpotFx();}
+  catch{return loadKrakenUsdcReference();}
+}
 
 // Public market data only. Each request has a deadline; failed feeds remain missing.
 type Json = Record<string, any>;
@@ -81,10 +87,10 @@ async function buildSnapshot():Promise<Snapshot>{
     if(!response.ok)throw Error('长桥港股采集 HTTP '+response.status);
     const d=hkCashReference(await response.json());if(d.quote)aquotes.ZHONGJI=d.quote;hkdFx=d.fx;if(d.error)throw Error(d.error);
   }));
-  jobs.push(run('USDC/USDT',async()=>{fx=await loadBinanceSpotFx();}));
+  jobs.push(run('USDC/USDT',async()=>{fx=await loadUsdcReference();}));
   jobs.push(run('trade.xyz',async()=>{
     const data=(await loadExtraVenues()).xyz;
-    if(!data||Date.now()-data.observedAt>DATA_POLICY.fundingTtlMs||data.error)throw Error(data?.error??'trade.xyz共享资金费上下文过期/未就绪');let ready=0;
+    if(!data||Date.now()-data.observedAt>DATA_POLICY.fundingTtlMs)throw Error(data?.error??'trade.xyz共享资金费上下文过期/未就绪');let ready=0;
     for(const asset of ['CXMT','CAMBRICON','GIGADEV','UNITREE']){
       let m=shell(asset,'trade.xyz','xyz:'+asset,'USDC',SOURCES.xyz);
       const spec=data.specs.find((x:Json)=>x.name===m.symbol),c=data.contexts[m.symbol],b=data.quotes[m.symbol];
@@ -92,7 +98,7 @@ async function buildSnapshot():Promise<Snapshot>{
       const fee=xyzTradingFee(spec);
       m={...m,fee:fee?.taker??null,makerFee:fee?.maker??null,feeNote:fee?.note,feeEvidence:fee?.evidence,feeObservedAt:data.observedAt,status:'trading',funding:numberOrNull(c.funding),fundingHours:1,fundingBase:'index',fundingObservedAt:timestamp(data.observedAt),fundingNext:(Math.floor(data.observedAt/3600000)+1)*3600000,fundingKind:'predicted',mark:positive(c.markPx),index:positive(c.oraclePx),quantityStep:10**-Number(spec.szDecimals),minNotional:10,bids:levels(b?.levels?.[0],1,true),asks:levels(b?.levels?.[1]),sourceTime:timestamp(b?.time),receivedAt:Date.now()};
       if(m.bids.length&&m.asks.length)ready++;markets.push(safeBook(m));
-    }if(!ready)throw Error('trade.xyz中国标的共享WS尚未获得盘口');
+    }if(data.error||!ready)throw Error(data.error??'trade.xyz中国标的共享WS尚未获得盘口');
   }));
   jobs.push(run('Binance',async()=>{
     let m=shell('CXMT','Binance','CXMTUSDT','USDT',SOURCES.binance);

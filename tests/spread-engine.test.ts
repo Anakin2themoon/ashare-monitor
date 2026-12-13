@@ -1,11 +1,23 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { vwap, calculatePairs, chinaSession } from '../lib/spread-engine.ts';
+import { vwap, calculatePairs, chinaSession, marketMid } from '../lib/spread-engine.ts';
+import {parseKrakenUsdcQuote} from '../lib/usdc-reference.ts';
 import { DEFAULT_SETTINGS, normalizeSettings, type Market, type Snapshot } from '../lib/market-types.ts';
 const now=1792540980000;
 const market=(id:string,ask:number,bid:number,overrides:Partial<Market>={}):Market=>({id,asset:'CXMT',venue:id==='L'?'Gate':'Binance',symbol:id,quote:'USDT',bids:[{price:bid,shares:10000}],asks:[{price:ask,shares:10000}],sourceTime:now,receivedAt:now,status:'trading',mapping:'verified',fee:.001,funding:0,fundingHours:8,mark:null,index:null,evidence:'test',quantityStep:.01,...overrides});
 const snapshot=(markets:Market[]):Snapshot=>({at:now,assets:[{id:'CXMT',name:'长鑫科技',code:'688825.SH',gate:'CXMT',sector:'存储'}],aquotes:{},markets,health:[],fx:null,mode:'live',pollingSeconds:15});
 const cfg={...DEFAULT_SETTINGS,ttlSeconds:30,budget:1010,residualBps:0,exitBps:0,bufferBps:0};
+test('Kraken USDC/USDT restores the reference midpoint without enabling cross-venue execution',()=>{
+ const dex=market('L',100,99,{quote:'USDC'});
+ const s=snapshot([dex,market('H',104,103)]);
+ const data={error:[],result:{USDCUSDT:{a:['1.001'],b:['0.999']}}};
+ s.fx=parseKrakenUsdcQuote(data,now);
+ assert.equal(s.fx?.sourceTime,null);
+ assert.equal(marketMid(dex,s,now),99.5);
+ assert.equal(marketMid(dex,s,now+151_000),null);
+ assert.ok(calculatePairs(s,cfg,now).every(p=>p.reasons.includes('USDC/USDT汇率不可用')));
+ assert.equal(parseKrakenUsdcQuote({error:[],result:{USDTUSDC:data.result.USDCUSDT}},now),null);
+});
 test('VWAP consumes available shares and never extrapolates missing depth',()=>{assert.equal(vwap([{price:10,shares:2},{price:12,shares:3}],4),11);assert.equal(vwap([{price:10,shares:2}],3),null);assert.equal(vwap([{price:-1,shares:2}],1),null);assert.equal(vwap([],0),null);});
 test('all directed pairs use ask to buy and bid to short, with identical shares',()=>{const ps=calculatePairs(snapshot([market('L',101,100),market('H',105,104)]),cfg,now);assert.equal(ps.length,2);const p=ps.find(p=>p.buy.id==='L')!;assert.equal(p.shares,10);assert.equal(p.buyPrice,101);assert.equal(p.sellPrice,104);assert.equal(p.gross,30);assert.ok(Math.abs(p.fees!-4.1)<1e-9);assert.ok(Math.abs(p.net!-25.9)<1e-8);assert.ok(p.reasons.some(r=>r.startsWith('\u5bb9\u91cf\u00b7')));assert.ok(ps.find(p=>p.buy.id==='H')!.gross!<0);});
 test('last-price difference cannot manufacture positive spread when books overlap',()=>{const p=calculatePairs(snapshot([market('L',110,90),market('H',108,92)]),cfg,now);assert.ok(p.every(p=>p.gross!<0));});

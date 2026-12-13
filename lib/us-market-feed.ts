@@ -4,11 +4,11 @@ import { US_SECURITIES, SOURCES } from './registry';
 import type { AQuote, Health, Market, Snapshot } from './market-types';
 import { easternTimestamp } from './equity-reference';
 import { chartCashQuote, latestCashQuote } from './us-cash-reference';
-import { positive, numberOrNull, timestamp, levels, shell, safeBook } from './market-feed';
+import { positive, numberOrNull, timestamp, levels, shell, safeBook, loadUsdcReference } from './market-feed';
 import { getCashSettings,marketStorageHealth } from './market-binding';
 import { loadAlpacaReference } from './alpaca-reference';
 import { loadLongbridgeReference } from './longbridge-reference';
-import { loadBinanceSnapshot,loadBinanceSpotFx } from './binance-snapshot';
+import { loadBinanceSnapshot } from './binance-snapshot';
 import {loadExtraVenues} from './extra-venues';
 import {venueSymbol} from '../scripts/us-universe.mjs';
 import {DATA_POLICY} from '../scripts/data-policy.mjs';
@@ -54,7 +54,7 @@ async function buildUsSnapshot(segment:Segment):Promise<Snapshot>{
   if(failures||completed<US_SECURITIES.length)throw new Error(`${completed}/${US_SECURITIES.length}分时可用，失败/未完成已标记；${lastError}；一分钟参考，不保证实时`);
  }));
  jobs.push(run('美股全时段授权行情',async()=>{const symbols=US_SECURITIES.map(a=>a.id);const ref=useLongbridge?await loadLongbridgeReference(symbols):{...await loadAlpacaReference(cash,symbols),usdFx:null};aquotes=ref.aquotes;usdFx=ref.usdFx;health.push(...ref.health);if(ref.health.some(h=>!h.ok))throw new Error('正股行情或汇率部分缺失、采集离线，详见来源状态');}));
- jobs.push(run('USDC/USDT',async()=>{fx=await loadBinanceSpotFx();}));
+ jobs.push(run('USDC/USDT',async()=>{fx=await loadUsdcReference();}));
  jobs.push(run('trade.xyz',async()=>{
   const data=(await loadExtraVenues()).xyz;if(!data||Date.now()-data.observedAt>DATA_POLICY.fundingTtlMs)throw Error('trade.xyz资金费上下文过期/未就绪');let ready=0;
   for(const a of US_SECURITIES){const symbol=venueSymbol(a.id,'trade.xyz');if(!symbol)continue;let m=shell(a.id,'trade.xyz',symbol,'USDC',SOURCES.xyz);const c=data.contexts[symbol],s=data.specs.find((s:Json)=>s.name===symbol),b=data.quotes[symbol];if(!c||!s){markets.push({...m,status:'unavailable',error:'已登记，当前目录缺失'});continue;}

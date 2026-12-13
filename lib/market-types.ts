@@ -23,7 +23,7 @@ export type Market = {
 export type Health = { source: string; ok: boolean; elapsedMs: number; detail: string; at: number };
 export type Snapshot = {
   at: number; assets: Security[]; aquotes: Record<string, AQuote>; markets: Market[]; health: Health[];
-  fx: { bid: number; ask: number; sourceTime: number | null; receivedAt: number; source: string } | null;
+  fx: { bid: number; ask: number; sourceTime: number | null; receivedAt: number; source: string; referenceOnly?: boolean } | null;
   mode: 'live'; pollingSeconds: number;
   region?:'CN'|'US'|'ALL';
   hkdFx?:HkdFx|null;
