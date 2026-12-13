@@ -1,0 +1,21 @@
+{
+  "date": "2026-12-12",
+  "candidate": "acceleration",
+  "hypothesis": "只在 12−1 形成期累计收益为正的股票中，用窗口后半段平均日对数收益减去前半段平均日对数收益并排序。两池共同回放截至 2026-11-30，新增独立完整月为零。 [预登记](hypothesis.md) · [数据与信号核对](source-check.md) · [STONED 专题复算](stone-results.md) · [月度目标快照](monthly-targets.json)",
+  "status": {
+    "sp500": "归档动量加速度配置",
+    "ndx100": "归档动量加速度配置"
+  },
+  "notes": {
+    "sp500": "加速度十股 10／30 bp 净年化 0.59%／-2.46%，日频／月末最大回撤 56.70%／51.93%。固定 12−1 和 6−1 的 10 bp 净年化分别为 5.77% 与 4.46%，同期 SPY 年化 13.67%。三个分期依次为 -2.18%、1.05%、3.10%，1／3 超过固定 12−1。末价代理年化 10.24%。正收益筛选后 0／203 个月的目标持股少于十只，空缺留现金。标签覆盖按全池成分作分母，包含正收益资格筛选造成的下降。",
+    "ndx100": "加速度十股 10／30 bp 净年化 12.76%／10.01%，日频／月末最大回撤 43.83%／40.24%。固定 12−1 和 6−1 的 10 bp 净年化分别为 18.47% 与 16.90%，同期 QQQ 年化 18.01%。三个分期依次为 19.21%、29.32%、-5.14%，0／3 超过固定 12−1。末价代理年化 15.57%。正收益筛选后 0／203 个月的目标持股少于十只，空缺留现金。标签覆盖按全池成分作分母，包含正收益资格筛选造成的下降。"
+  },
+  "includeOptimization": true,
+  "next": "截至本版，12 月选股目标按原规则维护。待工作流补齐美东周五行情后复核宽度和周线状态。首次完整前向观察月为 2027 年 1 月，继续核对退市与并购的真实交割。",
+  "attachments": {
+    "hypothesis.md": "docs/factor-experiments/2026-12-12-hypothesis.md",
+    "source-check.md": "docs/factor-experiments/2026-12-12-source.md",
+    "stone-results.md": "public/factor-lab/stone-results.md",
+    "monthly-targets.json": "public/factor-lab/monthly-targets.json"
+  }
+}

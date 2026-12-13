@@ -1,13 +1,32 @@
 import {basket} from './t1-model.mjs';
 const requireData=(condition,msg)=>{if(!condition)throw Error(msg);};
 const sum=a=>a.reduce((v,x)=>v+x,0);
-export function replay(input){
+export function summarize(values){
+ let peak=1,drawdown=0,previous=1;
+ const returns=values.map(value=>{
+  peak=Math.max(peak,value);
+  drawdown=Math.max(drawdown,1-value/peak);
+  const change=previous===0?0:value/previous-1;
+  previous=value;
+  return change;
+ });
+ const n=returns.length,avg=sum(returns)/n;
+ const vol=n>1?Math.sqrt(sum(returns.map(r=>(r-avg)**2))/(n-1)):0;
+ return {
+  totalReturn:n?previous-1:null,
+  annualReturn:n>=252?previous**(252/n)-1:null,
+  drawdown:n?drawdown:null,
+  sharpe:n>=252&&vol>0?Math.sqrt(252)*avg/vol:null,
+ };
+}
+
+export function replay(input,{skipRecentMonth=false}={}){
  const {days,calendar,asOf}=input;
  requireData(input.schema==='V36-PIT-T1/1'&&typeof input.source==='string'&&input.source.trim()&&Array.isArray(days)&&days.length>250&&Array.isArray(calendar),'需要 V36-PIT-T1/1 日度数据与交易日历');
  requireData(calendar.length>days.length&&calendar[0].startsWith('2003-01')&&days.at(-1).date===asOf,'请提供从 2003 年 1 月开始的完整日历，并包含截止日后的一个交易日');
  let cash=1,hold=new Map(),frozen=new Map(),pending=null,spyLong=input.initialSpyLong,above=0,qqq=1;
  requireData(typeof spyLong==='boolean','缺少初始 SPY 许可');
- let cached=null,stockBudget=0,extreme=false,spySum=0,totalCost=0;
+ let cached=null,stockBudget=0,extreme=false,spySum=0,totalCost=0,benchmark=1;
  const blocked=new Set(),history=[],navReturns=[],signals=[],executions=[];
  const sessions=calendar.slice(0,days.length+1);
  requireData(sessions.every((s,i)=>/^\d{4}-\d{2}-\d{2}$/.test(s)&&(!i||s>sessions[i-1])),'交易日历顺序错误');
@@ -29,7 +48,7 @@ export function replay(input){
    const value=(id,nav)=>pending.weights?(target.get(id)??0)*nav:pending.sell.has(id)?0:hold.get(id)??0;
    const turnover=nav=>sum([...ids].map(id=>Math.abs(value(id,nav)-(hold.get(id)??0))));
    let after=before;for(let k=0;k<12;k++)after=before-.001*turnover(after);
-   const cost=.001*turnover(after);
+   const traded=turnover(after),cost=.001*traded;
    const newHold=new Map();
    for(const id of ids){
     const v=value(id,after);
@@ -42,11 +61,15 @@ export function replay(input){
    }
    hold=newHold;cash=before-cost-sum([...hold.values()]);totalCost+=cost;
    requireData(cash>=-1e-9,'执行预算超过净值');
-   executions.push({date:d.date,reason:pending.reason,cost});pending=null;
+   executions.push({date:d.date,reason:pending.reason,cost,turnover:before>0?traded/before:0});pending=null;
   }
   const nav=cash+sum([...hold.values()]);
   requireData(nav>0,'账户净值无效');
-  if(live){navReturns.push({month,r:Math.log(nav/prior)});history.push({date:d.date,nav});}
+  if(live){
+   benchmark*=1+d.qqqReturn;
+   navReturns.push({month,r:Math.log(nav/prior)});
+   history.push({date:d.date,nav,benchmark});
+  }
   else if(Number.isFinite(d.navLogReturn))navReturns.push({month,r:d.navLogReturn});
   spySum+=d.spyClose;if(i>=200)spySum-=days[i-200].spyClose;
   if(i<199)continue;
@@ -57,7 +80,7 @@ export function replay(input){
    if(upper)spyLong=true;else if(lower)spyLong=false;
    if(d.date<'2003-12-01')continue;
    requireData(Array.isArray(d.members)&&d.members.length>0&&new Set(d.members).size===d.members.length&&d.members.every(id=>typeof id==='string'&&id&&d.bars[id]?.issuer),'月末 PIT 成分或发行人映射缺失 '+d.date);
-   cached=basket(days.slice(Math.max(0,i-400),i+1));blocked.clear();
+   cached=basket(days.slice(Math.max(0,i-400),i+1),{skipRecentMonth});blocked.clear();
    const months=[...new Set(days.slice(Math.max(0,i-90),i+1).map(v=>v.date.slice(0,7)))].slice(-2);
    const recent=navReturns.filter(x=>months.includes(x.month)).map(x=>x.r);
    requireData(recent.length===days.slice(Math.max(0,i-90),i+1).filter(v=>months.includes(v.date.slice(0,7))).length,'缺少两个完整月的账户 NAV 收益 '+d.date);

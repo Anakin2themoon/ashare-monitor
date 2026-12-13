@@ -27,7 +27,7 @@ export function project(raw){
  return simplex(lo);
 }
 
-export function basket(days){
+export function basket(days,{skipRecentMonth=false}={}){
  const months=[...new Set(days.map(month))].slice(-12);
  need(months.length===12,'缺少十二个完整自然月');
  const window=days.filter(d=>months.includes(month(d))),last=window.at(-1);
@@ -35,6 +35,10 @@ export function basket(days){
  const six=slices(6),three=slices(3),one=slices(1);
  const growth=a=>a.reduce((v,r)=>v*(1+r),1);
  const q6=six.map(d=>d.qqqReturn),q12=window.map(d=>d.qqqReturn);
+ // Only the momentum numerator skips a month. Risk, liquidity and membership
+ // still use all data available at the signal close.
+ const momentumGrowth=returns=>growth(skipRecentMonth?returns.slice(0,-one.length):returns);
+ const qGrowth6=momentumGrowth(q6),qGrowth12=momentumGrowth(q12);
  const excluded=[], ranked=[];
  for(const id of last.members){
   const bars=window.map(d=>d.bars[id]);
@@ -42,7 +46,7 @@ export function basket(days){
   const r12=bars.map(b=>b.ret),r6=r12.slice(-six.length);
   const vol6=sd(r6)*Math.sqrt(252),vol12=sd(r12)*Math.sqrt(252);
   if(!(vol6+vol12>0)){excluded.push(id);continue;}
-  const a6=growth(r6)-growth(q6),a12=growth(r12)-growth(q12);
+  const a6=momentumGrowth(r6)-qGrowth6,a12=momentumGrowth(r12)-qGrowth12;
   let index=1,peak=0;
   for(const b of bars.slice(-three.length)){index*=1+b.ret;peak=Math.max(peak,index*b.high/b.close);}
   const monthly=months.map(m=>mean(window.filter(d=>month(d)===m).map(d=>d.bars[id].close*d.bars[id].volume))).sort((a,b)=>a-b);

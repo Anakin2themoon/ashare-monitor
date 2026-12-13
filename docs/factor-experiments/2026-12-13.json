@@ -1,0 +1,21 @@
+{
+  "date": "2026-12-13",
+  "candidate": "returnContinuity",
+  "hypothesis": "测试正 12−1 股票的日收益方向连续性。有效上涨日减下跌日除以有效日收益总数，平盘计入分母，同分按形成期累计收益排序。两池历史回放截至 2026-11-30，新增独立完整月为零。 [论文](https://doi.org/10.1093/rfs/hhu003) · [预登记](hypothesis.md) · [数据与信号核对](source-check.md) · [本轮专题复算](stone-results.md) · [月度目标快照](monthly-targets.json)",
+  "status": {
+    "sp500": "归档收益方向连续性配置",
+    "ndx100": "归档收益方向连续性配置"
+  },
+  "notes": {
+    "sp500": "方向连续性十股 10／30 bp 净年化 6.70%／4.59%，日频／月末最大回撤 39.23%／27.78%。固定 12−1 和路径效率 10 bp 净年化分别为 5.77% 与 -7.40%，SPY 同期 13.67%。三个分期净年化依次为 1.44%、3.70%、15.08%，2／3 超过固定 12−1。末价代理年化 8.64%，日频最大回撤 39.23%。0／203 个月目标名单少于十股。2010 年后标签覆盖 68.52%，分母为全池，包含策略主动排除的负收益证券。",
+    "ndx100": "方向连续性十股 10／30 bp 净年化 17.13%／15.39%，日频／月末最大回撤 38.50%／36.69%。固定 12−1 和路径效率 10 bp 净年化分别为 18.47% 与 16.38%，QQQ 同期 18.01%。三个分期净年化依次为 17.08%、22.86%、12.53%，1／3 超过固定 12−1。末价代理年化 17.80%，日频最大回撤 38.50%。0／203 个月目标名单少于十股。2010 年后标签覆盖 59.35%，分母为全池，包含策略主动排除的负收益证券。"
+  },
+  "includeOptimization": true,
+  "next": "待 StoneLee 恢复逐标的执行规则表后重核周末状态。保持月末调仓，首个完整前向月份为 2027 年 1 月。继续按两个缺价情景披露公司行动敏感性。",
+  "attachments": {
+    "hypothesis.md": "docs/factor-experiments/2026-12-13-hypothesis.md",
+    "source-check.md": "docs/factor-experiments/2026-12-13-source.md",
+    "stone-results.md": "public/factor-lab/stone-results.md",
+    "monthly-targets.json": "public/factor-lab/monthly-targets.json"
+  }
+}

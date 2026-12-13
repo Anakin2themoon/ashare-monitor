@@ -1,0 +1,21 @@
+{
+  "date": "2026-12-11",
+  "candidate": "highMomentumTie",
+  "hypothesis": "保持 V0006 的 252 日收盘高点比例，只在比例完全相同时按 12−1 形成期收益降序排列。形成期缺价按最低次级排序处理。回放与标签共同使用冻结行情，新增完整月为零。 [预登记](hypothesis.md) · [数据与信号核对](source-check.md) · [STONED 专题复算](stone-results.md) · [月度目标快照](monthly-targets.json)",
+  "status": {
+    "sp500": "归档同分动量配置",
+    "ndx100": "归档同分动量配置"
+  },
+  "notes": {
+    "sp500": "同分按 12−1 后，10／30 bp 净年化 -12.50%／-16.16%，日频／月末最大回撤 89.93%／89.51%。原始前高规则的 10／30 bp 为 -8.49%／-12.39%。加同分规则后 30 bp 年化变化 -3.77 个百分点，145／203 个月改变选股名单。固定 12−1 年化 5.77%、日频最大回撤 59.20%。同期 SPY 年化 13.67%。三个分期依次为 -16.45%、-11.86%、-8.87%，0／3 超过固定 12−1。末价代理年化 5.00%。",
+    "ndx100": "同分按 12−1 后，10／30 bp 净年化 9.36%／5.85%，日频／月末最大回撤 44.13%／41.74%。原始前高规则的 10／30 bp 为 9.14%／5.62%。加同分规则后 30 bp 年化变化 0.23 个百分点，35／203 个月改变选股名单。固定 12−1 年化 18.47%、日频最大回撤 52.37%。同期 QQQ 年化 18.01%。三个分期依次为 18.01%、14.51%、-2.66%，0／3 超过固定 12−1。末价代理年化 11.48%。"
+  },
+  "includeOptimization": true,
+  "next": "保留原冻结快照复现两种前高研究。下轮从独立信号家族登记候选，避免在已查看样本上继续试配同分参数。2027 年 1 月起才有登记后的完整前向月份。",
+  "attachments": {
+    "hypothesis.md": "docs/factor-experiments/2026-12-11-hypothesis.md",
+    "source-check.md": "docs/factor-experiments/2026-12-11-source.md",
+    "stone-results.md": "public/factor-lab/stone-results.md",
+    "monthly-targets.json": "public/factor-lab/monthly-targets.json"
+  }
+}

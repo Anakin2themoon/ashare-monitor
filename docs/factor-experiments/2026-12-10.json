@@ -1,0 +1,21 @@
+{
+  "date": "2026-12-10",
+  "candidate": "highProximity",
+  "hypothesis": "以月末复权收盘价除以最近 252 个交易日最高复权收盘价排序，要求窗口价格齐全。借鉴 George 与 Hwang 的前高相对位置研究，以收盘高点实现。双池共同回放截至 2026-11-30，新增独立完整月为零。 [研究来源](https://onlinelibrary.wiley.com/doi/10.1111/j.1540-6261.2004.00695.x) · [预登记](hypothesis.md) · [来源核对](source-check.md) · [本轮 STONED 专题复算](stone-results.md) · [月度目标快照](monthly-targets.json)",
+  "status": {
+    "sp500": "归档前高十股配置",
+    "ndx100": "归档前高十股配置"
+  },
+  "notes": {
+    "sp500": "前高十股 10／30 bp 净年化 -8.49%／-12.39%，日频／月末最大回撤 78.57%／77.62%。固定 12−1 净年化 5.77%，日频最大回撤 59.20%。MA225 偏离的 10 bp 净年化 6.71%，日频最大回撤 48.10%。同期 SPY 年化 13.67%。三个分期依次为 -9.76%、-8.12%、-7.49%，0／3 高于固定 12−1。末价代理年化 7.05%。初始成分资格筛选中，145／203 个月的第十和第十一名同为新高，按代码排序的既有同分规则会影响选股。",
+    "ndx100": "前高十股 10／30 bp 净年化 9.14%／5.62%，日频／月末最大回撤 44.11%／41.85%。固定 12−1 净年化 18.47%，日频最大回撤 52.37%。MA225 偏离的 10 bp 净年化 23.43%，日频最大回撤 45.65%。同期 QQQ 年化 18.01%。三个分期依次为 18.64%、13.48%、-3.01%，0／3 高于固定 12−1。末价代理年化 11.26%。初始成分资格筛选中，32／203 个月的第十和第十一名同为新高，按代码排序的既有同分规则会影响选股。"
+  },
+  "includeOptimization": true,
+  "next": "接近前高的排序存在大量满分。若继续检验，先登记同分规则和固定对照。从 2027 年 1 月起记录后续完整月份。12 月月度目标沿用原安排。",
+  "attachments": {
+    "hypothesis.md": "docs/factor-experiments/2026-12-10-hypothesis.md",
+    "source-check.md": "docs/factor-experiments/2026-12-10-source.md",
+    "stone-results.md": "public/factor-lab/stone-results.md",
+    "monthly-targets.json": "public/factor-lab/monthly-targets.json"
+  }
+}

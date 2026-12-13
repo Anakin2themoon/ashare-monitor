@@ -1,0 +1,9 @@
+{
+  "ticker": "SNDK",
+  "filing": "https://www.sec.gov/Archives/edgar/data/2023554/000162828026068243/sndk-20261029.htm",
+  "quoteSource": "https://web.ifzq.gtimg.cn/appstock/app/fqkline/get?param=usSNDK.OQ,day,2026-11-16,2026-11-30,30,qfq",
+  "splitDate": "2026-11-20",
+  "ratio": 8,
+  "anchor": {"date":"2026-11-19","close":755.16},
+  "postSplit": {"2026-11-20":79.24,"2026-11-23":87.71,"2026-11-24":77.95,"2026-11-25":73.61,"2026-11-27":85.36,"2026-11-30":89.83}
+}

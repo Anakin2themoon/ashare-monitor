@@ -1,0 +1,31 @@
+.momentum-workspace{--research-muted:#566c58;color:var(--ink);min-width:0}
+.momentum-layout{display:grid;grid-template-columns:minmax(0,1fr) minmax(215px,260px);gap:18px;align-items:start}
+.momentum-settings{grid-column:2;grid-row:1;padding:18px;display:grid;gap:12px}
+.momentum-settings form{display:grid;gap:12px}
+.momentum-workspace .analysis{grid-column:1;grid-row:1;min-width:0}
+.momentum-workspace h2{font-weight:650;font-size:16px;margin:0}
+.momentum-workspace h3{font-size:13px;font-weight:600;margin:18px 0 8px}
+.momentum-workspace label{font-size:12px;color:var(--research-muted);display:grid;gap:5px;min-width:0}
+.momentum-workspace input:not([type=range],[type=checkbox],[type=file]),.momentum-workspace select{width:100%;border:1px solid var(--line);border-radius:5px;background:#fbfcf9;padding:8px;color:var(--ink)}
+.momentum-workspace .trend-control{display:flex;align-items:center;gap:7px}
+.momentum-workspace input{accent-color:var(--green)}
+.momentum-settings .local{border-top:1px solid var(--line);padding-top:14px}
+.momentum-settings input[type=file]{font-size:11px;max-width:100%}
+.momentum-settings small,.momentum-workspace .section-head p,.momentum-workspace #exposure{font-size:12px;line-height:1.6;color:var(--research-muted)}
+.momentum-settings a{color:var(--green);text-decoration:underline}
+.momentum-workspace .status{background:#edf4ea;padding:9px 13px;border-left:3px solid var(--green);border-radius:4px;font-size:12px;margin:0 0 12px}
+.momentum-workspace .status[data-error]{background:#fff1e7;border-color:#9c592f}
+.momentum-workspace section.panel{padding:18px;margin-bottom:14px;min-width:0}
+.momentum-workspace .section-head{display:flex;align-items:start;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.momentum-workspace .momentum-legend{display:flex;gap:15px;font-size:11px;margin:14px 0}
+.momentum-legend span::before{content:"";display:inline-block;width:12px;height:3px;background:#066951;vertical-align:middle;margin-right:5px}
+.momentum-legend span:nth-child(2)::before{background:#295a9c}.momentum-legend span:nth-child(3)::before{background:#975717}
+.momentum-workspace #chart{width:100%;height:clamp(160px,22vw,295px);display:block;background:#fafcf8;border:1px solid var(--line);border-radius:6px;margin:8px 0}
+.momentum-workspace #day{width:100%}.momentum-workspace #point{font:12px/1.7 Consolas,monospace;margin:4px 0 14px}
+.momentum-workspace .table-scroll{max-width:100%;overflow:auto}
+.momentum-workspace .market-table{width:100%;min-width:0;white-space:nowrap}
+.momentum-workspace th,.momentum-workspace td{padding:8px 10px;font-variant-numeric:tabular-nums;text-align:right}
+.momentum-workspace th:first-child,.momentum-workspace td:first-child{text-align:left}
+.momentum-workspace .section-details{margin:12px 0}.momentum-workspace details p{margin:12px 16px;line-height:1.7}
+@media(max-width:1100px){.momentum-layout{display:flex;flex-direction:column}.momentum-layout>*{width:100%}.momentum-settings form{grid-template-columns:repeat(4,minmax(0,1fr))}.momentum-settings .trend-control{grid-column:span 2}.momentum-settings #run{grid-column:span 2}}
+@media(max-width:650px){.momentum-settings form{grid-template-columns:repeat(2,minmax(0,1fr))}.momentum-settings,.momentum-workspace section.panel{padding:12px}.momentum-workspace button,.momentum-workspace select{min-height:40px}.momentum-workspace #chart{height:auto;min-height:120px}}

@@ -25,3 +25,15 @@
 /* First-pass information hierarchy: core data first, explanations on demand. */
 .section-details{margin:14px 18px;border:1px solid var(--line,#dce5d3);border-radius:8px;background:#fbfcf9;min-width:0}.section-details>summary{padding:12px 16px;cursor:pointer;font-size:12px;font-weight:600;color:var(--ink,#283e32)}.section-details[open]>summary{border-bottom:1px solid var(--line,#dce5d3)}.section-details-body{padding:12px 0;min-width:0}.section-details-body>.panel{box-shadow:none}.compact-note{color:var(--muted,#63735d);font-size:12px;line-height:1.7;margin:10px 18px}.clean-tabs{display:flex;flex-wrap:wrap;gap:8px;padding:12px 18px;margin:8px 0;border-bottom:1px solid var(--line,#dce5d3)}.clean-tabs [aria-selected=true]{background:#eaf3e6;border-color:#527a49;color:#315a36}.compact-pagination{display:flex;flex-wrap:wrap;align-items:center;justify-content:flex-end;gap:12px;margin:14px 18px;font-size:12px;color:#586d50}.compact-pagination span:first-child{margin-right:auto}.compact-pagination button:disabled{opacity:.4;cursor:default}.section-details .table-scroll{max-width:100%}@media(max-width:700px){.clean-tabs{gap:6px;padding:10px}.section-details{margin:10px}.compact-pagination{margin:12px 10px}.section-details-body{padding:8px 0}}
 .execution-flow{display:flex;flex-wrap:wrap;gap:8px;list-style:none;padding:0;margin:14px 0}.execution-flow li{display:flex;align-items:center;gap:6px;padding:7px 10px;border:1px solid var(--border,#e1e5da);border-radius:6px;font-size:12px}.execution-flow li span{display:grid;place-items:center;width:19px;height:19px;border-radius:50%;background:#edf1e5;color:#4f6340}.execution-summary{padding:12px 16px;margin:12px 0;border:1px solid var(--border,#e1e5da);border-radius:6px}.execution-summary p{margin:6px 0;font-size:13px}.funding-automation{margin:16px 0;padding-bottom:12px;border-bottom:1px solid var(--border,#e1e5da)}
+
+@media(max-width:650px){
+ .app-shell{display:block}
+ .app-shell>.sidebar{position:relative;inset:auto;width:100%;height:auto;min-height:0;padding:10px 14px;display:block}
+ .sidebar .brand{display:inline-flex;align-items:center;gap:7px;margin:0 0 8px;font-size:15px}
+ .sidebar .brand>span:last-child{display:inline}.sidebar .brand small{display:none}
+ .sidebar nav{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;margin:0}
+ .sidebar .nav-item{min-width:0;min-height:38px;height:auto;padding:5px;gap:5px;justify-content:center;font-size:11px}
+ .sidebar .nav-item>span{display:inline;white-space:nowrap}.sidebar .nav-item svg{width:14px}
+ .app-shell>.main{margin-left:0;width:100%;min-width:0}
+ .main .page-heading{gap:12px}.main .heading-actions{justify-content:flex-start}
+}

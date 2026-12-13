@@ -3,6 +3,7 @@ import { MarketRequestGovernor, GOVERNED_PROVIDERS } from './market-request-gove
 import {US_IDS} from './us-universe.mjs';
 import {localCollectorStatus} from './local-collector-status.mjs';
 import {localHistoryApi} from './funding-history/local-api.mjs';
+import {portfolioQuotes} from '../lib/portfolio-quotes.mjs';
 // Local development transport only. The worker fetch implementation does not
 // inherit Node's Windows proxy transport; keep the public-data request in Node.
 export function localMarketProxy() {
@@ -10,6 +11,13 @@ export function localMarketProxy() {
  const cache=new Map(),inFlight=new Map();
  const symbols=new Set(US_IDS);
  return {name:'local-public-market-transport',configureServer(server){
+  server.middlewares.use('/api/portfolio/quotes',async(req,res)=>{
+   res.setHeader('Content-Type','application/json');res.setHeader('Cache-Control','no-store');
+   try {
+    const symbols=new URL(req.url,'http://localhost').searchParams.get('symbols')??'';
+    res.end(JSON.stringify(await portfolioQuotes(symbols)));
+   } catch(error){res.statusCode=error instanceof RangeError?400:502;res.end(JSON.stringify({error:error.message}));}
+  });
   server.middlewares.use('/api/data/status',localCollectorStatus());
   server.middlewares.use('/api/funding/history',localHistoryApi());
   server.middlewares.use('/__local/extra-venues',async(req,res)=>{
