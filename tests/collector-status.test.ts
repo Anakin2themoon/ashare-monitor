@@ -1,6 +1,23 @@
 import test from 'node:test';import assert from 'node:assert/strict';
 import {validCollectorStatus} from '../lib/collector-status.ts';
+import {collectorHealth} from '../lib/data-health.ts';
 import {localCollectorStatus} from '../scripts/local-collector-status.mjs';
+test('Binance failure reports distinguish last successful upload from HTTP 451 and cooldown',()=>{
+ const now=1_000_000;
+ const state={collectedAt:now-300_000,collectorFailure:{observedAt:now-120_000,status:451,retryAt:now+600_000}};
+ const check=()=>{
+  const result=collectorHealth(state,null,null,now).collectors[0];
+  assert.ok('lastFailure' in result);
+  return result;
+ };
+ assert.equal(check().online,false);
+ assert.equal(check().lastUpload,state.collectedAt);
+ assert.equal(check().lastFailure,state.collectorFailure.observedAt);
+ assert.match(check().error??'',/最后上报.*HTTP 451/);
+ state.collectedAt=now-1000;
+ assert.equal(check().online,true);
+ assert.equal(check().retryAt,null);
+});
 const response=()=>{let body='';const res={statusCode:200,setHeader:()=>{},end:(s:string)=>{body=s;}};return {res,body:()=>body};};
 test('local diagnostics uses bounded Node transport and preserves upstream failures',async()=>{
  const urls:string[]=[];const handler=localCollectorStatus(async u=>{urls.push(String(u));return Response.json({error:'unavailable'},{status:503})});const r=response();

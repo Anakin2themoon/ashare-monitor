@@ -194,22 +194,25 @@ export class MarketGovernor extends DurableObject<Cloudflare.Env> {
   if(path==='/binance/health'||path==='/venues/health'){
    const isBinance=path==='/binance/health';
    const key=isBinance?'binance':'venues';
+   const failure=isBinance?await this.marketStore.get<{observedAt:number;status:number|null;retryAt:number|null}>('binance-failure'):null;
    const meta=await this.marketStore.get<any>(key+'-meta');
    let summary=meta?.health;
    if(!summary){
     // Existing checkpoints predate the compact summary.
     const data=isBinance?await readBinanceStorage(k=>this.marketStore.get(k)):meta?await readVenueStorage(meta,k=>this.marketStore.get(k)):await this.marketStore.get(key);
-    if(!data)return Response.json({error:'No snapshot yet'},{status:503});
-    summary=isBinance?binanceHealthInput(data):venueHealthInput(data);
+    if(!data&&!failure)return Response.json({error:'No snapshot yet'},{status:503});
+    if(data)summary=isBinance?binanceHealthInput(data):venueHealthInput(data);
    }
-   return Response.json({...summary,storage:this.marketStore.status()});
+   return Response.json({...summary,collectorFailure:failure,storage:this.marketStore.status()});
   }
   if(path==='/data/status'){
    if(request.method!=='GET')return new Response('GET only',{status:405});
    return this.publicReads.json('status',async()=>{
    const read=async(name:string,path:string):Promise<any>=>{try{const r=await this.env.MARKET_GOVERNOR!.get(this.env.MARKET_GOVERNOR!.idFromName(name)).fetch('https://internal/'+path);return r.ok?await r.json():null;}catch{return null;}};
-   const [binance,venues,cash]=await Promise.all([read('binance-public-snapshot-v1','binance/health'),read('extra-venues-v1','venues/health'),read('longbridge-cash-v1','cash')]);
-   const governors=await Promise.all(GOVERNED_PROVIDERS.filter(p=>p==='binance'||p==='tencent').map((p:string)=>read(p,'diagnostics?provider='+p)));
+   const [binance,venues,cash,...governors]=await Promise.all([
+    read('binance-public-snapshot-v1','binance/health'),read('extra-venues-v1','venues/health'),read('longbridge-cash-v1','cash'),
+    ...GOVERNED_PROVIDERS.filter(p=>p==='binance'||p==='tencent').map((p:string)=>read(p,'diagnostics?provider='+p))
+   ]);
    const health=collectorHealth(binance,venues,cash);
    return {...health,collectors:health.collectors.filter(c=>c.source==='长桥'||isActiveVenue(c.source)),localGovernors:health.localGovernors.filter(g=>g.provider==='binance'),storage:{binance:binance?.storage,venues:venues?.storage,cash:cash?.storage},governors:governors.filter(Boolean)};
    });

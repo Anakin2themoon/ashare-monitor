@@ -17,11 +17,13 @@ export function validateBinanceSnapshot(data:any,now=Date.now()):boolean{
  if(data.funding.some((x:any)=>!known.has(x.symbol)||!Number.isFinite(Number(x.fundingIntervalHours))||Number(x.fundingIntervalHours)<=0))return false;
  return data.book.length>0&&data.book.every((x:any)=>['bidPrice','askPrice','bidQty','askQty'].every(k=>Number.isFinite(Number(x[k]))&&Number(x[k])>=0));
 }
-export function collectorFailureReason(failure:{observedAt:number;status:number|null;retryAt:number|null}|null,now=Date.now()){
- if(!failure||!Number.isFinite(failure.observedAt)||failure.observedAt>now+5000||now-failure.observedAt>DATA_POLICY.collectorTtlMs)return '缺少近期采集状态，请检查采集服务及网络';
+export function collectorFailureReason(failure:{observedAt:number;status:number|null;retryAt:number|null}|null,now=Date.now(),allowCooling=false){
+ if(!failure||!Number.isFinite(failure.observedAt)||failure.observedAt>now+5000)return '缺少近期采集状态，请检查采集服务及网络';
+ const recent=now-failure.observedAt<=DATA_POLICY.collectorTtlMs;
+ if(!recent&&!(allowCooling&&failure.retryAt&&failure.retryAt>now))return '缺少近期采集状态，请检查采集服务及网络';
  const reason=failure.status===451?'Binance HTTP 451 地区或资格限制':failure.status?'上游 HTTP '+failure.status:'采集请求失败';
  const retry=failure.retryAt&&failure.retryAt>now?'；下次允许重试 '+new Date(failure.retryAt).toLocaleString('zh-CN',{timeZone:'Asia/Shanghai',hour12:false})+'（北京）':'';
- return '采集器在线；'+reason+retry;
+ return (recent?'采集器在线；':'最后上报；')+reason+retry;
 }
 export async function loadBinanceSnapshot():Promise<any>{
  const binding=getMarketBinding(),local=process.env.NODE_ENV==='development';
