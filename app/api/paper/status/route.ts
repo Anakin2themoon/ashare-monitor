@@ -1,2 +1,0 @@
-// Development and framework fallback: always read the one canonical paper account.
-export async function GET(){try{const r=await fetch('https://ashare.date/api/paper/status',{cache:'no-store',signal:AbortSignal.timeout(8000)});return new Response(await r.text(),{status:r.status,headers:{'Content-Type':'application/json','Cache-Control':'no-store'}});}catch{return Response.json({error:'模拟账户状态不可用'},{status:503});}}

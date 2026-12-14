@@ -1,19 +1,15 @@
 import {binanceShadowId} from '../workers/binance-shadow';
 import {edgePublicRead} from '../lib/public-read-cache';
-import {validPaperControl} from '../lib/paper-reset';
 import handler from "vinext/server/fetch-handler";
 import { runWithConnectorBinding } from "../lib/connector-context";
 import type { ConnectorBinding } from "../lib/connector-contract.mjs";
 import { runWithMarketBinding } from '../lib/market-binding';
-import {LIVE_STATUS} from '../lib/trading-modes';
 import {marketRoute} from '../lib/market-route';
 import {historyRoute} from '../lib/funding-history-storage';
 export { MarketGovernor } from '../workers/market-governor';
 
 export default {
   async scheduled(event:ScheduledController,env:Cloudflare.Env,ctx:ExecutionContext){
-    if(env.MARKET_GOVERNOR)ctx.waitUntil(env.MARKET_GOVERNOR.get(env.MARKET_GOVERNOR.idFromName('paper-engine-v1')).fetch(new Request('https://internal/paper/tick',{method:'POST'})).then(()=>{}));
-    if(env.MARKET_GOVERNOR)ctx.waitUntil(env.MARKET_GOVERNOR.get(env.MARKET_GOVERNOR.idFromName('paper-suite-engine-v1')).fetch(new Request('https://internal/paper/suite-tick',{method:'POST'})).then(()=>{}));
     if(env.MARKET_GOVERNOR){
       const shadow=env.MARKET_GOVERNOR.get(env.MARKET_GOVERNOR.idFromName(binanceShadowId));
       ctx.waitUntil(shadow.fetch('https://internal/binance-shadow?scheduledAt='+event.scheduledTime,{method:'POST'}).then(r=>{
@@ -60,24 +56,7 @@ export default {
       const origin=()=>env.MARKET_GOVERNOR!.get(env.MARKET_GOVERNOR!.idFromName(pathname==='/api/markets'?'shared-market-snapshots-v2':'data-health-v2')).fetch('https://internal/'+(pathname==='/api/markets'?'snapshot'+new URL(request.url).search:'data/status'));
       return edgePublicRead('two-venues:'+(route?.key??'status'),(caches as unknown as {default:Cache}).default,p=>ctx.waitUntil(p),origin);
     }
-    if(pathname==='/api/live/status')return request.method==='GET'?Response.json(LIVE_STATUS,{headers:{'Cache-Control':'no-store'}}):new Response('Live execution disabled',{status:403});
-    if(pathname.startsWith('/api/live/'))return new Response('Live execution disabled',{status:403});
-    if(pathname==='/api/paper/status'||pathname==='/api/paper/control'){
-      if(pathname.endsWith('/status')){
-        if(request.method!=='GET')return new Response('GET only',{status:405});
-        // The private Sites publication reads the canonical Cloudflare account, never starts another paper account.
-        if(new URL(request.url).hostname!=='ashare.date')return fetch('https://ashare.date/api/paper/status',{headers:{Accept:'application/json'},signal:AbortSignal.timeout(8000)});
-      }else if(request.method!=='POST'||!env.PAPER_CONTROL_KEY||request.headers.get('Authorization')!=='Bearer '+env.PAPER_CONTROL_KEY)return new Response('Unauthorized',{status:401});
-      if(!env.MARKET_GOVERNOR)return new Response('Paper storage unavailable',{status:503});
-      const stub=env.MARKET_GOVERNOR.get(env.MARKET_GOVERNOR.idFromName('paper-engine-v1'));
-      const suite=env.MARKET_GOVERNOR.get(env.MARKET_GOVERNOR.idFromName('paper-suite-engine-v1'));
-      if(request.method==='POST')return (async()=>{const text=await request.text();let body;try{body=JSON.parse(text);}catch{return new Response('Invalid JSON',{status:400});}if(!validPaperControl(body))return new Response('Invalid paper control',{status:400});
-       // Legacy positions remain under their existing account; retire entries without erasing the journal.
-       const old=await stub.fetch(new Request('https://internal/paper/control',{method:'POST',body:JSON.stringify({mode:'paper',action:'pause'})}));if(!old.ok)return old;
-       const result=await suite.fetch(new Request('https://internal/paper/suite-control',{method:'POST',body:text}));if(!result.ok)return result;const receipt=await result.json() as Record<string,unknown>;return Response.json({mode:'paper',...receipt,enabled:body.action!=='pause',liveOrdersAllowed:false});})();
-      return (async()=>{const [old,next]=await Promise.all([stub.fetch('https://internal/paper/status'),suite.fetch('https://internal/paper/suite-status')]);if(!old.ok)return old;if(!next.ok)return next;const a=await old.json() as Record<string,unknown>,b=await next.json() as Record<string,unknown>;return Response.json({...a,...b,nextAlarm:b.suiteNextAlarm,legacyNextAlarm:a.nextAlarm},{headers:{'Cache-Control':'no-store'}});})();
-    }
-    if(pathname.startsWith('/api/paper/'))return new Response('Unsupported paper operation',{status:403});
+    if(/^\/api\/(paper|live)(\/|$)/.test(pathname))return Response.json({error:'交易模块已下线'},{status:410,headers:{'Cache-Control':'no-store'}});
     if(pathname==='/api/venues/snapshot'){
       if(!env.MARKET_GOVERNOR)return new Response('Storage unavailable',{status:503});
       if(!['GET','POST'].includes(request.method))return new Response('Method not allowed',{status:405});
