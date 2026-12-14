@@ -9,7 +9,7 @@ export function retryAfterMs(value,now){
 export function requestPolicy(provider,url,now=Date.now()){
  const u=new URL(url),p=u.pathname,meta=/\/(exchangeInfo|fundingInfo|fundingRate|tradingSchedule|contracts|detail)$/.test(p);
  const funding=p.endsWith('/fundingInfo')||p.endsWith('/fundingRate');
- const weight=provider!=='binance'?1:funding?0:p.endsWith('/24hr')?40:p.endsWith('/bookTicker')?5:p.endsWith('/premiumIndex')?(u.searchParams.has('symbol')?1:10):p.endsWith('/depth')||p.endsWith('/tradingSchedule')?5:1;
+ const weight=provider!=='binance'?1:funding?0:p.endsWith('/24hr')?40:p.endsWith('/bookTicker')?5:p.endsWith('/premiumIndex')?(u.searchParams.has('symbol')?1:10):p.endsWith('/depth')?(['5','10','20','50'].includes(u.searchParams.get('limit'))?2:5):p.endsWith('/tradingSchedule')?5:1;
  const ttl=provider==='tencent'?referenceInterval(now):p.endsWith('/detail')?DATA_POLICY.staticMs:meta?DATA_POLICY.fundingMs:['gate','mexc'].includes(provider)?DATA_POLICY.collectorMs:DATA_POLICY.snapshotMs;
  return {interval:provider==='mexc'?5000:provider==='tencent'?1000:250,ttl,weight,funding};
 }
@@ -81,4 +81,14 @@ export class MarketRequestGovernor {
   const label=s.reason==='eligibility-restricted'?'上游451地区或资格限制，停止请求':s.reason==='access-denied'?'上游403访问拒绝，不能判定为频率超限':s.reason==='rate-limit'?'上游429限流':s.reason==='ip-ban'?'上游418封禁':s.reason==='local-budget'?'本地权重预算保护':s.reason==='observed-weight'?'上游权重接近上限':'上游异常';
   return {status:s.status||503,body:JSON.stringify({error:`${provider} ${label}；冷却${seconds}秒后再试；上游累计请求${s.requests}次${s.detail?'；'+s.detail:''}`,provider,reason:s.reason,retryAt:s.until}),headers:{'Content-Type':'application/json','Cache-Control':'no-store','Retry-After':String(seconds),'X-Market-Cache':'BLOCKED','X-Market-Upstream-Requests':String(s.requests)}};
  }
+}
+
+// Optional research must leave room for the next minute's market snapshot.
+// Ignore bookTicker headers, which can report inaccurate usage.
+export function researchBudgetAvailable(diagnostics,now=Date.now()){
+ if(diagnostics.cooling)return false;
+ const evidence=diagnostics.evidence;
+ if(!evidence||now-evidence.at>60000||evidence.path?.includes('/bookTicker'))return true;
+ const used=Number(evidence.usedWeight);
+ return !Number.isFinite(used)||used<(diagnostics.weightLimit??1200)*.70;
 }

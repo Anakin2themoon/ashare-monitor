@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {MarketRequestGovernor,requestPolicy,retryAfterMs} from '../scripts/market-request-governor.mjs';
+import {MarketRequestGovernor,researchBudgetAvailable,requestPolicy,retryAfterMs} from '../scripts/market-request-governor.mjs';
 const path='/fapi/v1/ticker/bookTicker';
 test('all-market volume fetch reserves documented 40 weight and stays within the shared IP budget',()=>{assert.equal(requestPolicy('binance','https://fapi.binance.com/fapi/v1/ticker/24hr').weight,40);});
 function setup(fetcher:any,state:any={}){let now=1000000;const starts:number[]=[];const governor=new MarketRequestGovernor({state,clock:()=>now,sleep:async(ms:number)=>{now+=ms;},fetcher:async(url:any,opts:any)=>{starts.push(now);return fetcher(url,opts);}});return {governor,state,starts,advance:(ms:number)=>{now+=ms;},now:()=>now};}
@@ -75,4 +75,14 @@ test('Tencent text and Gate quotes coalesce across viewers without rewriting sou
  const x=setup((url:string)=>url.includes('gtimg')?new Response('v_sh600519="x~x~x~100~20261023150000";'):Response.json({current:123,bids:[['1','2']],asks:[['2','2']]}));
  const out=await Promise.all(Array.from({length:10},()=>x.governor.request('tencent','/q=sh600519')));assert.equal(x.starts.length,1);assert.ok(out.every(r=>r.body.includes('20261023150000')));
  const gate='/api/v4/spot/order_book?currency_pair=USDC_USDT&limit=5';await Promise.all(Array.from({length:10},()=>x.governor.request('gate',gate)));assert.equal(x.starts.length,2);assert.equal(JSON.parse((await x.governor.request('gate',gate)).body).current,123);
+});
+
+test('optional depth is capped before it can consume the primary snapshot budget',()=>{
+ const prefix='https://fapi.binance.com/fapi/v1/depth?symbol=CXMTUSDT&limit=';
+ assert.equal(requestPolicy('binance',prefix+50).weight,2);
+ assert.equal(requestPolicy('binance',prefix+100).weight,5);
+ const d={weightLimit:1200,cooling:false,evidence:{path:'/fapi/v1/depth',at:100000,usedWeight:'840'}};
+ assert.equal(researchBudgetAvailable(d,100000),false);
+ assert.equal(researchBudgetAvailable(d,160001),true);
+ assert.equal(researchBudgetAvailable({...d,cooling:true},160001),false);
 });
