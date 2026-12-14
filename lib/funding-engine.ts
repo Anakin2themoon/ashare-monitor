@@ -1,3 +1,4 @@
+import {liveRate} from './funding-comparison.ts';
 import {DATA_POLICY} from '../scripts/data-policy.mjs';
 import type {Market,Settings,Snapshot} from './market-types';
 import {calculatePairs,vwap,pairLevels,type LiquidityPolicy} from './spread-engine.ts';
@@ -44,7 +45,7 @@ export function calculateAnnualFundingPairs(snap:Snapshot,s:Settings,now=Date.no
    const fees=openFee!==null&&closeFee!==null?openFee+closeFee:null;
    const spread=amount!==null&&exitAmount!==null?(isLong?amount-exitAmount:exitAmount-amount):null;
    const sign=isLong?-1:1,rate=m.funding,base=m.fundingBase==='index'?m.index:m.mark,conversion=factor(m,(rate??0)*sign>=0);
-   const hourly=shares>0&&base&&rate!==null&&m.fundingHours&&m.fundingHours>0&&conversion?sign*shares*base*rate*conversion/m.fundingHours:null;
+   const hourly=liveRate(m,now)&&shares>0&&base&&rate!==null&&m.fundingHours&&m.fundingHours>0&&conversion?sign*shares*base*rate*conversion/m.fundingHours:null;
    return {shares,amount,exitAmount,entryPrice:entry,exitPrice:exit,entryFX,exitFX,feeRate,feeEstimated,feeNote:fee.note,feeEvidence:fee.evidence,openFee,closeFee,fees,spread,hourly};
   };
   const longLeg=leg(p.long,true),shortLeg=leg(p.short,false);
@@ -72,11 +73,13 @@ export function calculateFundingPairs(snap:Snapshot,s:Settings,now=Date.now(),li
   const reasons=[...p.reasons],notes:string[]=[];const long=p.buy,short=p.sell;
   for(const m of [long,short]){
    if(m.fundingKind!=='predicted')reasons.push(m.venue+'缺少下一期预估费率');
-   if(!m.fundingObservedAt||now-m.fundingObservedAt>DATA_POLICY.fundingTtlMs||m.fundingObservedAt>now+5000)reasons.push(m.venue+'费率采集过期/缺失');
+   if(!m.fundingObservedAt||now-m.fundingObservedAt>DATA_POLICY.fundingTtlMs||m.fundingObservedAt>now)reasons.push(m.venue+'费率采集过期/缺失');
+   else if(!liveRate(m,now))reasons.push(m.venue+'费率或结算时间无效');
   }
   const fx=(m:Market,receipt:boolean)=>m.quote==='USDT'?1:snap.fx?(receipt?snap.fx.bid:snap.fx.ask):null;
   const basis=(m:Market)=>m.fundingBase==='index'?m.index:m.mark;
   const signedNotional=(m:Market,side:1|-1)=>{
+   if(!liveRate(m,now))return null;
    const value=basis(m),rate=m.funding,conversion=fx(m,(rate??0)*side>=0);
    return value&&rate!==null&&conversion?side*p.shares*value*rate*conversion:null;
   };

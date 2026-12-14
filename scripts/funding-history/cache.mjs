@@ -25,6 +25,10 @@ export async function updateCachedHistory(instrument,{directory,start,end,reques
   // New overlap wins only after comparison: a source changing an old rate
   // raises a visible error and keeps the old archive on disk.
   normalizeEvents([...old.events,...fresh.events],start,end);
+  const seen=new Set(fresh.events.map(e=>e.at+':'+e.kind));
+  if(old.events.some(e=>e.at>=queryStart&&!seen.has(e.at+':'+e.kind))){
+   return {...old,cacheHit:false,retainedPrevious:true,backfillError:'Overlap missing previously observed settlement'};
+  }
   data.events=normalizeEvents([...old.events.filter(e=>fresh.error||e.at<queryStart),...fresh.events],start,end);
  }
  if(fresh.error&&increment){data.coverage=old.coverage.filter(x=>x.end<=queryStart);data.exhausted=false;}

@@ -6,4 +6,4 @@ export const HISTORY_PERIODS=[30,60,90];
 
 export const MAX_ARCHIVE_DAYS=93;
 export const ARCHIVE_POLICY_VERSION=2;
-export const RANKING_POLICY_VERSION=4;
+export const RANKING_POLICY_VERSION=5;

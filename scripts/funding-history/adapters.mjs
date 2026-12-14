@@ -11,7 +11,7 @@ const q=p=>new URLSearchParams(Object.entries(p).map(([k,v])=>[k,String(v)])).to
 export function historyRequest(venue,symbol,{start,end,page=1,marketId}={}){
  if(!Number.isSafeInteger(start)||!Number.isSafeInteger(end)||end<=start)throw Error('Invalid history request window');
  if(!/^[A-Z0-9.:_\-]{1,40}$/i.test(symbol))throw Error('Invalid symbol');
- if(venue==='Binance')return {url:'https://fapi.binance.com/fapi/v1/fundingRate?'+q({symbol,startTime:start,endTime:end-1,limit:1000}),limit:1000,direction:'forward'};
+ if(venue==='Binance'){const limit=end-start<=9*DAY?200:1000;return {url:'https://fapi.binance.com/fapi/v1/fundingRate?'+q({symbol,startTime:start,endTime:end-1,limit}),limit,direction:'forward'};}
  if(venue==='Gate')return {url:'https://api.gateio.ws/api/v4/futures/usdt/funding_rate?'+q({contract:symbol,from:Math.floor(start/1000),to:Math.floor((end-1)/1000),limit:1000}),limit:1000,direction:'backward'};
  if(venue==='Bitget')return {url:'https://api.bitget.com/api/v2/mix/market/history-fund-rate?'+q({symbol,productType:'USDT-FUTURES',pageSize:100,pageNo:page}),limit:100,direction:'pages'};
  if(venue==='trade.xyz')return {url:'https://api.hyperliquid.xyz/info',body:{type:'fundingHistory',coin:symbol,startTime:start,endTime:end-1},limit:500,direction:'forward'};
@@ -75,7 +75,7 @@ export async function fetchHistory({asset,venue,symbol,marketId,start,end,schedu
    const spec=historyRequest(venue,symbol,{start:left,end:right,page,marketId});
    const raw=await request(venue,spec),parsed=parseHistory(venue,symbol,raw);
    const sorted=parsed.toSorted((a,b)=>a.at-b.at),oldest=sorted[0]?.at,newest=sorted.at(-1)?.at;
-   if(sorted.some(e=>e.at>requestedAt+10000))throw Error('Future settlement returned by source');
+   if(sorted.some(e=>e.at>requestedAt))throw Error('Future settlement returned by source');
    const proof={page,url:spec.url,...(spec.body?{body:spec.body}:{}),fetchedAt:clock(),count:parsed.length,oldest:oldest??null,newest:newest??null};
    await onPage(proof,raw);pages.push(proof);events.push(...parsed);
    // Explicit out-of-range records (Lighter count_back) are retained only in

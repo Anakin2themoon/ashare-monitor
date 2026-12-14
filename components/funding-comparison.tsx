@@ -1,11 +1,11 @@
 'use client';
 import {memo,useEffect,useMemo,useState} from 'react';
 import {Search,ChartNoAxesCombined,ArrowDown,ArrowUp,CalendarDays} from 'lucide-react';
-import {archiveEnd,archivePair,comparisonSeries,type Catalog,type Series} from '../lib/funding-comparison';
+import {liveRate,lastSettlement,archiveEnd,archivePair,comparisonSeries,type Catalog,type Series} from '../lib/funding-comparison';
 import {fundingAssets,inFundingScope,type FundingScope} from '../lib/funding-snapshot';
 import type {Snapshot,Settings} from '../lib/market-types';
 import {DAY} from '../scripts/funding-history/core.mjs';
-import {historyMakerCosts} from '../scripts/funding-history/costs.mjs';
+import type {Market} from '../lib/market-types';
 import FundingLines,{display,stamp} from './funding-lines';
 
 const green='#087e68',blue='#486ac0',amber='#b4751c';
@@ -24,6 +24,8 @@ function useArchive<T>(asset:string,refresh:number){
       if(!r.ok)throw Error('历史请求失败');
       const body=await r.json() as {asset?:string; version:number; series:T; assets:T};
       if(body.version!==1||(asset?body.asset!==asset||!Array.isArray(body.series):!body.assets||typeof body.assets!=='object'))throw Error('归档不匹配');
+      if(asset && (body.series as Series[]).some(s=>s.asset!==asset||!s.end||!s.updatedAt||s.end>s.updatedAt||
+        s.updatedAt>Date.now()||!Array.isArray(s.events)||s.events.some(e=>e.at>=s.end!||!Number.isFinite(e.rate))))throw Error('归档时间异常');
       if(!controller.signal.aborted)setRecord({asset,value:asset?body.series:body.assets});
     }
     void read().catch(()=>{
@@ -36,13 +38,14 @@ function useArchive<T>(asset:string,refresh:number){
 
 export default function FundingComparison({scope,snapshot,settings,now,asset,days,setDays,setAsset}:Props){
   const market=(venue:string)=>snapshot?.markets.find(m=>m.asset===asset&&m.venue===venue);
-  // Total round-trip maker fees are symmetric. Check quote expiry on each tick
-  // without rerendering the three charts or the symbol list every second.
-  const estimated=historyMakerCosts(market('Binance'),market('trade.xyz'),settings,now)?.total;
-  return <Board {...{scope,asset,days,setDays,setAsset,estimated}} updated={snapshot?.at??0} today={Math.floor(now/DAY)*DAY}/>;
+  const verified=(venue:string)=>{const m=market(venue);return liveRate(m,now)?m:undefined;};
+  return <Board {...{scope,asset,days,setDays,setAsset}} updated={snapshot?.at??0} today={archiveEnd(now)}
+    binance={verified('Binance')} xyz={verified('trade.xyz')}/>;
 }
-const Board=memo(function Board({scope,asset,days,setDays,setAsset,today,updated,estimated}:
-  Omit<Props,'snapshot'|'settings'|'now'> & {today:number; updated:number; estimated?:number}){
+const local=(at:number)=>new Date(at+8*3600000).toISOString().slice(5,16).replace('T',' ');
+const Board=memo(function Board({scope,asset,days,setDays,setAsset,today,updated,binance,xyz}:
+  Omit<Props,'snapshot'|'settings'|'now'> & {today:number; updated:number; binance?:Market; xyz?:Market}){
+  const [reverse,setReverse]=useState(false);
 
   const [mode,setMode]=useState('total');
   const [query,setQuery]=useState('');
@@ -52,22 +55,22 @@ const Board=memo(function Board({scope,asset,days,setDays,setAsset,today,updated
   const refresh=updated+retry;
   const index=useArchive<Catalog>('',refresh), history=useArchive<Series[]>(asset,refresh);
 
-  const end=useMemo(()=>index?.value?archiveEnd(index.value,days,today):0,[index?.value,days,today]);
+  const end=today;
   const rows=useMemo(()=>fundingAssets.filter(a=>inFundingScope(a,scope)).map(a=>({
-    ...a,p:archivePair(index?.value??{},a.id,days,end)
+    ...a,p:archivePair(index?.value??{},a.id,days,end,reverse)
   })).sort((a,b)=>{
     if(!a.p||!b.p)return Number(!!b.p)-Number(!!a.p)||a.id.localeCompare(b.id);
     return (a.p[sort.key]-b.p[sort.key])*(sort.asc?1:-1);
-  }),[index?.value,days,end,scope,sort]);
+  }),[index?.value,days,end,scope,sort,reverse]);
   const selected=rows.find(r=>r.id===asset);
   const filtered=rows.filter(a=>(a.id+' '+a.name+' '+a.code).toLowerCase().includes(query.trim().toLowerCase()));
   useEffect(()=>{setQuery('');},[scope]);
   const result=useMemo(()=>{
     if(!history?.value||!end)return;
-    try{return comparisonSeries(history.value,asset,days,end);}catch{return null;}
-  },[history?.value,asset,days,end]);
+    try{return comparisonSeries(history.value,asset,days,end,reverse);}catch{return null;}
+  },[history?.value,asset,days,end,reverse]);
   const pair=result?.pair;
-  const cost=input===''?estimated:Number.isFinite(+input)&&+input>=0?+input:null;
+  const cost=input===''?null:Number.isFinite(+input)&&+input>=0?+input:null;
   const points=useMemo(()=>result?.data.map(d=>({...d,net:d.gross==null||cost==null?null:d.gross-cost}))??[],[result,cost]);
   const net=points.at(-1)?.net;
   const daily=mode==='daily'||!pair?.monthlyCovered;
@@ -92,8 +95,24 @@ const Board=memo(function Board({scope,asset,days,setDays,setAsset,today,updated
             {[30,60,90].map(d=><button key={d} aria-pressed={days===d} onClick={()=>setDays(d)}>{d}日</button>)}
           </div>
         </div>
+        <div className="fc-live" aria-label="实时与最近结算 · 北京时间">
+          <span>北京时间</span><span>本期预估</span><span>采集时间</span><span>最近结算</span><span>结算时间</span>
+          {(['Binance','trade.xyz'] as const).map((venue,i)=>{
+            const m=i?xyz:binance;
+            const series=history?.value?.find(s=>s.venue===venue);
+            const last=lastSettlement(series,Date.now());
+            const delayed=!!series?.end && (Date.now()-series.end>75*60000 ||
+              !!last && !!m?.fundingHours && Date.now()-last.at>m.fundingHours*3600000+15*60000);
+            return <div key={venue}>
+              <b>{venue}</b>
+              <strong data-time={m?.fundingObservedAt?local(m.fundingObservedAt).slice(-5):undefined} className={m?tone(m.funding):'fc-warn'}>{m?display(m.funding,false,5)+' / '+m.fundingHours+'h':'暂无有效值'}</strong>
+              <span>{m?.fundingObservedAt?local(m.fundingObservedAt).slice(-5):'—'}</span>
+              <b>{display(last?.rate,false,5)}</b>
+              <span className={delayed?'fc-warn':''}>{last?local(last.at):'—'}{delayed?' · 延迟':''}</span>
+            </div>;
+          })}
+        </div>
         <div className="fc-dates"><CalendarDays size={13}/>{end?stamp(end-days*DAY)+' — '+stamp(end-DAY)+' UTC':'读取归档…'}
-          {end>0 && end<today && <span className="fc-warn">归档滞后 {(today-end)/DAY} 天</span>}
           {pair&&<span className={pair.monthlyCovered?'':'fc-warn'}>覆盖 {pair.completeDays}/{days} 日</span>}
         </div>
         <div className="fc-stats">{stats.map(([label,value,color])=><div key={label}><span>{label}</span><strong className={color}>{value}</strong></div>)}</div>
@@ -109,8 +128,9 @@ const Board=memo(function Board({scope,asset,days,setDays,setAsset,today,updated
           {key:daily?'xyz':'xyzTotal',label:'trade.xyz',color:blue}
         ]}/>:<div className="fc-plot fc-large fc-empty" role="status">{error?'归档不可用':'正在读取结算记录…'}</div>}
         <div className="fc-caption">
-          {pair?.selection.verified?<><span>多 <b>{pair.long}</b></span><span>空 <b>{pair.short}</b></span></>:<span>{pair?.completeDays?'参考方向 · 多 Binance / 空 trade.xyz':pair?'共同覆盖不足':'等待数据'}</span>}
-          <span className="fc-shade">末 7 日{pair?.selection.verified?'验证':''}</span>
+          <span>多 <b>{reverse?'trade.xyz':'Binance'}</b></span><span>空 <b>{reverse?'Binance':'trade.xyz'}</b></span>
+          <button className="fc-reverse" onClick={()=>setReverse(x=>!x)}>⇄ 反转方向</button>
+          <span className="fc-shade">末 7 日</span>
         </div>
       </article>
       <aside className="fc-card fc-rank">
@@ -139,20 +159,20 @@ const Board=memo(function Board({scope,asset,days,setDays,setAsset,today,updated
         <article className="fc-card">
           <div className="fc-row"><h3>累计资金费</h3>
             <label className="fc-cost">开平成本
-              <input type="number" aria-label="开平成本情景 U" min={0} step="any" placeholder={estimated?.toFixed(2)??'待核'} value={input} onChange={e=>setInput(e.target.value)}/> U
+              <input type="number" aria-label="开平成本情景 U" min={0} step="any" placeholder="自设" value={input} onChange={e=>setInput(e.target.value)}/> U
             </label>
           </div>
           <FundingLines data={points} cash title="累计资金费" traces={[
             {key:'gross',label:'扣费前',color:green},{key:'net',label:input?'扣费后 · 自设':'扣费后',color:blue,dashed:true}
           ]}/>
-          <div className="fc-foot">每腿 5,000 U · {cost==null?(input?'请输入非负成本':'填入成本可比较扣费后曲线'):net==null?'整窗覆盖不足':input?'自设成本情景':'当前挂单成本估算'}</div>
+          <div className="fc-foot">每腿 5,000 U · {cost==null?(input?'请输入非负成本':'填入成本可比较扣费后曲线'):net==null?'整窗覆盖不足':'自设成本情景'}</div>
         </article>
       </div>
     </div>
     <details className="fc-notes"><summary>计算口径与缺口说明</summary>
-      <p>按 UTC 完整日汇总结算费率。排行采用有完整双平台记录的最新共同截止日，未覆盖的标的记为 —。每日图在缺口断开，累计值在缺口后停止。图例显示最后一天的数值。</p>
-      <p>前 {days-7} 天确定多空方向，末 7 天保持方向验证。若前段数据不足，按多 Binance、空 trade.xyz 展示可比日。样本年化为累计费差 × 365 ÷ {days} ÷ 2，包含选向期，未扣成本。</p>
-      <p>每腿固定 5,000 U，按 USDT 与 USDC 等值估算。扣费后曲线一次扣除双腿开平总成本，默认取当前双边盘口核实的挂单费与预留值，可输入情景值。未计币价、汇兑及成交影响，仅作历史比较。</p>
+      <p>按 UTC 完整日汇总结算费率。排行只比较截至昨日的完整双平台记录，未覆盖的标的记为 —。每日图在缺口断开，累计值在缺口后停止。图例显示最后一天的数值。</p>
+      <p>多空方向在整窗固定，反转同步应用于排行与曲线。本期预估最多保留 150 秒，过结算点即失效，不计入已结算历史。样本年化为累计费差 × 365 ÷ {days} ÷ 2，未扣成本。</p>
+      <p>每腿固定 5,000 U，按 USDT 与 USDC 等值估算。扣费后曲线一次扣除双腿开平总成本，仅使用手填情景值。未计币价、汇兑及成交影响，仅作历史比较。</p>
     </details>
   </section>;
 });

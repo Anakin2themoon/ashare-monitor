@@ -1,4 +1,7 @@
-import {DAY,covered,selectFixedDirection} from '../scripts/funding-history/core.mjs';
+import {DAY,covered,compareFunding} from '../scripts/funding-history/core.mjs';
+
+import {DATA_POLICY} from '../scripts/data-policy.mjs';
+import type {Market} from './market-types';
 
 type Pair = {
   asset:string; days:number; start:number; end:number; long:string; short:string;
@@ -7,6 +10,7 @@ type Pair = {
 export type Catalog = Record<string,{rankingAsOf?:number; pairsByDays?:Record<string,Pair[]>}>;
 export type Series = {
   asset:string; venue:string; mapping:string; unitVerified:boolean;
+  end?:number; updatedAt?:number;
   events:{at:number; rate:number; kind?:string}[];
   coverage:{start:number; end:number; verified:boolean}[];
 };
@@ -18,31 +22,47 @@ function eligible(pair:Pair,id:string,days:number){
     Number.isFinite(pair.validationDifference);
 }
 
-// During a rolling archive refresh never mix rankings from different UTC days.
-export function archiveEnd(catalog:Catalog,days:number,now:number){
-  const today=Math.floor(now/DAY)*DAY;
-  let latest=0, fallback=0;
-  for(const [id,entry] of Object.entries(catalog)){
-    const at=entry.rankingAsOf;
-    if(at && at<=today && at%DAY===0) fallback=Math.max(fallback,at);
-    for(const p of entry.pairsByDays?.[days]??[]){
-      if(p.end<=today && p.end%DAY===0 && eligible(p,id,days)) latest=Math.max(latest,p.end);
-    }
-  }
-  return latest||fallback||today;
+// A delayed archive must leave visible gaps in the current period.
+export function archiveEnd(now:number){
+  return Math.floor(now/DAY)*DAY;
 }
-export function archivePair(catalog:Catalog,id:string,days:number,end:number){
-  return catalog[id]?.pairsByDays?.[days]?.find(p=>p.end===end && eligible(p,id,days));
+export function archivePair(catalog:Catalog,id:string,days:number,end:number,reverse=false){
+  const p=catalog[id]?.pairsByDays?.[days]?.find(p=>p.end===end && eligible(p,id,days));
+  if(!p)return;
+  // Convert the archive's signed spread back to a predeclared venue order.
+  // Never choose the direction from outcomes in the displayed period.
+  const sign=p.long===venues[Number(reverse)]?1:-1;
+  return {sampleApr:sign*p.sampleApr,validationDifference:sign*p.validationDifference};
 }
 
-export function comparisonSeries(series:Series[],asset:string,days:number,end:number){
+export function liveRate(m:Market|undefined,now:number){
+  if(!m||m.status!=='trading'||m.mapping!=='verified'||m.fundingKind!=='predicted'||
+     m.funding==null||!Number.isFinite(m.funding)||Math.abs(m.funding)>1||
+     !m.fundingHours||!Number.isFinite(m.fundingHours)||m.fundingHours<=0||
+     !m.fundingObservedAt||!Number.isSafeInteger(m.fundingObservedAt)||m.fundingObservedAt>now||
+     now-m.fundingObservedAt>DATA_POLICY.fundingTtlMs||!m.fundingNext||
+     !Number.isSafeInteger(m.fundingNext)||m.fundingNext<=now||
+     m.fundingNext-m.fundingObservedAt>m.fundingHours*3600000+10000)return null;
+  return {rate:m.funding,hours:m.fundingHours,at:m.fundingObservedAt,next:m.fundingNext};
+}
+
+export function lastSettlement(series:Series|undefined,now:number){
+  if(!series||series.mapping!=='verified'||!series.unitVerified||!series.updatedAt||
+     series.updatedAt>now||!series.end||series.end>series.updatedAt)return null;
+  const end=series.end;
+  return series.events.filter(e=>e.at<end && e.at>0 && (e.kind??'Regular')==='Regular' &&
+    Number.isFinite(e.rate)&&Math.abs(e.rate)<=1).sort((a,b)=>b.at-a.at)[0]??null;
+}
+
+export function comparisonSeries(series:Series[],asset:string,days:number,end:number,reverse=false){
+
   const [left,right]=venues.map(venue=>{
     const matches=series.filter(s=>s.venue===venue && s.asset===asset && s.mapping==='verified' && s.unitVerified===true);
     if(matches.length>1) throw Error('重复的平台记录');
     // An absent venue has no coverage, so its rates and all paired metrics stay null.
     return matches[0]??{asset,venue,coverage:[],events:[]};
   });
-  const pair=selectFixedDirection(left,right,{start:end-days*DAY,end,costU:null});
+  const pair=compareFunding(reverse?right:left,reverse?left:right,{start:end-days*DAY,end,costU:null});
   let binanceTotal:number|null=0, xyzTotal:number|null=0;
   const data=pair.daily.map((day:typeof pair.daily[number],i:number)=>{
     const leftLong=pair.long===left.venue;

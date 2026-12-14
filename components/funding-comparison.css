@@ -116,3 +116,15 @@
   .fc-caption{gap:8px}
   .fc-large{height:214px}
 }
+
+.fc-live{margin:13px 0 11px;display:grid;grid-template-columns:1fr 1.55fr 1fr 1.25fr 1.45fr;align-items:center;row-gap:6px;font-size:11px;color:#607266}
+.fc-live>div{display:contents}
+.fc-live b{font-weight:600;color:var(--ink)}
+.fc-live>span,.fc-live>div>*{text-align:right}
+.fc-live>span:first-child,.fc-live>div>b:first-child{text-align:left}
+.fc-reverse{color:var(--green);font-weight:600}
+@media(max-width:620px){
+ .fc-live{font-size:10px;grid-template-columns:1fr 1.65fr 1fr 1.2fr}
+ .fc-live>span:nth-child(3),.fc-live>div>span:nth-child(3){display:none}
+ .fc-live>div>strong:after{content:attr(data-time);display:block;font-weight:400;color:#607266}
+}

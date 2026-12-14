@@ -87,3 +87,13 @@ test('Lighter percent rate and microsecond book time are converted once, missing
  assert.equal(lighterRate('0.0004'),.000004);assert.equal(lighterRate(''),null);assert.equal(lighterRate(null),null);assert.equal(lighterRate('0'),0);assert.equal(lighterTime(1792571624797434),1792571624797.434);assert.equal(lighterTime(null),null);
  assert.equal(validateExtraVenues({collectedAt:now,bitget:{specs:[],tickers:[],funding:[]},lighter:{details:[],quotes:{}}},now),true);assert.equal(validateExtraVenues({collectedAt:now+120000},now),false);
 });
+
+test('invalid time windows cannot contribute a numerical spread or APR',()=>{
+ for(const change of [{fundingNext:null},{fundingNext:now},{fundingObservedAt:now+1},{fundingObservedAt:now-150001}]){
+  const input=snap(market('a',change),market('b'));
+  const row=calculateAnnualFundingPairs(input,settings,now)[0];
+  assert.equal(row.netApr,null);
+  assert.equal(row.apr,null);
+  assert.equal(calculateFundingPairs(input,settings,now)[0].netFunding,null);
+ }
+});

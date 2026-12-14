@@ -33,3 +33,10 @@ test('a 90-day hourly archive remains bounded and round-trips through chunked st
  const data=cleanHistorySeries(raw,raw.end+2000),writes=historyStorageWrites(data);assert.equal(data.events.length,2160);assert.ok(data.coverage.some(c=>c.start===raw.start&&c.end===raw.end));for(const v of Object.values(writes))assert.ok(Buffer.byteLength(JSON.stringify(v))<128*1024);assert.deepEqual(await readHistorySeries('NVDA','Binance',async k=>writes[k]),data);
  assert.throws(()=>cleanHistorySeries({...raw,start:raw.start-4*86400000},raw.end+2000));
 });
+
+test('archive ingestion requires a closed observation window at request time',()=>{
+ const raw=fixture();
+ assert.throws(()=>cleanHistorySeries(raw,raw.updatedAt-1));
+ assert.throws(()=>cleanHistorySeries({...raw,requestedAt:end-1},end+2000));
+ assert.throws(()=>cleanHistorySeries({...raw,pages:[{...raw.pages[0],fetchedAt:end+1500}]},end+2000));
+});

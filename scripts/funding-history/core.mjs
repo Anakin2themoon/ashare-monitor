@@ -80,3 +80,15 @@ export function selectFixedDirection(left,right,options){
  const comparison=compareFunding(long,short,options),validation=compareFunding(long,short,{...options,start:split});
  return {...comparison,selection:{method:'前段选方向，末7天固定方向验证',split,trainingDifference:trainingDifference===null?null:Math.abs(trainingDifference),verified:ok,validationDifference:validation.rateDifference,validationBenchmarkU:validation.benchmarkU,validationPositive:validation.rateDifference!==null&&validation.rateDifference>0}};
 }
+
+// The dashboard never fits its displayed direction to returns in that window.
+// Preserve the same order even if a storage read returns the two venues reversed.
+export function presetDirection(left,right,options){
+ const [long,short]=left.venue==='trade.xyz'&&right.venue==='Binance'?[right,left]:[left,right];
+ const comparison=compareFunding(long,short,options);
+ return {...comparison,selection:{
+  method:'固定平台方向',split:options.end-7*DAY,verified:comparison.monthlyCovered,
+  validationDifference:comparison.recentRate,
+  validationPositive:comparison.recentRate!==null&&comparison.recentRate>0
+ }};
+}

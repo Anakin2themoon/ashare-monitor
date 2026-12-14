@@ -1,6 +1,7 @@
 'use client';
 import SectionDetails from './section-details';
 import FundingResearch from './funding-research';
+import {liveRate} from '../lib/funding-comparison';
 import FundingComparison from './funding-comparison';
 import {ArrowUpRight} from 'lucide-react';
 import './funding-comparison.css';
@@ -57,7 +58,7 @@ function CurrentFundingMonitor({snapshot,scope,settings,now,onSettings}:Props){
  const selectedPairs=pairs.filter(p=>symbol==='全部标的'||p.asset===symbol);
  const shown=sortFundingRows(selectedPairs.filter(p=>!validOnly||!p.reasons.length),pairReaders[pairSort],pairDirection,p=>!p.reasons.length);
  const examples=topAnnualExamples(selectedPairs);
- const markets=sortFundingRows(snapshot?.markets.filter(m=>assetIds.has(m.asset)&&(symbol==='全部标的'||m.asset===symbol))??[],nativeReaders[nativeSort],nativeDirection);
+ const markets=sortFundingRows(snapshot?.markets.filter(m=>assetIds.has(m.asset)&&(symbol==='全部标的'||m.asset===symbol)).map(m=>liveRate(m,now)?m:{...m,funding:null,fundingNext:null})??[],nativeReaders[nativeSort],nativeDirection);
  const valid=pairs.filter(p=>!p.reasons.length&&(symbol==='全部标的'||p.asset===symbol)),profitable=valid.filter(p=>(p.netApr??0)>0);
  return <section className="panel standalone funding-panel"><div className="panel-heading"><h2>当前费率年化 · 单利</h2><button className="button" onClick={onSettings}>成本参数</button></div>
  <SectionDetails title="计算口径、覆盖与成本"><div className="explainer"><p>范围 {scope==='ALL'?'全部市场':scope==='US'?'美股':'A股 / 港股'}，{assets.length}只已登记证券。同股合约才可配对；资金费按合约原生报价币及资金费基准计算，不使用A股固定6.66或港股换汇价。中际旭创 ZHONGJI 对应港股3308.HK，不与A股300308.SZ合约混配。</p>{snapshot?.health.some(h=>!h.ok)&&<p role="status">部分采集异常：{snapshot.health.filter(h=>!h.ok).map(h=>h.source+'：'+h.detail).join('；')}。其他分组继续展示，缺失平台不补零。</p>}</div>
