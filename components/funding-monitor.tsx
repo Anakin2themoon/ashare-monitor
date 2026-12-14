@@ -1,12 +1,16 @@
-import FundingResearch from './funding-research';
 'use client';
+import SectionDetails from './section-details';
+import FundingResearch from './funding-research';
+import FundingComparison from './funding-comparison';
+import {ArrowUpRight} from 'lucide-react';
+import './funding-comparison.css';
 import FundingCapacityAssessment from './funding-capacity-assessment';
 import MarketCapacityPanel from './market-capacity';
 import {FeePolicyAudit} from './fee-audit';
 import {useEffect,useMemo,useState} from 'react';
 import type {Snapshot,Settings} from '../lib/market-types';
 import {calculateAnnualFundingPairs} from '../lib/funding-engine';
-import {inFundingScope,type FundingScope} from '../lib/funding-snapshot';
+import {fundingAssets,inFundingScope,type FundingScope} from '../lib/funding-snapshot';
 import FundingHistory from './funding-history';
 import {DATA_POLICY} from '../scripts/data-policy.mjs';
 import {sortFundingRows,topAnnualExamples,type SortDirection} from '../lib/funding-ranking';
@@ -23,7 +27,25 @@ const n=(v:number|null|undefined,d=3)=>v==null||!Number.isFinite(v)?'—':v.toLo
 const pct=(v:number|null|undefined)=>v==null?'—':n(v*100,5)+'%';
 const time=(v:number|null|undefined)=>v?new Date(v).toLocaleTimeString('zh-CN',{timeZone:'Asia/Shanghai',hour12:false}):'未知';
 type Props={snapshot:Snapshot|null;scope:FundingScope;settings:Settings;now:number;onSettings:()=>void};
-export default function FundingMonitor(props:Props){const [view,setView]=useState('research');return <><div className="history-controls"><a className="button" href="/funding30">30日资金费率 · 按 ticker 查看曲线</a></div><div className="history-controls" role="tablist" aria-label="资金费研究"><button role="tab" aria-selected={view==='research'} className="button" onClick={()=>setView('research')}>全平台矩阵 · 30/60/90日 · 0.5%深度</button><button role="tab" aria-selected={view==='current'} className="button" onClick={()=>setView('current')}>当前费率年化情景</button><button role="tab" aria-selected={view==='history'} className="button" onClick={()=>setView('history')}>历史费差 · 30/60/90天</button></div>{view==='research'?<FundingResearch {...props}/>:view==='history'?<FundingHistory scope={props.scope} snapshot={props.snapshot} settings={props.settings}/>:<CurrentFundingMonitor {...props}/>}</>;}
+export default function FundingMonitor(props:Props & {status:React.ReactNode}){
+  const [view,setView]=useState('compare');
+  const [choice,setChoice]=useState('UNITREE');
+  const [days,setDays]=useState(30);
+  const asset=fundingAssets.some(a=>a.id===choice&&inFundingScope(a,props.scope))?choice:props.scope==='US'?'TSLA':'UNITREE';
+  return <>
+    <div className="fc-nav">
+      <div role="group" aria-label="资金费研究">
+        {[['compare','费率对比'],['research','盘口深度'],['current','实时年化'],['history','历史明细']].map(([key,label])=>
+          <button key={key} aria-pressed={view===key} onClick={()=>setView(key)}>{label}</button>)}
+        <a href="/funding30">30日曲线 <ArrowUpRight size={13}/></a>
+      </div>
+      {props.status}
+    </div>
+    {view==='compare'?<FundingComparison {...props} asset={asset} setAsset={setChoice} days={days} setDays={setDays}/>:
+      view==='research'?<FundingResearch {...props} initialAsset={asset} initialDays={days}/>:
+      view==='history'?<FundingHistory {...props} initialAsset={asset} initialDays={days}/>:<CurrentFundingMonitor {...props}/>}
+  </>;
+}
 function CurrentFundingMonitor({snapshot,scope,settings,now,onSettings}:Props){
  const [symbol,setSymbol]=useState('全部标的'),[validOnly,setValidOnly]=useState(false);
  const [pairSort,setPairSort]=useState<PairSort>('netApr'),[pairDirection,setPairDirection]=useState<SortDirection>('desc'),[nativeSort,setNativeSort]=useState<NativeSort>('apr'),[nativeDirection,setNativeDirection]=useState<SortDirection>('desc');
@@ -37,13 +59,14 @@ function CurrentFundingMonitor({snapshot,scope,settings,now,onSettings}:Props){
  const examples=topAnnualExamples(selectedPairs);
  const markets=sortFundingRows(snapshot?.markets.filter(m=>assetIds.has(m.asset)&&(symbol==='全部标的'||m.asset===symbol))??[],nativeReaders[nativeSort],nativeDirection);
  const valid=pairs.filter(p=>!p.reasons.length&&(symbol==='全部标的'||p.asset===symbol)),profitable=valid.filter(p=>(p.netApr??0)>0);
- return <section className="panel standalone funding-panel"><div className="panel-heading"><h2>美股 / A股 / 港股 CEX / DEX 资金费年化套利（不复投）</h2><button className="button" onClick={onSettings}>成本参数</button></div>
- <div className="explainer"><p>范围：{scope==='ALL'?'全部市场':scope==='US'?'美股':'A股 / 港股'}，{assets.length}只已登记证券。同股合约才可配对；资金费按合约原生报价币及资金费基准计算，不使用A股固定6.66或港股换汇价。中际旭创 ZHONGJI 对应港股3308.HK，不与A股300308.SZ合约混配。</p>{snapshot?.health.some(h=>!h.ok)&&<p role="status">部分采集异常：{snapshot.health.filter(h=>!h.ok).map(h=>h.source+'：'+h.detail).join('；')}。其他分组继续展示，缺失平台不补零。</p>}</div>
+ return <section className="panel standalone funding-panel"><div className="panel-heading"><h2>当前费率年化 · 单利</h2><button className="button" onClick={onSettings}>成本参数</button></div>
+ <SectionDetails title="计算口径、覆盖与成本"><div className="explainer"><p>范围 {scope==='ALL'?'全部市场':scope==='US'?'美股':'A股 / 港股'}，{assets.length}只已登记证券。同股合约才可配对；资金费按合约原生报价币及资金费基准计算，不使用A股固定6.66或港股换汇价。中际旭创 ZHONGJI 对应港股3308.HK，不与A股300308.SZ合约混配。</p>{snapshot?.health.some(h=>!h.ok)&&<p role="status">部分采集异常：{snapshot.health.filter(h=>!h.ok).map(h=>h.source+'：'+h.detail).join('；')}。其他分组继续展示，缺失平台不补零。</p>}</div>
  <div className="explainer"><p>一次性投入总额 10,000 U：多仓 5,000 U＋空仓 5,000 U，固定持仓、不复投，默认按净年化收益率（APR）降序，可点击列标题切换排序。正费率：多付空收；负费率：空付多收。</p><p>收益率分母固定为总投入 10,000 U，未使用资金也包含在内。按各平台数量步长向下取整，显示实际开仓金额。全局规模与短期持仓参数不影响本页。当前可核验 {valid.length} 组，净年化为正 {profitable.length} 组。</p><p>年资金费＝两腿每小时资金费净收支×24×365；年净收益＝年资金费−一年一次双腿开平成本情景（含风险预留）；净年化＝年净收益÷10,000 U。两腿分别按5,000 U预算计算股数，价格差异会产生剩余股数敞口，不代表完全对冲。</p><p>当前费率全年不变仅为情景假设，本情景未用历史均值校准；可切换历史费差研究，不代表可持续收益。开平成本情景＝四笔taker手续费＋两腿盘口往返点差＋风险预留。风险预留不是交易所费用，按双腿实际开仓额的一半×(残余价差＋退出冲击＋缓冲)bps计入；默认合计40bps，满额时为20U。VWAP已包含当前可见深度冲击，退出冲击参数仅作未来额外压力，设为0可排除该预留。借款利息、追加保证金、转移费用及税费未计入；频繁换仓增加成本。开仓跨所价差和剩余股数价格损益不计入资金费收入。</p></div>
- <div className="panel-heading"><h3>自动筛选 · 高净年化示例</h3><span>按当前范围筛选，按净APR降序，每只证券取最优方向，最多3只</span></div>
+ </SectionDetails>
+ <div className="panel-heading"><h3>净年化对比</h3><span>可核验 {valid.length} 组 · 正净年化 {profitable.length} 组</span></div>
  <div className="funding-examples">{examples.map(p=><article key={p.id}><h4>{p.asset} · {assets.find(a=>a.id===p.asset)?.name}</h4><strong className="green">{pct(p.netApr)}</strong><span>净年化 APR · 当前费率外推，不复投</span><p>多 {p.long.venue} ／ 空 {p.short.venue}</p><dl><div><dt>每期费率（多／空）</dt><dd>{pct(p.long.funding)} / {pct(p.short.funding)}</dd></div><div><dt>原生周期（多／空）</dt><dd>{n(p.long.fundingHours,0)}h / {n(p.short.fundingHours,0)}h</dd></div><div><dt>全年净收益情景</dt><dd>{n(p.annualNet,2)} U / 总投入10,000 U</dd></div><div><dt>一次开平成本（含预留）</dt><dd>{n(p.allCosts,2)} U</dd></div></dl><small>费率采集：{time(p.long.fundingObservedAt)} / {time(p.short.fundingObservedAt)}；{p.longLeg.feeEstimated||p.shortLeg.feeEstimated?'含参考费率估计':'按公开目录费率，账户费率另核'}</small><a className="button" href="#funding-pairs" onClick={()=>{setSymbol(p.asset);setValidOnly(true);setPairSort('netApr');setPairDirection('desc');}}>查看该标的组合</a></article>)}</div>
- {!examples.length&&<p className="funding-example-empty" role="status">当前筛选范围暂无通过数据校验且净年化为正的示例；不会使用缺失、过期或不可核验的理论值补位。</p>}
- <p className="funding-example-note">示例随分钟行情自动更新；高年化为当前费率持续365天的情景，不等于历史收益或已锁定收益，可切换“最近30天历史费差”核对持续性。</p>
+ {!examples.length&&<p className="funding-example-empty" role="status">暂无已核实的正净年化组合</p>}
+ <p className="funding-example-note">假设当前费率持续 365 天，实际收益会随费率变化。</p>
  <div className="table-tools"><select aria-label="资金费标的" value={symbol} onChange={e=>setSymbol(e.target.value)}><option>全部标的</option>{assets.map(a=><option key={a.id} value={a.id}>{a.id} · {a.name} · {a.code}</option>)}</select>{['UNITREE','CXMT','ZHONGJI'].filter(id=>assetIds.has(id)).map(id=><button className="button" key={id} onClick={()=>setSymbol(id)}>{assets.find(a=>a.id===id)?.name}</button>)}<label><input type="checkbox" checked={validOnly} onChange={e=>setValidOnly(e.target.checked)}/>仅显示可核验组合</label><label>组合排序 <select aria-label="组合排序字段" value={pairSort} onChange={e=>setPairSort(e.target.value as PairSort)}>{Object.entries(pairColumns).map(([key,label])=><option key={key} value={key}>{label}</option>)}</select></label><button className="button" onClick={()=>setPairDirection(d=>d==='asc'?'desc':'asc')} aria-label="切换组合排序方向">{pairDirection==='asc'?'升序 ↑':'降序 ↓'}</button><span>可核验组合优先；组内缺失值排后</span></div>
  <FeePolicyAudit/>
  {symbol!=='全部标的'&&snapshot&&<div className="comparison-rule">{assets.find(a=>a.id===symbol)?.name} · {assets.find(a=>a.id===symbol)?.code}：已登记 {markets.length} 个平台；{markets.filter(m=>m.mapping==='verified'&&m.status==='trading'&&m.bids.length&&m.asks.length).length} 个平台返回已映射双边盘口。{new Set(markets.filter(m=>m.mapping==='verified').map(m=>m.venue)).size<2?'不足两个已映射平台，当前仅展示单腿资金费，暂无可核验跨所组合。':'下方逐方向核验5,000 U深度、原生周期、费率时效及完整开平成本。'}</div>}

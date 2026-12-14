@@ -1,4 +1,5 @@
 'use client';
+import {archiveEnd} from '../lib/funding-comparison';
 import SectionDetails from './section-details';
 import HistoricalRanking from './historical-ranking';
 import {useEffect,useMemo,useState} from 'react';
@@ -21,17 +22,17 @@ function download(name:string,rows:unknown[][]){const escape=(x:unknown)=>'"'+St
 function Chart({title,data,lines,splitLabel}:{title:string;data:any[];lines:{key:string;name:string;color:string}[];splitLabel?:string}){
  return <div className="history-chart"><h3>{title}</h3><div style={{height:270,minWidth:0}} role="img" aria-label={title+'，可悬浮查看每日值；缺失数据断线'}><ResponsiveContainer width="100%" height="100%"><LineChart data={data} margin={{top:12,right:22,bottom:8,left:15}}><CartesianGrid stroke="#e5e9df" strokeDasharray="3 3"/><XAxis dataKey="label" minTickGap={45} tick={{fill:'#71836b',fontSize:11}}/><YAxis tickFormatter={v=>pct(v)} width={78} tick={{fill:'#71836b',fontSize:11}}/><Tooltip formatter={(value:any,name:any)=>[value==null||!Number.isFinite(Number(value))?'缺失':pct(Number(value)),name]} labelFormatter={(label:any,payload:any)=><div>{label}<small style={{display:'block',maxWidth:360,whiteSpace:'normal'}}>{payload[0]?.payload?.info}</small></div>} contentStyle={{background:'#ffffff',borderColor:'#dce5d3',color:'#283e32'}}/><Legend/><ReferenceLine y={0} stroke="#9ba58e"/>{splitLabel&&<ReferenceLine x={splitLabel} stroke="#9b7842" strokeDasharray="5 4" label={{value:'末7日验证',position:'insideTopRight',fill:'#82612d',fontSize:11}}/>}{lines.map(l=><Line key={l.key} dataKey={l.key} name={l.name} stroke={l.color} dot={false} strokeWidth={2} connectNulls={false} isAnimationActive={false}/>)}</LineChart></ResponsiveContainer></div></div>;
 }
-export default function FundingHistory({scope,snapshot,settings}:{scope:FundingScope;snapshot:Snapshot|null;settings:Settings}){
+export default function FundingHistory({scope,snapshot,settings,initialAsset,initialDays=30}:{initialAsset?:string;initialDays?:number;scope:FundingScope;snapshot:Snapshot|null;settings:Settings}){
  const [leaderPeriod,setLeaderPeriod]=useState(30);
  const [costMode,setCostMode]=useState<'maker'|'taker'>('maker');
- const [asset,setAsset]=useState(scope==='CN'?'CXMT':'NVDA'),[search,setSearch]=useState(''),[positiveThreshold,setPositiveThreshold]=useState(70),[concentrationThreshold,setConcentrationThreshold]=useState(50),[maxNegativeDays,setMaxNegativeDays]=useState(-1),[maxDrawdownPct,setMaxDrawdownPct]=useState(-1),[coverageOnly,setCoverageOnly]=useState(false),[days,setDays]=useState(30),[offset,setOffset]=useState(480),[series,setSeries]=useState<Series[]>([]),[index,setIndex]=useState<Record<string,any>>({}),[error,setError]=useState(''),[loading,setLoading]=useState(true),[attempt,setAttempt]=useState(0),[excluded,setExcluded]=useState<string[]>([]),[stableOnly,setStableOnly]=useState(false),[direction,setDirection]=useState<{long:string;short:string}|null>(null);
+ const [asset,setAsset]=useState(initialAsset??(scope==='CN'?'CXMT':'NVDA')),[search,setSearch]=useState(''),[positiveThreshold,setPositiveThreshold]=useState(70),[concentrationThreshold,setConcentrationThreshold]=useState(50),[maxNegativeDays,setMaxNegativeDays]=useState(-1),[maxDrawdownPct,setMaxDrawdownPct]=useState(-1),[coverageOnly,setCoverageOnly]=useState(false),[days,setDays]=useState(initialDays),[offset,setOffset]=useState(0),[series,setSeries]=useState<Series[]>([]),[index,setIndex]=useState<Record<string,any>>({}),[error,setError]=useState(''),[loading,setLoading]=useState(true),[attempt,setAttempt]=useState(0),[excluded,setExcluded]=useState<string[]>([]),[stableOnly,setStableOnly]=useState(false),[direction,setDirection]=useState<{long:string;short:string}|null>(null);
  const assets=fundingAssets.filter(a=>inFundingScope(a,scope));
  const [autoChoice,setAutoChoice]=useState<{asset:string;days:number;long:string;short:string}|null>(null);
- useEffect(()=>{if(!assets.some(a=>a.id===asset)){setAsset(scope==='CN'?'CXMT':'NVDA');setDirection(null);}},[scope,asset]);
+ useEffect(()=>{if(!assets.some(a=>a.id===asset)){setAsset(scope==='CN'?'UNITREE':'TSLA');setDirection(null);}},[scope,asset]);
  useEffect(()=>{let active=true;setLoading(true);setSeries([]);setError('');const read=async()=>{try{
   const [a,b]=await Promise.all([fetch('/api/funding/history?asset='+encodeURIComponent(asset),{cache:'no-store',signal:AbortSignal.timeout(20000)}),fetch('/api/funding/history',{cache:'no-store',signal:AbortSignal.timeout(20000)})]);if(!a.ok||!b.ok)throw Error('历史接口 HTTP '+(!a.ok?a.status:b.status));const data:any=await a.json(),catalog:any=await b.json();if(data.version!==1||data.asset!==asset||!Array.isArray(data.series)||catalog.version!==1)throw Error('历史接口结构异常');if(active){setSeries(data.series);setIndex(catalog.assets??{});setError('');}
  }catch(e){if(active)setError(e instanceof Error?e.message:'历史读取失败');}finally{if(active)setLoading(false);}};void read();const stop=startVisiblePolling(document,read,60000);return()=>{active=false;stop();};},[asset,attempt]);
- const active=series.filter(s=>s.asset===asset&&!excluded.includes(s.venue)),end=active.length?Math.max(...active.map(s=>s.end)):0,start=end-days*DAY;
+ const active=series.filter(s=>s.asset===asset&&!excluded.includes(s.venue)),end=active.length?archiveEnd(index,days,Date.now()):0,start=end-days*DAY;
  const cost=(a:string,b:string)=>{
   const markets=[a,b].map(venue=>snapshot?.markets.find(m=>m.asset===asset&&m.venue===venue));
   return historyCosts(markets[0],markets[1],settings);
@@ -51,7 +52,7 @@ export default function FundingHistory({scope,snapshot,settings}:{scope:FundingS
  const leaders=(period:number)=>rankHistoricalPairs(assets.flatMap(a=>(index[a.id]?.pairsByDays?.[String(period)]??(period===30?index[a.id]?.pairs:[])??[]) as any[]).filter(p=>!stableOnly||p.consistent),period,10);
  const sourceMeta=Object.values(index).flatMap((a:any)=>['Binance','trade.xyz'].flatMap(v=>a[v]?[a[v]]:[])),quarterArchives=sourceMeta.filter(m=>m.end-m.start>=90*DAY).length;
  const pickLeader=(p:any,period:number)=>{setAsset(p.asset);setDays(period);setExcluded([]);setDirection({long:p.long,short:p.short});};
- return <section className="panel standalone funding-history"><div className="panel-heading"><h2>历史资金费差额 · 最近一个月 / 三个月</h2><button className="button" onClick={()=>setAttempt(x=>x+1)}>重读缓存</button></div><p>历史榜仅比较已结算费率，未取得同期订单簿与逐笔成交量，不能据此认定历史可交易容量。当前订单簿、成交额及目标金额的容量门槛在“当前费率年化情景”单独核验，不把当前深度套用到过去。</p>
+ return <section className="panel standalone funding-history"><div className="panel-heading"><h2>历史费差明细</h2><button className="button" onClick={()=>setAttempt(x=>x+1)}>重读缓存</button></div><p>历史榜仅比较已结算费率，未取得同期订单簿与逐笔成交量，不能据此认定历史可交易容量。当前订单簿、成交额及目标金额的容量门槛在“实时年化”单独核验，不把当前深度套用到过去。</p>
  <SectionDetails title="历史覆盖、筛选与费率口径"> <div className="explainer"><p>统计真实已结算普通资金费，正费率多付空收。差额＝空腿累计费率−多腿累计费率；负日保留，不逐日翻转方向。已入库 {cached}/{assets.length} 只范围内证券；历史由本机队列回填，网页每分钟只读缓存。</p><p>“网格覆盖”指接口分页完成且返回记录的结算时间间隔一致，并非交易所对历史完整性的承诺。周期变化、上市不足、缺口、单位未核实均单独标记。</p></div>
  <div className="history-ranking-intro"><strong>30日／90日历史年化与持续性分开评价</strong><p>统一UTC零点窗口；原始归档保留93天，逻辑比较最大90天。完整排行、严格优选、历史不足分别展示，同ticker去重。正日70%、单日正贡献50%与末7日固定结构验证仍保留，不将未知成本或较短历史当作季度收益。</p></div>
 </SectionDetails>
