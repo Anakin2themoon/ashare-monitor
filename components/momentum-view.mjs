@@ -1,3 +1,5 @@
+import {closedDay,livePrice,validateCloses} from '../public/momentum-prices.mjs';
+
 export function mountMomentum(root) {
  const get = id => root.querySelector("#"+id);
  const percent = value => value == null ? '—' : (100 * value).toFixed(2) + '%';
@@ -7,6 +9,44 @@ export function mountMomentum(root) {
  let worker;
  let busy = false;
  let benchmark = 'QQQ';
+ const to=get('config').elements.to;
+ let following=true, snapshot, loading=false, disposed=false, lastRun='',local=false;
+ const beijing=new Intl.DateTimeFormat('zh-CN',{timeZone:'Asia/Shanghai',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',second:'2-digit',hourCycle:'h23'});
+ const controller=new AbortController();
+ to.value=to.max=closedDay();
+ to.oninput=()=>{following=false;};
+ function paintPrices(){
+  const now=Date.now(),expected=closedDay(now);
+  to.max=expected;
+  for(const symbol of ['QQQ','SPY']){
+   const daily=snapshot?.daily,end=daily?.dates.at(-1);
+   const prices=daily?.prices[symbol];
+   const close=get('close-'+symbol),live=get('live-'+symbol);
+   const row=snapshot?.benchmarks?.find(r=>r.symbol===symbol+'.US');
+   const quote=livePrice(row,snapshot?.collectedAt,now);
+   close.toggleAttribute('data-stale',end!==expected);
+   close.textContent=prices?'美东 '+end+' 收盘　$'+prices.at(-1).toFixed(2)+'　'+
+    (prices.at(-1)>=prices.at(-2)?'+':'')+percent(prices.at(-1)/prices.at(-2)-1)+(end===expected?'':' · 等待更新'):'美东 '+expected+' 收盘待核验';
+   live.textContent=quote?quote.label+'　$'+quote.price.toFixed(2)+'　北京 '+beijing.format(quote.ts):'暂无 150 秒内成交';
+  }
+ }
+ async function refresh(){
+  if(loading||disposed)return;
+  loading=true;
+  try{
+   const url='/api/longbridge/momentum';
+   const response=await fetch(url,{cache:'no-store',signal:AbortSignal.any([controller.signal,AbortSignal.timeout(12000)])});
+   if(!response.ok)throw Error('HTTP '+response.status);
+   const next=await response.json();
+   if(next.daily)validateCloses(next.daily);
+   if(!snapshot?.daily||next.daily?.dates.at(-1)>=snapshot.daily.dates.at(-1))snapshot=next;
+  }catch(error){
+   if(!disposed)console.warn('美股动量行情暂不可用',error.message);
+  }finally{loading=false;}
+  if(disposed)return;
+  paintPrices();
+  if(!busy&&(!lastRun||(!local&&following&&snapshot?.daily&&lastRun<snapshot.daily.dates.at(-1))))run();
+ }
 
  function table(id, rows) {
   const elements = rows.map(row => {
@@ -111,23 +151,30 @@ export function mountMomentum(root) {
   chart(days,result.classic.history);
   showAccount();
   get('results').hidden = false;
-  get('status').textContent = data.source+' · 行情截止 '+data.asOf;
+  lastRun=data.asOf;
+  local=data.local;
+  if(following)to.value=data.asOf;
+  const delayed=!local&&data.asOf<closedDay();
+  get('status').toggleAttribute('data-error',delayed||!!data.warning);
+  get('status').textContent = (data.asOf>data.baseDate?'长桥日线 · ':'')+'回测至 '+days.at(-1).date+
+   ' · '+data.source+' 截至 '+data.baseDate+(delayed?' · 日线待补至 '+closedDay():'')+
+   (data.warning?' · '+data.warning:'')+(local?' · 离线数据':'');
  }
 
  function run(localFiles) {
   if (busy) return;
   const values = new FormData(get('config'));
-  const config = {from:values.get('from'),to:values.get('to'),count:Number(values.get('count')),
+  const config = {from:values.get('from'),to:following?closedDay():values.get('to'),count:Number(values.get('count')),
    costBps:Number(values.get('costBps')),trend:values.has('trend'),mine:values.has('mine'),universe:values.get('universe')};
   const status = get('status');
   delete status.dataset.error;
   status.textContent = '正在载入数据并计算回测…';
   get('results').hidden = true;
-  busy = get('run').disabled = get('local').disabled = true;
+  busy = get('latest').disabled = get('run').disabled = get('local').disabled = true;
   const form=get('config');
   form.elements.universe.disabled=form.elements.mine.disabled=true;
   const complete = () => {
-   busy = get('run').disabled = get('local').disabled = false;
+   busy = get('latest').disabled = get('run').disabled = get('local').disabled = false;
    form.elements.universe.disabled=form.elements.mine.disabled=false;
   };
   const fail = message => {
@@ -147,7 +194,7 @@ export function mountMomentum(root) {
     complete();
     fail(event.message);
    };
-   worker.postMessage({config,localFiles});
+   worker.postMessage({config,localFiles,daily:snapshot?.daily});
   } catch (error) {
    complete();
    fail(error.message);
@@ -155,6 +202,12 @@ export function mountMomentum(root) {
  }
 
  get('config').onsubmit = event => {event.preventDefault();run();};
+ get('latest').onclick=async()=>{
+  following=true;to.value=to.max=closedDay();
+  worker?.terminate();worker=undefined;
+  local=false;lastRun='';
+  await refresh();
+ };
  get('config').elements.universe.onchange = event => {
   const sp=event.target.value==='SP500';
   get('local').accept=sp?'.gz':'.csv,text/csv';
@@ -183,6 +236,14 @@ export function mountMomentum(root) {
   link.click();
   setTimeout(() => URL.revokeObjectURL(url),1000);
  };
- run();
- return () => worker?.terminate();
+ const visible=()=>{if(!document.hidden){paintPrices();void refresh();}};
+ const tick=setInterval(visible,60000);
+ const expiry=setInterval(()=>{if(!document.hidden)paintPrices();},5000);
+ document.addEventListener('visibilitychange',visible);
+ void refresh();
+ return () => {
+  disposed=true;controller.abort();worker?.terminate();
+  clearInterval(tick);clearInterval(expiry);
+  document.removeEventListener('visibilitychange',visible);
+ };
 }

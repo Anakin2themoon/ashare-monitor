@@ -7,6 +7,7 @@ import {createInterface} from 'node:readline';
 import {fileURLToPath} from 'node:url';
 import {fetchUsdtUsd} from '../lib/usdt-usd-reference.ts';
 import {US_SECURITIES} from '../lib/registry.ts';
+import {dailyCollector} from './momentum-closes.mjs';
 const root=fileURLToPath(new URL('../',import.meta.url));
 const config=JSON.parse(fs.readFileSync(path.join(root,'.sites-runtime/longbridge-collector.json'),'utf8'));
 if(config.endpoint!=='https://ashare.date/api/longbridge/reference'||typeof config.ingestKey!=='string'||config.ingestKey.length<32)throw Error('Collector configuration invalid');
@@ -14,7 +15,9 @@ const lockPath=path.join(root,'.sites-runtime/longbridge-collector.pid');
 if(fs.existsSync(lockPath)){const pid=Number(fs.readFileSync(lockPath,'utf8'));try{process.kill(pid,0);console.log('Collector already running');process.exit(0);}catch{}}
 fs.writeFileSync(lockPath,String(process.pid));
 process.on('exit',()=>{try{if(fs.readFileSync(lockPath,'utf8')===String(process.pid))fs.unlinkSync(lockPath);}catch{}});
-const symbols=[...US_SECURITIES.map(s=>s.code),'3308.HK'];
+const benchmarks=['QQQ.US','SPY.US'];
+const symbols=[...US_SECURITIES.map(s=>s.code),'3308.HK',...benchmarks];
+const updateCloses=dailyCollector(config);
 const execute=promisify(execFile);let hkdFx=null,lastFxAttempt=0;
 async function sampleFx(){
  if(!sampleDue(lastFxAttempt,DATA_POLICY.fxMs))return;lastFxAttempt=Date.now();
@@ -47,7 +50,7 @@ async function sample(){
  if(!rows.length)throw Error('No valid cash coverage');
  const trim=q=>q?{last_done:q.last_done,timestamp:q.timestamp}:null;
  const clean=rows.filter(r=>symbols.includes(r.symbol)).map(r=>({symbol:r.symbol,...trim(r),pre_market_quote:trim(r.pre_market_quote),post_market_quote:trim(r.post_market_quote),overnight_quote:trim(r.overnight_quote)}));
- const payload={rows:clean,collectedAt:Date.now(),hkdFx};
+ const payload={rows:clean.filter(r=>!benchmarks.includes(r.symbol)),benchmarks:clean.filter(r=>benchmarks.includes(r.symbol)),collectedAt:Date.now(),hkdFx};
  const response=await fetch(config.endpoint,{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+config.ingestKey},body:JSON.stringify(payload),signal:AbortSignal.timeout(12000)});
  if(!response.ok){if(response.status===400)fs.writeFileSync(path.join(root,'.sites-runtime/longbridge-rejected-public.json'),JSON.stringify(payload));throw Error('Cash upload HTTP '+response.status+' '+(await response.text()).slice(0,200));}
  const receipt=await response.json();console.log(new Date().toISOString()+' Longbridge upload '+receipt.count+'/'+US_SECURITIES.length+' US + '+clean.filter(r=>r.symbol==='3308.HK').length+' HK'+(errors.length?' partial '+errors.join(';'):''));
@@ -55,6 +58,7 @@ async function sample(){
 for(const signal of ['SIGINT','SIGTERM'])process.on(signal,()=>{stopping=true;child?.stdin.end();});
 do{const start=Date.now();try{await sample();}catch(e){console.error(new Date().toISOString()+' '+e.message);}
  if(process.argv.includes('--once'))break;
+ updateCloses();
  if(!stopping)await new Promise(resolve=>setTimeout(resolve,nextSampleDelay(DATA_POLICY.collectorMs)));
 }while(!stopping);
 child?.stdin.end();

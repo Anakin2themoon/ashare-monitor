@@ -1,4 +1,11 @@
 .momentum-workspace{--research-muted:#566c58;color:var(--ink);min-width:0}
+.momentum-tape{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-bottom:14px}
+.momentum-tape .panel{display:grid;gap:7px;padding:14px 18px;font-size:12px;color:var(--research-muted);font-variant-numeric:tabular-nums}
+.momentum-tape strong{font-size:16px;color:var(--ink);margin-right:6px}
+.momentum-tape [id^=close-]{color:var(--ink);font-weight:600;font-size:14px}
+.momentum-tape [id^=live-]{color:var(--green)}
+.momentum-tape [data-stale]{color:#965124}
+@media(max-width:650px){.momentum-tape{grid-template-columns:1fr;gap:7px}.momentum-tape .panel{padding:10px 13px;gap:4px}}
 .momentum-layout{display:grid;grid-template-columns:minmax(0,1fr) minmax(215px,260px);gap:18px;align-items:start}
 .momentum-settings{grid-column:2;grid-row:1;padding:18px;display:grid;gap:12px}
 .momentum-settings form{display:grid;gap:12px}

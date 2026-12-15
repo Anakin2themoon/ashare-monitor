@@ -228,13 +228,19 @@ function simulate(data, decisions, from, through, config, chooseFactor) {
   const decision = decisions.get(i);
   const exclusionsAtSignal = decision ? new Set(writtenOff) : writtenOff;
   for (const [ticker, pos] of account.positions) {
-   const mark = prices.get(ticker)[i];
+   const settlement=data.cashExits?.get(i)?.get(ticker);
+   const mark = settlement??prices.get(ticker)[i];
    if(attribution){
     attribution.stocks[ticker]=pos.value*((mark?mark/pos.mark-1:0)-marketReturn);
    }
    if (mark) {
     pos.value *= mark / pos.mark;
     pos.mark = mark;
+    if(settlement){
+     account.cash+=pos.value;
+     account.positions.delete(ticker);
+     account.events.push({date:dates[i],ticker,type:'并购现金结算',amount:pos.value,fee:0});
+    }
    } else {
     const proxy=config.missingMark==='cash-at-last';
     if(attribution&&!proxy)attribution.missing.push({ticker,loss:-pos.value});

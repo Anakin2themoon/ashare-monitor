@@ -8,6 +8,8 @@ import {compactBinanceWrites,readBinanceStorage} from '../lib/binance-storage';
 import { DurableObject } from 'cloudflare:workers';
 import { MarketRequestGovernor } from '../scripts/market-request-governor.mjs';
 import { longbridgeQuotes } from '../lib/longbridge-reference';
+import {validateCloses} from '../public/momentum-prices.mjs';
+import momentumSymbols from '../data/momentum-symbols.json';
 import {HK_SYMBOL,validHkdFx} from '../lib/hk-reference';
 import { US_SECURITIES } from '../lib/registry';
 import { validateBinanceSnapshot } from '../lib/binance-snapshot';
@@ -151,6 +153,28 @@ export class MarketGovernor extends DurableObject<Cloudflare.Env> {
    }
    const data=await readBinanceStorage(k=>this.marketStore.get(k));const failure=await this.marketStore.get<{observedAt:number}>('binance-failure');return data?Response.json({...data,collectorFailure:failure&&failure.observedAt>data.collectedAt?failure:null,storage:this.marketStore.status()},{headers:{'Cache-Control':'no-store'}}):Response.json({error:'Binance公共采集尚未上传'},{status:503});
   });
+  if(path==='/momentum')return this.ctx.blockConcurrencyWhile(async()=>{
+   const meta=await this.ctx.storage.get<{dates:string[],observedAt:number,chunks:number}>('momentum');
+   if(request.method==='POST'){
+    const text=await request.text();
+    if(text.length>2500000)return new Response('Payload too large',{status:413});
+    let data;
+    try{
+     data=JSON.parse(text);
+     validateCloses(data,Date.now(),momentumSymbols);
+    }catch{return new Response('Invalid closing prices',{status:400});}
+    if(meta&&(data.dates.at(-1)<meta.dates.at(-1)!||data.observedAt<=meta.observedAt))return new Response('Out of order',{status:409});
+    const chunks=Math.ceil(momentumSymbols.length/24);
+    const values:Record<string,unknown>={momentum:{dates:data.dates,observedAt:data.observedAt,chunks}};
+    for(let i=0;i<chunks;i++)values['closes:'+i]=Object.fromEntries(momentumSymbols.slice(i*24,i*24+24).map(t=>[t,data.prices[t]]));
+    await this.ctx.storage.put(values);
+    return Response.json({ok:true,asOf:data.dates.at(-1)});
+   }
+   const cash=await this.marketStore.get<{benchmarks?:unknown[],collectedAt:number}>('cash');
+   const batch=meta?await this.ctx.storage.get(Array.from({length:meta.chunks},(_,i)=>'closes:'+i)):null;
+   const daily=meta&&batch?.size===meta.chunks?{dates:meta.dates,observedAt:meta.observedAt,prices:Object.assign({},...batch.values())}:null;
+   return Response.json({daily,benchmarks:cash?.benchmarks??[],collectedAt:cash?.collectedAt},{headers:{'Cache-Control':'no-store'}});
+  });
   if(path==='/cash')return this.ctx.blockConcurrencyWhile(async()=>{
    if(request.method==='POST'){
     const text=await request.text();if(text.length>250000)return new Response('Payload too large',{status:413});
@@ -160,7 +184,8 @@ export class MarketGovernor extends DurableObject<Cloudflare.Env> {
      const previous=await this.marketStore.get<{collectedAt:number}>('cash');
      if(previous&&previous.collectedAt>=data.collectedAt)return new Response('Out of order',{status:409});
      const rows=data.rows.map((r:any)=>({symbol:r.symbol,last_done:r.last_done,timestamp:r.timestamp,pre_market_quote:r.pre_market_quote,post_market_quote:r.post_market_quote,overnight_quote:r.overnight_quote}));
-     await this.marketStore.put({cash:{rows,collectedAt:data.collectedAt,hkdFx:data.hkdFx??null}});return Response.json({ok:true,count:Object.keys(aquotes).length,storage:this.marketStore.status()});
+     const benchmarks=Array.isArray(data.benchmarks)?data.benchmarks.filter((r:any)=>['SPY.US','QQQ.US'].includes(r?.symbol)).slice(0,2):[];
+     await this.marketStore.put({cash:{rows,benchmarks,collectedAt:data.collectedAt,hkdFx:data.hkdFx??null}});return Response.json({ok:true,count:Object.keys(aquotes).length,storage:this.marketStore.status()});
     }catch{return new Response('Invalid quotes',{status:400});}
    }
    const data=await this.marketStore.get<Record<string,unknown>>('cash');return data?Response.json({...data,schemaVersion:3,storage:this.marketStore.status()},{headers:{'Cache-Control':'no-store'}}):Response.json({error:'长桥采集尚未上传',schemaVersion:3},{status:503});

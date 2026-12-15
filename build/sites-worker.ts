@@ -73,12 +73,13 @@ export default {
       if(request.method==='POST'&&(!env.BINANCE_INGEST_KEY||request.headers.get('Authorization')!=='Bearer '+env.BINANCE_INGEST_KEY))return new Response('Unauthorized',{status:401});
       return env.MARKET_GOVERNOR.get(env.MARKET_GOVERNOR.idFromName('binance-public-snapshot-v1')).fetch(new Request('https://internal/binance',{method:request.method,...(request.method==='POST'?{body:request.body,duplex:'half'}:{})} as RequestInit));
     }
-    if(new URL(request.url).pathname==='/api/longbridge/reference'){
+    const momentum=new URL(request.url).pathname==='/api/longbridge/momentum';
+    if(momentum||new URL(request.url).pathname==='/api/longbridge/reference'){
       if(!env.MARKET_GOVERNOR)return Response.json({error:'长桥存储未配置'},{status:503});
       if(request.method!=='GET'&&request.method!=='POST')return new Response('Method not allowed',{status:405});
       if(request.method==='POST'&&(!env.LONGBRIDGE_INGEST_KEY||request.headers.get('Authorization')!=='Bearer '+env.LONGBRIDGE_INGEST_KEY))return new Response('Unauthorized',{status:401});
       const stub=env.MARKET_GOVERNOR.get(env.MARKET_GOVERNOR.idFromName('longbridge-cash-v1'));
-      return stub.fetch(new Request('https://internal/cash',{method:request.method,...(request.method==='POST'?{body:request.body,duplex:'half'}:{} )} as RequestInit));
+      return stub.fetch(new Request(momentum?'https://internal/momentum':'https://internal/cash',{method:request.method,...(request.method==='POST'?{body:request.body,duplex:'half'}:{} )} as RequestInit));
     }
     let binding = ctx.props?.CONNECTORS;
     // Local preview emulates the same request-scoped capability. This branch and

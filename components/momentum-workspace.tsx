@@ -9,6 +9,13 @@ export default memo(function MomentumWorkspace() {
   if (root.current) return mountMomentum(root.current);
  }, []);
  return <div ref={root} className="momentum-workspace">
+  <section className="momentum-tape" aria-label="美股基准行情">
+   {["QQQ","SPY"].map(symbol=><div className="panel" key={symbol}>
+    <div><strong>{symbol}</strong> <span>{symbol==="QQQ"?"Nasdaq-100":"标普 500"}</span></div>
+    <div id={"close-"+symbol}>读取收盘价…</div>
+    <div id={"live-"+symbol}>核对最新成交…</div>
+   </div>)}
+  </section>
   <div className="momentum-layout">
     <aside className="panel momentum-settings" aria-labelledby="settings">
       <h2 id="settings">回测设置</h2>
@@ -16,7 +23,8 @@ export default memo(function MomentumWorkspace() {
       <form id="config">
         <label>指数股票池<select name="universe"><option value="NDX100">Nasdaq-100 / QQQ</option><option value="SP500">标普 500 / SPY</option></select></label>
         <label>开始日期<input type="date" name="from" defaultValue="2016-01-01" required /></label>
-        <label>截止日期<input type="date" name="to" defaultValue="2026-11-27" required /></label>
+        <label>截止日期（美东）<input type="date" name="to" required /></label>
+        <button className="button" type="button" id="latest">跟随最新收盘</button>
         <label>持股上限<input type="number" name="count" min="1" max="30" defaultValue="10" required /></label>
         <label>单边交易成本（bp）<input type="number" name="costBps" min="0" max="100" step="0.1" defaultValue="10" required /></label>
         <label className="trend-control"><input type="checkbox" name="trend" />基准低于 200 日均线时转现金</label>
@@ -25,7 +33,7 @@ export default memo(function MomentumWorkspace() {
       </form>
       <label htmlFor="local" className="local">导入本地快照</label>
       <input id="local" type="file" multiple accept=".csv,text/csv" aria-describedby="file-note" />
-      <small id="file-note">默认加载固定版本的公开数据。离线导入请选择同一快照的四个原始文件。</small>
+      <small id="file-note">公开快照接续长桥日线。离线导入仅使用所选的四个 CSV。</small>
       <a id="snapshot" href="https://github.com/James1424/nasdaq100-pit-momentum-grid-vs-qqq/tree/882297b9528f2b72297a0312fb633ceae807ee38/data">查看数据快照</a>
     </aside>
     <div className="analysis">
@@ -68,6 +76,8 @@ export default memo(function MomentumWorkspace() {
   </div>
   <details className="section-details">
     <summary>数据和执行口径</summary>
+    <p>行情来自长桥，页面可见时每分钟检查一次。盘前、盘中、盘后与夜盘按北京时间显示成交时刻，均不计入日线回测。收盘价与涨跌幅按美东交易日显示。日线在收盘 15 分钟后开始核对，全池完整后更新。</p>
+    <p>快照之后用共同交易日的前复权价格衔接收益，沿用快照末日成分及已核实的变更。2026 年 12 月 2 日 AES、TECH 分别按每股 15、73 美元现金结算。标普 500 于 12 月 2 日以 SN 替换 AES，12 月 4 日以 RKT 替换 TECH。未核实的成分变化不回填。每周因子报告有独立的数据截止日。</p>
     <p>公开快照用成分变更记录重建月末股票池，按代码关联复权收盘价。12−1 窗口从 12 个月前的月末到上一个月末。12 月窗口用同一起点到当月末。股票须具备端点价格和至少 95% 的窗口日线。Nasdaq-100 快照中身份有歧义的 ANSS、SNDK 排除。标普 500 使用逐日成分区间与 SPY 复权价。</p>
     <p>每只目标持股分配扣费后净值的 1/N，空余权重留现金。执行日缺价不成交、不递补。已持股缺价时全额减记并停止该代码的后续交易，作为保守情景。历史成分、复权和退市结算以公开资料为限。</p>
     <p>基准 ETF 从首次执行日收盘归一为 1。夏普以零无风险利率和每年 252 个交易日计算。累计换手按每次买卖成交额除以成交前净值加总。成本与账本金额以初始净值 1 为单位。现金收益为零。</p>

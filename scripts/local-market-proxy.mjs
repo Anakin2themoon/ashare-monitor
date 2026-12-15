@@ -31,10 +31,10 @@ export function localMarketProxy() {
    try{const r=await fetch('https://ashare.date/api/binance/snapshot',{signal:AbortSignal.timeout(6000)});res.statusCode=r.status;res.end(await r.text());}
    catch{res.statusCode=502;res.end('{"error":"Binance collector unavailable"}');}
   });
-  server.middlewares.use('/__local/longbridge-reference',async(req,res)=>{
+  for(const [route,kind] of [['/__local/longbridge-reference','reference'],['/api/longbridge/momentum','momentum']])server.middlewares.use(route,async(req,res)=>{
    res.setHeader('Cache-Control','no-store');res.setHeader('Content-Type','application/json');
    if(req.method!=='GET'||!['','/'].includes(req.url??'')){res.statusCode=400;res.end('{"error":"invalid request"}');return;}
-   try{const r=await fetch('https://ashare.date/api/longbridge/reference',{signal:AbortSignal.timeout(6000)});res.statusCode=r.status;res.end(await r.text());}
+   try{const r=await fetch('https://ashare.date/api/longbridge/'+kind,{signal:AbortSignal.timeout(6000)});res.statusCode=r.status;res.end(await r.text());}
    catch{res.statusCode=502;res.end('{"error":"Longbridge transport unavailable"}');}
   });
   for(const provider of Object.keys(publicMarketHosts))server.middlewares.use('/__local/'+provider,async(req,res)=>{
