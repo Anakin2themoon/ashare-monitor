@@ -126,23 +126,33 @@ function Desk(){
  const [ticker,setTicker]=useState('EWY'),[live,setLive]=useState(false),[dir,setDir]=useState(1),[o,setOptions]=useState(defaults);
  useEffect(()=>{
   fetch('/dividend-archive.json').then(r=>r.json()).then(setArchive).catch(()=>setArchive({}));
-  const stop=startVisiblePolling(document,async()=>{
-   try{const r=await fetch('/api/dividends',{cache:'no-store',signal:AbortSignal.timeout(9000)});setFeed(r.ok?await r.json():null);}catch{setFeed(null);}
-   setNow(Date.now());
-  },15000);
+  let active=true,loading=false;
+  const load=async()=>{
+   if(loading||!active||document.hidden)return;
+   loading=true;
+   try{const r=await fetch('/api/dividends',{cache:'no-store',signal:AbortSignal.timeout(9000)});const data=r.ok?await r.json() as {rows?:Record<string,unknown>}:null;
+    if(active)setFeed(data?.rows?data:{error:'行情服务不可用'});
+   }catch{if(active)setFeed({error:'快照请求失败'});}
+   loading=false;
+   if(active)setNow(Date.now());
+  };
+  void load();
+  const stop=startVisiblePolling(document,load,15000);
   const id=setInterval(()=>setNow(Date.now()),1000);
-  return ()=>{stop();clearInterval(id);};
+  return ()=>{active=false;stop();clearInterval(id);};
  },[]);
- const row=feed?.rows?.[ticker],d=archive?.[ticker];
+ const row=feed?.rows?.[ticker]??(feed?.error?{error:feed.error}:undefined),d=archive?.[ticker];
  return <div className="dd">
  <div className="dd-row"><div className="dd-switch"><button aria-pressed={!live} onClick={()=>setLive(false)}>历史回放</button><button aria-pressed={live} onClick={()=>setLive(true)}>实时与预测</button></div>
  <small>{ticker} · {bookIssue(row,now)??'双边盘口 '+time(Math.min(row.b.at,row.x.at),11,19)} · 北京时间</small></div>
  <div className="dd-strip">{symbols.map(k=>{
  const data=archive?.[k],book=feed?.rows?.[k];
- return <button key={k} aria-pressed={k===ticker} onClick={()=>setTicker(k)}><b>{k}</b><small>{live?bookIssue(book,now)??'盘口同步':data?time(data.special,5,10)+' · '+fmt(-special(data)[1]*100,2)+'%':'—'}</small></button>;
+ const forecast=live?projection(book,now,o,dir):null;
+ const status=forecast&&'scenarios' in forecast&&Array.isArray(forecast.scenarios)?'P50 '+signed(forecast.scenarios[1].net)+' U':feed?.error??forecast?.reason;
+ return <button key={k} aria-pressed={k===ticker} onClick={()=>setTicker(k)}><b>{k}</b><small>{live?status:data?time(data.special,5,10)+' · '+fmt(-special(data)[1]*100,2)+'%':'—'}</small></button>;
  })}</div>
  <div className="dd-row"><div className="dd-switch">{[1,-1].map(s=><button key={s} aria-pressed={s===dir} onClick={()=>setDir(s)}>{direction(s)}</button>)}</div>
- <small>等份对冲 · {live?'盘口情景':'历史特殊费绝对值 ≥ 1%'} · 仅研究</small></div>
+ <small>等份对冲 · {live?'10 分钟净额 / 份':'历史特殊费绝对值 ≥ 1%'} · 仅研究</small></div>
  <details><summary>参数　{fmt(o.qty,2)} 份 · 手续费 {o.bFee} / {o.xFee} bp · 滑点 {o.slip} bp · 汇率 {o.fx} · 门槛 {o.threshold} U/份</summary>
  <div className="dd-fields">{(Object.keys(fields) as (keyof Options)[]).map(k=><label key={k}>{fields[k]}<input type="number" min="0" step="any" value={Number.isFinite(o[k])?o[k]:''} onChange={e=>setOptions({...o,[k]:e.target.valueAsNumber})}/></label>)}<button className="dd-lite" onClick={()=>setOptions(defaults)}>恢复默认</button></div>
  <small>费用为假设，每腿开平各扣一次。USDC 以手动固定汇率折为 USDT，1 bp = 0.01%。</small></details>
