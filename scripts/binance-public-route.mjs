@@ -1,5 +1,7 @@
 import {BINANCE_SYMBOLS} from './binance-symbols.mjs';
+import {symbols as dividendTickers} from '../lib/dividend.mjs';
 const symbols=new Set(BINANCE_SYMBOLS);
+const dividendSymbols=new Set(dividendTickers.map(t=>t+'USDT'));
 // Fixed public-data allowlist: never accept arbitrary hosts, signed endpoints,
 // credentials, trading methods, or unbounded depth parameters.
 export function binancePublicUrl(target) {
@@ -18,7 +20,10 @@ export function binancePublicUrl(target) {
   if(keys.some(k=>k!=='symbol')||keys.length&&!symbols.has(u.searchParams.get('symbol')))return null;
  }else if(u.pathname==='/fapi/v1/openInterest'){
   if(keys.length!==1||!symbols.has(u.searchParams.get('symbol')))return null;
+ }else if(u.pathname==='/fapi/v1/klines'){
+  if(keys.length!==3||!dividendSymbols.has(u.searchParams.get('symbol'))||u.searchParams.get('interval')!=='1m'||u.searchParams.get('limit')!=='181')return null;
  }else if(u.pathname==='/fapi/v1/depth'){
+  if(keys.length===2&&dividendSymbols.has(u.searchParams.get('symbol'))&&u.searchParams.get('limit')==='50')return 'https://fapi.binance.com'+u.pathname+u.search;
   if(keys.some(k=>!['symbol','limit'].includes(k))||!symbols.has(u.searchParams.get('symbol'))||!['5','10','20','50','100'].includes(u.searchParams.get('limit')))return null;
  }else return null;
  return 'https://fapi.binance.com'+u.pathname+u.search;

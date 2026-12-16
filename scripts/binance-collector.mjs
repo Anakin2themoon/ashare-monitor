@@ -1,3 +1,4 @@
+import {dividendFeed} from './dividend-feed.mjs';
 import fs from 'node:fs';
 import {DATA_POLICY,nextSampleDelay,sampleDue} from './data-policy.mjs';
 import path from 'node:path';
@@ -18,10 +19,12 @@ const governor=new MarketRequestGovernor({state,save:async data=>fs.writeFileSyn
 const wanted=new Set(BINANCE_SYMBOLS);
 async function read(target){const r=await governor.request('binance',target);if(r.status!==200){let e;try{e=JSON.parse(r.body);}catch{}throw Error(e?.error??'Binance HTTP '+r.status);}return JSON.parse(r.body);}
 let researchCursor=0;
+let dividendSpecs=[];
 let meta=null,stopping=false,researchTask=null,researchAt=0;const research={depths:{},openInterests:{}};
 async function sample(){
  if(!meta||sampleDue(meta.metaAt,DATA_POLICY.fundingMs)){
   const info=await read('/fapi/v1/exchangeInfo'),funding=await read('/fapi/v1/fundingInfo');
+  dividendSpecs=info.symbols.filter(s=>s.contractType==='TRADIFI_PERPETUAL'&&s.quoteAsset==='USDT'&&s.underlyingType==='EQUITY');
   const specs=info.symbols.filter(s=>wanted.has(s.symbol)&&s.contractType==='TRADIFI_PERPETUAL'&&s.quoteAsset==='USDT'&&s.underlyingType===binanceUnderlyingType(s.symbol)).map(s=>({...pick(s,['symbol','baseAsset','quoteAsset','underlyingType','contractType','status']),filters:s.filters.filter(f=>['PRICE_FILTER','LOT_SIZE','MARKET_LOT_SIZE','MIN_NOTIONAL'].includes(f.filterType)).map(f=>pick(f,['filterType','tickSize','stepSize','minQty','maxQty','notional']))}));const known=new Set(specs.map(s=>s.symbol));
   const rawSchedule=await read('/fapi/v1/tradingSchedule'),schedule={updateTime:rawSchedule.updateTime,marketSchedules:{EQUITY:rawSchedule.marketSchedules?.EQUITY}},fundingHistory=(await read('/fapi/v1/fundingRate?limit=1000')).filter(s=>known.has(s.symbol));
   meta={info:{rateLimits:info.rateLimits,symbols:specs},funding:funding.filter(s=>known.has(s.symbol)),schedule,fundingHistory,scheduleAt:Date.now(),historyAt:Date.now(),metaAt:Date.now()};
@@ -50,6 +53,7 @@ async function sample(){
   const symbols=[...known],stopAt=Math.floor(researchAt/60000)*60000+56000;
   const available=()=>!stopping&&Date.now()<stopAt&&researchBudgetAvailable(governor.diagnostics('binance'));
   researchTask=(async()=>{
+   try{await dividendFeed(read,dividendSpecs,available,config.ingestKey);}catch(e){console.warn('Dividend feed '+e.message);}
    for(let i=0;i<symbols.length&&available();i++){
     const symbol=symbols[researchCursor++%symbols.length];
     try{

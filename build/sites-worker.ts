@@ -63,7 +63,7 @@ export default {
       if(request.method==='POST'&&(!env.VENUES_INGEST_KEY||request.headers.get('Authorization')!=='Bearer '+env.VENUES_INGEST_KEY))return new Response('Unauthorized',{status:401});
       return env.MARKET_GOVERNOR.get(env.MARKET_GOVERNOR.idFromName('extra-venues-v1')).fetch(new Request('https://internal/venues',{method:request.method,...(request.method==='POST'?{body:request.body,duplex:'half'}:{})} as RequestInit));
     }
-    if(pathname==='/api/binance/snapshot'||pathname==='/api/binance/diagnostics'){
+    if(pathname==='/api/dividends'||pathname==='/api/binance/snapshot'||pathname==='/api/binance/diagnostics'){
       if(!env.MARKET_GOVERNOR)return Response.json({error:'行情存储未配置'},{status:503});
       if(pathname.endsWith('diagnostics')){
         if(request.method!=='GET')return new Response('GET only',{status:405});
@@ -71,7 +71,8 @@ export default {
       }
       if(!['GET','POST'].includes(request.method))return new Response('Method not allowed',{status:405});
       if(request.method==='POST'&&(!env.BINANCE_INGEST_KEY||request.headers.get('Authorization')!=='Bearer '+env.BINANCE_INGEST_KEY))return new Response('Unauthorized',{status:401});
-      return env.MARKET_GOVERNOR.get(env.MARKET_GOVERNOR.idFromName('binance-public-snapshot-v1')).fetch(new Request('https://internal/binance',{method:request.method,...(request.method==='POST'?{body:request.body,duplex:'half'}:{})} as RequestInit));
+      const dividend=pathname==='/api/dividends';
+      return env.MARKET_GOVERNOR.get(env.MARKET_GOVERNOR.idFromName(dividend?'dividends-v1':'binance-public-snapshot-v1')).fetch(new Request(dividend?'https://internal/dividends':'https://internal/binance',{method:request.method,...(request.method==='POST'?{body:request.body,duplex:'half'}:{})} as RequestInit));
     }
     const momentum=new URL(request.url).pathname==='/api/longbridge/momentum';
     if(momentum||new URL(request.url).pathname==='/api/longbridge/reference'){

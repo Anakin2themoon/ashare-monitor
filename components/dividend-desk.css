@@ -1,0 +1,57 @@
+.dd{display:grid;gap:14px;grid-template-columns:minmax(0,1fr);font-variant-numeric:tabular-nums;padding-bottom:29px}
+.dd section,.dd details,.dd-kpis>div,.dd-strip button{background:white;border:1px solid #dfe7dc;border-radius:10px;padding:17px;min-width:0}
+.dd h2{font-size:15px;margin:0;font-weight:650}
+.dd small,.dd label,.dd summary{font-size:12px;color:#617568;font-weight:400}
+.dd small{display:inline-block;line-height:1.6}
+.dd h2 small{margin-left:6px}
+.dd .dd-neg{color:#ae503b}.dd .dd-pos{color:#117866}
+.dd-row,.dd-switch,.dd-fields,.dd-range{display:flex;align-items:center;gap:9px;flex-wrap:wrap}
+.dd-row{justify-content:space-between}
+.dd-switch{background:#e6ebe0;border-radius:9px;padding:3px;gap:2px}
+.dd-switch button,.dd-lite{padding:7px 12px;border-radius:7px;font-size:12px}
+.dd-switch button[aria-pressed=true]{color:white;background:#224d3c}
+.dd-lite{background:#edf3e9;color:#315841}
+.dd-strip,.dd-kpis,.dd-grid,.dd-signals{display:grid;gap:10px;grid-template-columns:repeat(7,minmax(0,1fr))}
+.dd-strip button{text-align:left;padding:12px;transition:background .16s}
+.dd-strip b{display:block;font-size:17px;margin-bottom:4px}
+.dd-strip button:hover,.dd-lite:hover,.dd tr.dd-selected,.dd tbody tr:hover{background:#eff6eb}
+.dd-strip button[aria-pressed=true]{background:#204737;color:#fff;border-color:#204737}
+.dd-strip button[aria-pressed=true] small{color:#d4eab5}
+.dd details{padding:10px 14px}
+.dd summary{cursor:pointer}
+.dd summary:hover,.dd a{color:#126951}
+.dd p{line-height:1.8;margin:10px 0}
+.dd-fields{margin:14px 0;align-items:flex-end}
+.dd-fields label{flex:1;min-width:105px;max-width:100%}
+.dd-fields label:has([type=datetime-local]){min-width:min(215px,100%)}
+.dd input,.dd select{display:block;background:#fafbf8;color:#1c4131;border:1px solid #d7e2d5;padding:6px;border-radius:6px;margin-top:4px;width:100%;min-width:0;height:34px}
+.dd select{flex:1;font-size:12px}
+.dd-kpis{grid-template-columns:repeat(4,minmax(0,1fr))}
+.dd-kpis>div{font-size:12px;color:#54675b}
+.dd strong{display:block;font-size:clamp(19px,1.7vw,29px);color:#1d392c;font-weight:600;line-height:1.4;margin:6px 0;overflow-wrap:anywhere}
+.dd section .dd-kpis{margin:12px 0 0}
+.dd section .dd-kpis strong{font-size:19px}
+.dd-grid{grid-template-columns:minmax(0,1.75fr) minmax(330px,1fr)}
+.dd-plot{height:218px;font-size:11px;margin:8px 0}
+.dd-key{display:inline-block;width:11px;height:10px;background:#f7e5c9;border-radius:2px}
+.dd-empty{display:grid;place-items:center;min-height:164px;color:#7e664b;background:#fcfaf4;margin:14px 0}
+.dd-range{margin:10px 0 14px}
+.dd-bar{display:grid;grid-template-columns:65px 1fr 70px;align-items:center;margin:11px 0;gap:4px;font-size:12px}
+.dd-bar i{height:10px;position:relative;background:linear-gradient(to right,#f2f5ef 49.6%,#a8b6a9 49.6% 50.4%,#f2f5ef 50.4%);border-radius:2px}
+.dd-bar em{height:100%;position:absolute;border-radius:2px}
+.dd-bar b{text-align:right}
+.dd-sum{border-top:1px solid #e6ebe4;margin:14px 0 7px;padding-top:12px;font-size:12px}
+.dd-sum b{font-size:18px}
+.dd-scroll{overflow:auto}
+.dd table{border-collapse:collapse;width:100%;font-size:12px;white-space:nowrap;margin:12px 0}
+.dd td,.dd th{text-align:right;border-bottom:1px solid #e7eee6;padding:10px 7px}
+.dd th{color:#617464;font-weight:500;background:#f7f9f5}
+.dd td:first-child,.dd th:first-child{text-align:left}
+.dd-scroll tbody tr{cursor:pointer}
+.dd-scroll button{font-weight:600}
+.dd-signals{grid-template-columns:repeat(3,1fr);margin:12px 0}
+.dd-signals>div{display:grid;gap:5px;background:#f4f7f1;border-radius:6px;padding:12px;font-size:12px}
+.dd-alert{color:#915825;background:#fcf4e6;padding:12px;margin-top:12px;border-radius:6px}
+@media(max-width:1150px){.dd-strip{display:flex;overflow:auto}.dd-strip button{min-width:120px;flex:1}.dd-kpis>div{padding:12px}}
+@media(max-width:960px){.dd-grid{grid-template-columns:minmax(0,1fr)}.dd-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.dd-signals{grid-template-columns:1fr}.dd section{padding:12px}.dd h2 small{margin-left:0}.dd-switch button{padding:8px}.dd-strip button{min-width:115px;padding:10px}.dd-plot{height:190px}}
+@media(max-width:490px){.dd-kpis{gap:6px}.dd-kpis>div{padding:9px}.dd small{font-size:11px}.dd strong,.dd section .dd-kpis strong{font-size:17px}.dd .dd-range{gap:4px}}
