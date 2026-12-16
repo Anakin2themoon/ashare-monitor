@@ -1,5 +1,5 @@
 import {BINANCE_SYMBOLS} from './binance-symbols.mjs';
-import {symbols as dividendTickers} from '../lib/dividend.mjs';
+import {watch as dividendTickers} from '../lib/dividend-calendar.mjs';
 const symbols=new Set(BINANCE_SYMBOLS);
 const dividendSymbols=new Set(dividendTickers.map(t=>t+'USDT'));
 // Fixed public-data allowlist: never accept arbitrary hosts, signed endpoints,

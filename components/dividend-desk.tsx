@@ -4,6 +4,7 @@ import {CartesianGrid,Line,LineChart,ReferenceArea,ReferenceLine,ResponsiveConta
 import {defaults,symbols,series,MIN,windows,replay,decision,projection,plan,estimates,bookIssue,valid} from '../lib/dividend.mjs';
 import {startVisiblePolling} from '../lib/visible-polling';
 import './dividend-desk.css';
+import DividendForecast from './dividend-forecast';
 
 type Options=typeof defaults;
 type Point={at:number,gap:number|null};
@@ -123,6 +124,7 @@ function Live({row,o,dir,now}:{row:any,o:Options,dir:number,now:number}){
 }
 function Desk(){
  const [archive,setArchive]=useState<any>(),[feed,setFeed]=useState<any>(),[now,setNow]=useState(Date.now);
+ const [future,setFuture]=useState(true);
  const [ticker,setTicker]=useState('EWY'),[live,setLive]=useState(false),[dir,setDir]=useState(1),[o,setOptions]=useState(defaults);
  useEffect(()=>{
   fetch('/dividend-archive.json').then(r=>r.json()).then(setArchive).catch(()=>setArchive({}));
@@ -143,20 +145,20 @@ function Desk(){
  },[]);
  const row=feed?.rows?.[ticker]??(feed?.error?{error:feed.error}:undefined),d=archive?.[ticker];
  return <div className="dd">
- <div className="dd-row"><div className="dd-switch"><button aria-pressed={!live} onClick={()=>setLive(false)}>历史回放</button><button aria-pressed={live} onClick={()=>setLive(true)}>实时与预测</button></div>
- <small>{ticker} · {bookIssue(row,now)??'双边盘口 '+time(Math.min(row.b.at,row.x.at),11,19)} · 北京时间</small></div>
- <div className="dd-strip">{symbols.map(k=>{
+ <div className="dd-row"><div className="dd-switch"><button aria-pressed={!live&&!future} onClick={()=>{setLive(false);setFuture(false);}}>历史回放</button><button aria-pressed={live&&!future} onClick={()=>{setLive(true);setFuture(false);}}>实时基差</button><button aria-pressed={future} onClick={()=>setFuture(true)}>未来分红</button></div>
+ <small>{future?'派息日历 · 双向净额':<>{ticker} · {bookIssue(row,now)??'双边盘口 '+time(Math.min(row.b.at,row.x.at),11,19)}</>} · 北京时间</small></div>
+ {!future&&<><div className="dd-strip">{symbols.map(k=>{
  const data=archive?.[k],book=feed?.rows?.[k];
  const forecast=live?projection(book,now,o,dir):null;
  const status=forecast&&'scenarios' in forecast&&Array.isArray(forecast.scenarios)?'P50 '+signed(forecast.scenarios[1].net)+' U':feed?.error??forecast?.reason;
  return <button key={k} aria-pressed={k===ticker} onClick={()=>setTicker(k)}><b>{k}</b><small>{live?status:data?time(data.special,5,10)+' · '+fmt(-special(data)[1]*100,2)+'%':'—'}</small></button>;
  })}</div>
  <div className="dd-row"><div className="dd-switch">{[1,-1].map(s=><button key={s} aria-pressed={s===dir} onClick={()=>setDir(s)}>{direction(s)}</button>)}</div>
- <small>等份对冲 · {live?'10 分钟净额 / 份':'历史特殊费绝对值 ≥ 1%'} · 仅研究</small></div>
+ <small>等份对冲 · {live?'10 分钟净额 / 份':'历史特殊费绝对值 ≥ 1%'} · 仅研究</small></div></>}
  <details><summary>参数　{fmt(o.qty,2)} 份 · 手续费 {o.bFee} / {o.xFee} bp · 滑点 {o.slip} bp · 汇率 {o.fx} · 门槛 {o.threshold} U/份</summary>
  <div className="dd-fields">{(Object.keys(fields) as (keyof Options)[]).map(k=><label key={k}>{fields[k]}<input type="number" min="0" step="any" value={Number.isFinite(o[k])?o[k]:''} onChange={e=>setOptions({...o,[k]:e.target.valueAsNumber})}/></label>)}<button className="dd-lite" onClick={()=>setOptions(defaults)}>恢复默认</button></div>
  <small>费用为假设，每腿开平各扣一次。USDC 以手动固定汇率折为 USDT，1 bp = 0.01%。</small></details>
- {!valid(o)?<div className="dd-alert">请检查数量、汇率和费用</div>:live?<Live key={ticker} row={row} now={now} o={o} dir={dir}/>:d?<MemoHistorical key={ticker} ticker={ticker} d={d} o={o} dir={dir}/>:<div className="dd-empty">{archive?'历史文件不可用':'读取历史…'}</div>}
+ {!valid(o)?<div className="dd-alert">请检查数量、汇率和费用</div>:future?<DividendForecast feed={feed} now={now} o={o}/>:live?<Live key={ticker} row={row} now={now} o={o} dir={dir}/>:d?<MemoHistorical key={ticker} ticker={ticker} d={d} o={o} dir={dir}/>:<div className="dd-empty">{archive?'历史文件不可用':'读取历史…'}</div>}
  <details><summary>数据范围、计算方式与风险</summary>
  <p>截至 2026-12-16，筛查 90 个同代码合约，各取最近至多 500 条币安资金费记录，另含附件 ARTY。合约存续与数据长度不同，覆盖有限。缺分钟历史的事件按原有粒度展示。</p>
  <p>多币安净额 = 退出基差 − 入场基差 + 特殊费 + 普通费 − 双边开平成本。反向时成本仍扣除。XYZ 普通费使用前一分钟币安指数作预言机代理。特殊费按实结费率和标记价核算。</p>

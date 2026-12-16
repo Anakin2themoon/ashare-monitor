@@ -1,4 +1,6 @@
-import {symbols, MIN, validateFeed} from '../lib/dividend.mjs';
+import {calendarSnapshot,refreshCalendar} from './dividend-calendar.mjs';
+import {watch} from '../lib/dividend-calendar.mjs';
+import {MIN, validateFeed} from '../lib/dividend.mjs';
 const post=async body=>{
  const r=await fetch('https://api.hyperliquid.xyz/info',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body),signal:AbortSignal.timeout(5000)});
  if(!r.ok)throw Error('XYZ HTTP '+r.status);
@@ -12,9 +14,10 @@ export function joinCloses(bars,xyz,coin,asOf){
 }
 export async function dividendFeed(read,specs,available,ingestKey){
  if(!available())return;
+ void refreshCalendar().catch(()=>console.warn('Calendar refresh failed'));
  const meta=await post({type:'meta',dex:'xyz'});
  const rows={};
- for(const ticker of symbols){
+ for(const ticker of watch){
   if(!available())break;
   const symbol=ticker+'USDT',coin='xyz:'+ticker;
   const x=meta.universe.find(v=>v.name===coin),b=specs.find(v=>v.symbol===symbol);
@@ -38,7 +41,7 @@ export async function dividendFeed(read,specs,available,ingestKey){
  }
  if(!Object.keys(rows).length)return;
  const r=await fetch('https://ashare.date/api/dividends',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+ingestKey},
-   body:JSON.stringify({at:Date.now(),rows}),signal:AbortSignal.timeout(6000)});
+   body:JSON.stringify({at:Date.now(),rows,calendar:calendarSnapshot()}),signal:AbortSignal.timeout(6000)});
  if(!r.ok)throw Error('Dividend upload HTTP '+r.status);
  console.log('Dividend books '+Object.values(rows).filter(r=>r.trading).length);
 }

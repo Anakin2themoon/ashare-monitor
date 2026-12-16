@@ -140,7 +140,7 @@ export class MarketGovernor extends DurableObject<Cloudflare.Env> {
    const last=await this.marketStore.get<{at:number}>('dividends');
    if(request.method==='POST'){
     const text=await request.text();
-    if(text.length>105000)return new Response('Too large',{status:413});
+    if(text.length>220000)return new Response('Too large',{status:413});
     let data;
     try{data=JSON.parse(text);if(!validateFeed(data))throw Error();}
     catch{return new Response('Invalid dividend snapshot',{status:400});}
