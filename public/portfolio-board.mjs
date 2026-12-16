@@ -1,3 +1,4 @@
+import {stats} from './factor-charts.mjs';
 import {monthlyWindows} from './monthly-calendar.mjs';
 const el=id=>document.getElementById(id);
 const pool=el('pool'), month=el('rebalance-month'), quotes=new Map();
@@ -39,8 +40,8 @@ async function refresh(reset=false){
   const allocation=current.allocation;
   const cash=allocation?.weights.CASH??0;
   const pct=n=>(n*100).toFixed(2)+'%';
-  el('portfolio-window').textContent=data.factor+' · 研究目标｜信号 '+current.signal+' 收盘 → 计划调仓 '+current.execution+' 收盘｜成分截至 '+current.membersAsOf+'，可评分 '+current.coverage+'/'+current.members+(isLatest&&expected&&expected.execution>latest?'｜新一期数据待发布':'');
-  el('portfolio-allocation').textContent='目标股票 '+pct(1-cash)+' · 目标现金 '+pct(cash)+(allocation?'｜200 日均线上方 '+allocation.above+'/'+allocation.valid+' 只，宽度数据覆盖 '+allocation.valid+'/'+allocation.members:'');
+  el('portfolio-window').textContent=data.factor+' · 信号 '+current.signal+' → 调仓 '+current.execution+' · 成分 '+current.membersAsOf+' · 评分 '+current.coverage+'/'+current.members+(isLatest&&expected&&expected.execution>latest?'｜新一期数据待发布':'');
+  stats('portfolio-allocation',[['股票目标',pct(1-cash),1-cash],['现金目标',pct(cash),cash],['站上 200 日线',allocation?allocation.above+' / '+allocation.valid:'—',allocation?.valid?allocation.above/allocation.valid:null],['宽度覆盖',allocation?allocation.valid+' / '+allocation.members:'—',allocation?.members?allocation.valid/allocation.members:null]]);
   el('calendar').replaceChildren(table(['信号收盘','计划调仓收盘'],next.map(w=>[w.signal,w.execution])));
   el('exits').textContent=before?'本期移出目标组合　'+(before.filter(t=>!current.targets.some(row=>row.ticker===t&&row.weight>0)).join('、')||'无'):'上一期目标未收录';
   function paint(){
@@ -57,7 +58,7 @@ async function refresh(reset=false){
   if(token!==sequence)return;
   for(const ticker of tickers){const q=fresh[ticker];if(q&&(!quotes.has(ticker)||q.asOf>=quotes.get(ticker).asOf))quotes.set(ticker,q);}
   paint();
-  el('portfolio-status').textContent='腾讯行情 · 本次返回 '+Object.keys(fresh).length+'/'+tickers.length+' 只，缺失时保留上次报价与时间。页面可见时每 60 秒检查，最近检查 '+new Date().toLocaleTimeString('zh-CN')+'。';
+  el('portfolio-status').textContent='腾讯行情 · '+Object.keys(fresh).length+'/'+tickers.length+' · '+new Date().toLocaleTimeString('zh-CN')+' 检查 · 缺报沿用上次时间与价格';
  }catch(error){
   if(token===sequence)el('portfolio-status').textContent='刷新失败 · '+error.message+'。已载入数据保留原日期。';
  }finally{if(token===sequence){pending=false;el('refresh-portfolio').disabled=false;}}

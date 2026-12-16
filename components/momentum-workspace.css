@@ -36,3 +36,9 @@
 .momentum-workspace .section-details{margin:12px 0}.momentum-workspace details p{margin:12px 16px;line-height:1.7}
 @media(max-width:1100px){.momentum-layout{display:flex;flex-direction:column}.momentum-layout>*{width:100%}.momentum-settings form{grid-template-columns:repeat(4,minmax(0,1fr))}.momentum-settings .trend-control{grid-column:span 2}.momentum-settings #run{grid-column:span 2}}
 @media(max-width:650px){.momentum-settings form{grid-template-columns:repeat(2,minmax(0,1fr))}.momentum-settings,.momentum-workspace section.panel{padding:12px}.momentum-workspace button,.momentum-workspace select{min-height:40px}.momentum-workspace #chart{height:auto;min-height:120px}}
+
+.momentum-workspace #weight-bars{display:grid;gap:12px 28px;grid-template-columns:repeat(auto-fit,minmax(min(250px,100%),1fr));margin:18px 0}
+#weight-bars>div{display:grid;grid-template-columns:52px 1fr 58px;gap:10px;align-items:center;text-align:right;font-size:12px;font-variant-numeric:tabular-nums}
+#weight-bars b{text-align:left}
+#weight-bars span{height:9px;border-radius:3px;background:#ebf0e8;overflow:hidden}
+#weight-bars i{display:block;height:100%;background:#24765c}

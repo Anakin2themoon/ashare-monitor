@@ -9,25 +9,41 @@
 #ledger-summary thead{position:sticky;top:0;background:#f5f6f3}
 #ledger-summary th:nth-child(3),#ledger-summary td:nth-child(3){white-space:normal;text-align:left;min-width:18rem}
 </style>
-<main><a href="/#momentum">← 美股动量研究</a><header><h1>每周因子研究</h1><div><label>研究版本<select id="version"></select></label><label>历史成分池<select id="pool"><option value="sp500">S&amp;P 500 / SPY</option><option value="ndx100">Nasdaq-100 / QQQ</option></select></label></div></header>
+<link rel="stylesheet" href="/factor-lab.css">
+<main><a href="/#momentum">← 美股动量研究</a><header><h1>每周因子研究</h1><div><label>股票池<select id="pool"><option value="sp500">S&amp;P 500 / SPY</option><option value="ndx100">Nasdaq-100 / QQQ</option></select></label></div></header>
+<nav id="lab-tabs"><a href="#portfolio">选股组合</a><a href="#monthly-history">月度回测</a><a href="#spy-attribution">SPY 归因</a><a href="#factors">因子验证</a></nav>
 <section id="portfolio"><header><h2>月度选股组合</h2><div><label>调仓月份<select id="rebalance-month"></select></label><button id="refresh-portfolio" type="button">立即刷新</button></div></header>
-<p id="portfolio-window"></p><p id="portfolio-allocation"></p><p id="portfolio-status" role="status">正在载入目标组合…</p><div id="positions" class="scroll"></div><p id="exits"></p>
+<p id="portfolio-window"></p><div id="portfolio-allocation"></div><p id="portfolio-status" role="status">正在载入目标组合…</p><div id="positions" class="scroll"></div><p id="exits"></p>
 <details><summary>未来六个月调仓日历 · 美东日期</summary><div id="calendar" class="scroll"></div><a href="https://www.nyse.com/trade/hours-calendars">NYSE 交易日历</a></details></section>
 <section id="monthly-history"><header><h2>历史组合月报</h2><div><label>选股策略<select id="ledger-strategy"></select></label><label>回测区间<select id="ledger-year"></select></label></div></header>
-<p><a id="ledger-current-target" href="#portfolio">查看进行中的月度目标和最新报价</a></p>
-<details><summary>核心 ETF 与动量组合回测对比</summary><p>2020 和 2023 年起按对应区间首日前一日的净值重新起算，继承原回测组合。30 bp 为单边成本压力测试。</p><div id="ledger-comparison" class="scroll"></div><a href="/factor-lab/V0004/report.md">趋势与宽度仓位实验</a></details>
-<p id="ledger-status" role="status">正在读取月报…</p><div class="scroll" id="ledger-summary"></div>
+
+
+<div class="metric-switch"><label>热力图<select id="measure"><option value="ret">扣费月收益</option><option value="excess">相对基准超额</option><option value="drawdown">月内回撤</option></select></label><p id="ledger-status" role="status">正在读取月报…</p></div>
+<div class="scroll"><div id="months"></div></div><div id="return-summary"></div>
 <h3 id="ledger-title">持仓占比</h3><div class="scroll" id="ledger-positions"></div>
 <div id="ledger-attribution" hidden><h3>相对基准的月收益归因</h3><p id="ledger-workflow-observation"></p><div class="scroll" id="ledger-attribution-table"></div></div>
-<p>月收益从上月末净值起算，含单边 10 bp 成本。月内最大回撤按每日收盘净值计算，包含上月末起点。月末距高点按回测以来的最高收盘净值计算。首月从初始资金 1 起算。</p>
-<p><a href="/factor-lab/supplements/V0001-stock-cash-2026-12-07.md">股现配置规则与历史对照</a> · <a href="#spy-attribution">查看每月与 SPY 的差距归因</a></p>
+<details><summary>逐月持仓与收益明细</summary><div class="scroll" id="ledger-summary"></div><p>月收益从上月末净值起算，含单边 10 bp 成本。月内最大回撤按每日收盘净值计算，包含上月末起点。月末距高点按回测以来的最高收盘净值计算。首月从初始资金 1 起算。</p></details><details><summary>核心 ETF 与动量组合回测对比</summary><p>2020 和 2023 年起按对应区间首日前一日的净值重新起算，继承原回测组合。30 bp 为单边成本压力测试。</p><div id="ledger-comparison" class="scroll"></div><a href="/factor-lab/V0004/report.md">趋势与宽度仓位实验</a></details>
+<a id="ledger-current-target" href="#portfolio">最新目标 ↗</a> · <a href="/factor-lab/supplements/V0001-stock-cash-2026-12-07.md">股现配置规则与历史对照</a> · <a href="#spy-attribution">查看每月与 SPY 的差距归因</a>
 <button id="ledger-export" type="button" disabled>导出所选区间及持仓 CSV</button></section>
 <script type="module" src="/monthly-ledger.mjs"></script>
 <section id="spy-attribution"><header><h2>标普 500 · 相对 SPY 收益归因</h2><div><label>策略<select id="spy-strategy"></select></label><label>月份<select id="spy-month"></select></label></div></header>
-<p id="spy-summary" role="status">正在读取归因…</p><div id="spy-components" class="scroll"></div><div id="spy-stocks" class="scroll"></div><p id="spy-events"></p>
+<p id="spy-summary" role="status">正在读取归因…</p><div id="spy-components" class="scroll"></div><h3>个股贡献 · 百分点</h3><div id="contributions"></div><details><summary>原始数值</summary><div id="spy-stocks" class="scroll"></div></details><p id="spy-events"></p>
 <a href="/factor-lab/supplements/V0002-spy-attribution-2026-12-07.md">查看极端月份、并购和拆股核验</a></section>
 <script type="module" src="/spy-attribution.mjs"></script>
-<section><h2>STONED TRADER · 动量验证</h2><p id="stone-summary" role="status"></p><details><summary>查看本池全部月末持仓条件</summary><div id="stone-table" class="scroll"></div></details><a href="/factor-lab/stone-results.md">完整回测与单标的结果</a> · <a href="/factor-lab/stone-catalog.md">逐项公式、来源与数据缺口</a></section>
-<nav><span id="dates" role="status">正在读取研究版本…</span><a id="report" hidden>本版 Markdown ↗</a></nav><div id="content"></div></main>
+<div id="factors"><header><h2>因子验证</h2><label>研究版本<select id="version"></select></label></header>
+<nav><span id="dates" role="status">正在读取研究版本…</span><a id="report" hidden>本版 Markdown ↗</a></nav><div id="content"></div><section><h2>STONED TRADER · 动量验证</h2><p id="stone-summary" role="status"></p><details><summary>持仓条件与来源</summary><div id="stone-table" class="scroll"></div><a href="/factor-lab/stone-results.md">完整回测</a> · <a href="/factor-lab/stone-catalog.md">公式与来源</a></details></section></div></main>
+<script>
+function selectPanel(){
+ const links=Array.from(document.querySelectorAll('#lab-tabs a'));
+ const active=links.find(a=>a.hash===location.hash)||links.find(a=>document.querySelector(a.hash).contains(document.getElementById(location.hash.slice(1))))||links[0];
+ for(const link of links){
+  document.querySelector(link.hash).hidden=link!==active;
+  if(link===active)link.setAttribute('aria-current','page');else link.removeAttribute('aria-current');
+ }
+ document.getElementById('pool').parentElement.hidden=active.hash==='#spy-attribution';
+ window.scrollTo(0,0);
+}
+selectPanel();window.addEventListener('hashchange',selectPanel);
+</script>
 <script type="module" src="/portfolio-board.mjs"></script>
 <script type="module" src="/factor-lab.mjs"></script></html>

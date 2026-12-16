@@ -1,0 +1,36 @@
+.mi{display:grid;gap:16px;font-variant-numeric:tabular-nums;min-width:0;grid-template-columns:minmax(0,1fr)}
+.mi-grid{display:grid;gap:16px;grid-template-columns:1.25fr 1fr}
+.mi .panel{padding:20px;min-width:0}
+.mi h2,.mi-tools,.mi-legend,.mi-links,.mi-legend span,.mi-search,.mi-links a{display:flex;align-items:center;gap:9px;flex-wrap:wrap}
+.mi h2{font-size:16px;font-weight:650;justify-content:space-between;margin:0 0 15px}
+.mi h2 span,.mi p,.mi-caption,.mi-legend,.mi-more,.mi-tools{font-size:12px;color:#526657;font-weight:400}
+.mi .mi-warn{color:#995421}
+.mi p,.mi-caption{margin:10px 0 0;line-height:1.65;white-space:normal;overflow-wrap:anywhere}
+.mi-track{display:flex;background:#edf0e9;height:7px;border-radius:4px;overflow:hidden}
+.mi-track i{display:block;height:100%}
+.mi-chart .mi-track{height:12px;margin:12px 0}
+.mi-legend{gap:10px 22px}
+.mi-legend i{width:9px;height:9px;border-radius:2px}
+.mi-number{font-size:32px;font-weight:550}
+.mi-source summary,.mi-collectors summary{display:grid;align-items:center;gap:10px;grid-template-columns:minmax(100px,1fr) 1fr 62px;padding:9px 0;font-size:12px;cursor:pointer}
+.mi-source summary b,.mi-collectors summary span{text-align:right}
+.mi-source summary span:first-child:before,.mi-collectors summary b:before{content:'›';margin-right:7px;color:#537c6b}
+.mi details[open] summary span:first-child:before,.mi details[open] summary b:before{content:'⌄'}
+.mi-source+.mi-source,.mi-more{border-top:1px solid var(--line)}
+.mi-source p{margin:0 0 10px}
+.mi-collectors{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(205px,100%),1fr));gap:12px 26px}
+.mi-collectors summary{grid-template-columns:1fr auto;padding:2px 0 6px}
+.mi-collectors .mi-track{grid-column:1/-1}
+.mi summary{cursor:pointer}
+.mi-more{margin-top:12px;padding-top:12px}
+.mi-tools{margin:16px 0}
+.mi-search{padding:8px 10px;border:1px solid #cdd6cc;border-radius:6px;flex-wrap:nowrap}
+.mi-search input{border:0;background:none;max-width:100%;width:160px}
+.mi-tools button[aria-pressed=true]{color:white;background:#295b47}
+.mi .table-scroll{max-height:560px;overscroll-behavior:contain}
+.mi .market-table{min-width:530px;width:100%}
+.mi .market-table th{position:sticky;top:0;background:#f4f6ef;z-index:1}
+.mi .market-table td{padding:12px;max-width:380px;white-space:normal}
+.mi .market-table small{white-space:normal;overflow-wrap:anywhere}
+.mi-links a{background:#f0f5ed;color:#235f48;padding:5px 9px;border-radius:4px;font-size:12px}
+@media(max-width:850px){.mi-grid{grid-template-columns:minmax(0,1fr)}.mi .panel{padding:14px}}

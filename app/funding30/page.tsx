@@ -20,10 +20,10 @@ function Detail({markets}:{markets:Market[]}) {
     <p>{day(month.start)} 至 {month.days[29].date} · 最近 30 个已结束的 UTC 自然日</p>
     <div className="history-controls"><label>查看平台 <select value={series.venue} onChange={e=>{setVenue(e.target.value);setOther('');}}>{markets.map(m=><option key={m.series.venue}>{m.series.venue}</option>)}</select></label></div>
     <h2>{series.venue} · {series.symbol}</h2>
-    <p>完整日 {month.complete}/30　累计费率 {pct(month.total)}　单利 APR {pct(month.apr)}</p>
-    <p>普通结算费率逐日相加，正值为空头收取。APR 按累计费率 × 365 ÷ 30 计算。缺少覆盖证据的日期留空，整窗累计及年化待核。</p>
+    <div className="roi-facts"><span>完整日<b>{month.complete} / 30</b></span><span>累计费率<b>{pct(month.total)}</b></span><span>单利 APR<b>{pct(month.apr)}</b></span></div>
+    <p>正值为空头收款 · 缺失日留空，暂停年化</p>
     <div style={{height:280}} aria-label="每日已结算资金费率"><ResponsiveContainer width="100%" height="100%"><LineChart data={month.days} margin={{left:14,right:20,top:12}}><CartesianGrid strokeDasharray="3 3"/><XAxis dataKey="date" tickFormatter={s=>s.slice(5)} minTickGap={25}/><YAxis width={84} tickFormatter={pct}/><Tooltip formatter={v=>[pct(Number(v)),'当日费率']}/><ReferenceLine y={0} stroke="#869482"/><Line dataKey="rate" name="每日资金费率" stroke="#28765b" strokeWidth={2} dot={{r:2}} connectNulls={false} isAnimationActive={false}/></LineChart></ResponsiveContainer></div>
-    <details><summary>查看逐日结算明细</summary><table className="market-table"><thead><tr><th>日期 UTC</th><th>普通结算笔数</th><th>当日费率</th></tr></thead><tbody>{month.days.map(d=><tr key={d.date}><td>{d.date}</td><td>{d.count??'待核'}</td><td>{pct(d.rate)}</td></tr>)}</tbody></table></details>
+    <details><summary>查看逐日结算明细</summary><div className="table-scroll"><table className="market-table"><thead><tr><th>日期 UTC</th><th>普通结算笔数</th><th>当日费率</th></tr></thead><tbody>{month.days.map(d=><tr key={d.date}><td>{d.date}</td><td>{d.count??'待核'}</td><td>{pct(d.rate)}</td></tr>)}</tbody></table></div></details>
     {series.mapping==='verified' && series.unitVerified && peers.length>0 && <div className="history-controls"><label>跨所累计费差 · 多 {series.venue}，空 <select value={peer?.series.venue??''} onChange={e=>setOther(e.target.value)}><option value="">选择对照平台</option>{peers.map(m=><option key={m.series.venue}>{m.series.venue}</option>)}</select></label></div>}
     {peer && <FundingCumulativeCurve long={series} short={peer.series} start={month.start} end={month.end} offset={0}/>}
   </>;
@@ -59,7 +59,7 @@ export default function FundingMonthPage(){
     return ()=>controller.abort();
   },[asset,attempt]);
   const matches=tickers.filter(t=>t.toUpperCase().includes(search.trim().toUpperCase()));
-  return <main style={{maxWidth:1060,margin:'24px auto',padding:'0 16px'}}><nav><a href="/">返回监控首页</a>{asset && <>　/　<a href="/funding30">全部标的</a></>}</nav><section className="panel" style={{padding:'clamp(16px,3vw,32px)',marginTop:16}}><h1>{asset?asset+' · 30日资金费率':'30日资金费率 · 标的目录'}</h1>
+  return <main style={{maxWidth:1060,margin:'24px auto',padding:'0 16px'}}><nav><a href="/#funding">← 资金费套利</a>{asset && <>　/　<a href="/funding30">全部标的</a></>}</nav><section className="panel" style={{padding:'clamp(16px,3vw,32px)',marginTop:16}}><h1>{asset?asset+' · 30日资金费率':'30日资金费率 · 标的目录'}</h1>
     {loading?<p role="status">正在读取历史结算…</p>:error?<p role="alert">读取失败 · {error} <button className="button" onClick={()=>retry(attempt+1)}>重试</button></p>:asset?<Detail markets={markets}/>:<><div className="history-controls"><label>搜索 ticker <input type="search" value={search} onChange={e=>setSearch(e.target.value)} placeholder="例如 NVDA"/></label><span>{matches.length} / {tickers.length} 个历史标的</span></div><div style={{display:'grid',gridTemplateColumns:'repeat(auto-fill,minmax(100px,1fr))',gap:8}}>{matches.map(t=><a className="button" key={t} href={'/funding30?asset='+encodeURIComponent(t)}>{t}</a>)}</div>{!matches.length&&<p>没有匹配的历史标的。</p>}</>}
     </section></main>;
 }

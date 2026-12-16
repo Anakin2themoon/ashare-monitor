@@ -1,3 +1,4 @@
+import {heatmap} from './factor-charts.mjs';
 const byId=id=>document.getElementById(id);
 const strategy=byId('ledger-strategy'),year=byId('ledger-year'),pool=byId('pool'),download=byId('ledger-export');
 const percent=n=>(n*100).toFixed(2)+'%';
@@ -29,7 +30,8 @@ function render(){
  const rows=visible.toReversed();
  const m=rows.find(r=>r.month===selected)??rows[0];
  selected=m.month;
- byId('ledger-status').textContent=visible[0].execution+' 至 '+visible.at(-1).end+' · '+visible.length+' 个已回测月份 · 点击月份查看持仓。';
+ byId('ledger-status').textContent=visible[0].execution+' 至 '+visible.at(-1).end+' · 选月份查看持仓';
+ heatmap(visible,byId('measure').value,selected,key=>{selected=key;render();});
  byId('ledger-summary').replaceChildren(makeTable(['月份','调仓日','目标持仓','目标证券仓位','目标现金','月末现金','扣费月收益',pool.value==='sp500'?'SPY 月收益':'QQQ 月收益','超额（百分点）','月内最大回撤','月末距高点','月末净值'],rows.map(r=>{
   const button=document.createElement('button');
   button.type='button';button.textContent=r.month;button.setAttribute('aria-pressed',String(r.month===selected));
@@ -43,8 +45,11 @@ function render(){
  const sizing=m.allocation;
  const coverage=sizing?.members?' · 宽度覆盖 '+sizing.valid+'/'+sizing.members+
   (sizing.valid/sizing.members<.8?(m.attribution?'，宽度按中性处理':'，覆盖不足按现金处理'):''):'';
- title.textContent=m.month+' 持仓占比 · '+data[m.factor].label+' · '+m.signal+' 信号 / '+m.execution+' 调仓 / '+m.end+' 估值'+coverage;
- byId('ledger-positions').replaceChildren(makeTable(['证券','目标权重','模拟成交后权重','月末漂移权重'],allocation(m).map(([t,...values])=>[t==='CASH'?'现金':t,...values.map(percent)])));
+ title.textContent=m.month+' 持仓 · '+data[m.factor].label+' · '+m.execution+' 调仓'+coverage;
+ byId('ledger-positions').replaceChildren(makeTable(['证券','目标权重','模拟成交后权重','月末漂移权重'],allocation(m).map(([t,...values])=>[t==='CASH'?'现金':t,...values.map(v=>{
+   const cell=document.createElement('span');cell.className='weight';cell.textContent=percent(v);
+   cell.style.setProperty('--fill',Math.min(100,Math.max(0,100*v))+'%');return cell;
+  })])));
  byId('ledger-attribution').hidden=!m.attribution;
  if(m.attribution){
   const a=m.attribution;
@@ -66,6 +71,7 @@ async function load(){
  const seq=++request,old=strategy.value;
  download.disabled=true;data=null;strategy.disabled=year.disabled=true;
  byId('ledger-attribution').hidden=true;
+ byId('months').replaceChildren();byId('return-summary').replaceChildren();byId('measure').disabled=true;
  byId('ledger-summary').replaceChildren();byId('ledger-positions').replaceChildren();byId('ledger-comparison').replaceChildren();
  byId('ledger-status').textContent='正在读取月报…';byId('ledger-title').textContent='持仓占比';
  try{
@@ -75,7 +81,7 @@ async function load(){
   if(!response.ok)throw Error('HTTP '+response.status);
   const result=await response.json();
   if(seq!==request)return;
-  data=result;strategy.replaceChildren(...Object.entries(data).map(([k,s])=>new Option(s.label,k)));
+  data=result;byId("measure").disabled=false;strategy.replaceChildren(...Object.entries(data).map(([k,s])=>new Option(s.label,k)));
   strategy.value=data[old]?old:data.workflowBreadth?'workflowBreadth':data.stockCash?'stockCash':'momentum';years();download.disabled=strategy.disabled=year.disabled=false;
   const comparison=await comparisonRequest;
   if(seq!==request||!comparison)return;
@@ -103,5 +109,5 @@ download.onclick=()=>{
  const a=document.createElement('a');a.href=url;a.download=pool.value+'-'+strategy.value+'-'+year.value+'-monthly.csv';a.click();
  setTimeout(()=>URL.revokeObjectURL(url),1000);
 };
-pool.addEventListener('change',load);strategy.onchange=years;year.onchange=render;
+pool.addEventListener('change',load);strategy.onchange=years;year.onchange=render;byId('measure').onchange=render;
 await load();

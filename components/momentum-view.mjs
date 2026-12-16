@@ -116,6 +116,16 @@ export function mountMomentum(root) {
    ? latest.picks.map(({ticker})=>ticker).join('、') : '现金');
   get('exposure').textContent = (nav > 0 ? '期末现金 '+percent(account.cash/nav) : '组合净值归零')+
    ' · '+misses+' 笔未成交 · '+writeOffs.length+' 笔缺价减记';
+  const weights=nav>0?[...account.holdings,{ticker:'现金',weight:account.cash/nav}]:[];
+  const max=Math.max(...weights.map(h=>h.weight),.00001);
+  get('weight-bars').replaceChildren(...weights.map(({ticker,weight})=>{
+   const row=document.createElement('div'),label=document.createElement('b'),rail=document.createElement('span'),bar=document.createElement('i');
+   label.textContent=ticker;
+   bar.style.width=100*weight/max+'%';
+   if(ticker==='现金')bar.style.background='#b98643';
+   rail.append(bar);row.append(label,rail,percent(weight));
+   return row;
+  }));
   table('holdings',account.holdings.length ? account.holdings.map(p => [p.ticker,percent(p.weight)]) : [['现金',nav > 0 ? '100.00%' : '—']]);
   table('trades',account.events.length ? account.events.slice(-15).reverse().map(
    event => [event.date,event.ticker,event.type,decimal(event.amount,5),decimal(event.fee,5)]) : [['—','—','无账本记录','—','—']]);
@@ -131,7 +141,7 @@ export function mountMomentum(root) {
   if (!mining&&get('portfolio').value==='walkForward') get('portfolio').value='momentum';
   get('mining-panel').hidden=!get('config').elements.mine.checked;
   get('mining-status').textContent=mining
-   ? mining.account.history[0].date+' 起样本外。每月仅用截至信号日的最近 756 个交易日，按扣费后相对 '+benchmark+' 的信息比率选择因子。'
+   ? mining.account.history[0].date+' 起样本外 · 近 756 个交易日 · 对 '+benchmark+' 扣费后信息比率择优'
    : '当前区间尚不足以完成 756 个交易日训练和后续样本外回测。';
   table('mining-performance',mining?[
    ['滚动选因子',mining.account.stats],['固定 12−1',mining.comparisons.momentum],

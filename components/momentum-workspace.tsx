@@ -19,7 +19,7 @@ export default memo(function MomentumWorkspace() {
   <div className="momentum-layout">
     <aside className="panel momentum-settings" aria-labelledby="settings">
       <h2 id="settings">回测设置</h2>
-      <a href="/factor-lab.html">每周因子看板 · 版本与研究结论</a>
+      <a href="/factor-lab.html">因子研究与月报 ↗</a>
       <form id="config">
         <label>指数股票池<select name="universe"><option value="NDX100">Nasdaq-100 / QQQ</option><option value="SP500">标普 500 / SPY</option></select></label>
         <label>开始日期<input type="date" name="from" defaultValue="2016-01-01" required /></label>
@@ -27,7 +27,7 @@ export default memo(function MomentumWorkspace() {
         <button className="button" type="button" id="latest">跟随最新收盘</button>
         <label>持股上限<input type="number" name="count" min="1" max="30" defaultValue="10" required /></label>
         <label>单边交易成本（bp）<input type="number" name="costBps" min="0" max="100" step="0.1" defaultValue="10" required /></label>
-        <label className="trend-control"><input type="checkbox" name="trend" />基准低于 200 日均线时转现金</label>
+        <label className="trend-control"><input type="checkbox" name="trend" />跌破基准 200 日线转现金</label>
         <label className="trend-control"><input type="checkbox" name="mine" defaultChecked />自动筛选动量因子</label>
         <button className="button primary" id="run" type="submit">运行回测</button>
       </form>
@@ -63,13 +63,14 @@ export default memo(function MomentumWorkspace() {
           </details>
         </section>
         <section className="panel" aria-labelledby="audit">
-          <div className="section-head"><div><h2 id="audit">持仓与成交</h2><p id="coverage"></p></div>
+          <div className="section-head"><div><h2 id="audit">期末持仓</h2><p id="coverage"></p></div>
           <label className="small-field">查看组合 <select id="portfolio"><option value="momentum">12−1 动量</option><option value="classic">12 月动量</option><option id="mined-option" value="walkForward" hidden>滚动选因子</option></select></label></div>
           <p id="exposure"></p>
-          <p id="selection"></p>
+          <div id="weight-bars"></div>
+          <details className="section-details"><summary>信号排名与精确权重</summary><p id="selection"></p>
           <div className="table-scroll"><table className="market-table"><thead><tr><th>证券</th><th>期末持仓权重</th></tr></thead><tbody id="holdings"></tbody></table></div>
-          <h3>最近 15 条账本记录</h3>
-          <div className="table-scroll"><table className="market-table"><thead><tr><th>日期</th><th>证券</th><th>事件</th><th>金额</th><th>费用</th></tr></thead><tbody id="trades"></tbody></table></div>
+          </details><details className="section-details"><summary>最近 15 笔成交与调整</summary>
+          <div className="table-scroll"><table className="market-table"><thead><tr><th>日期</th><th>证券</th><th>事件</th><th>金额</th><th>费用</th></tr></thead><tbody id="trades"></tbody></table></div></details>
         </section>
       </div>
     </div>

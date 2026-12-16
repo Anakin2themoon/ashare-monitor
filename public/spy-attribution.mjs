@@ -1,3 +1,4 @@
+import {contribution} from './factor-charts.mjs';
 const el=id=>document.getElementById(id);
 const strategy=el('spy-strategy'),month=el('spy-month');
 const pp=n=>(100*n).toFixed(2)+' pp';
@@ -25,6 +26,7 @@ try{
   el('spy-summary').textContent=row.month+' · 策略 '+pct(row.ret)+' ｜ SPY '+pct(row.benchmark)+' ｜ 差额 '+pp(row.ret-row.benchmark);
   table('spy-components',['个股相对表现','现金仓位','交易成本','缺价减记','缺价末价代理收益','仅补 SNDK 行情后的收益'],
    [[pp(row.stocks),pp(row.cash),pp(row.fees),pp(row.missing),pct(row.proxyRet),pct(row.splitRet)]]);
+  contribution('contributions',row.tickers.slice().sort((a,b)=>b[1]-a[1]));
   table('spy-stocks',['持仓股票','相对 SPY 的收益贡献'],row.tickers.map(([ticker,pnl])=>[ticker,pp(pnl)]));
   el('spy-events').textContent=row.events.length?'缺价事件 · '+row.events.map(e=>e.date+' '+e.ticker+' '+pp(e.impact)).join(' / '):'当月无持仓缺价减记';
  }
