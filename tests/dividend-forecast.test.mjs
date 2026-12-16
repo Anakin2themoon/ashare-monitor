@@ -54,3 +54,14 @@ test('worst case guard, paused entries and missing depth never give a qualifying
  assert.equal(compare(event,row,now+91000,o,0,0).best,undefined);
  assert.equal(compare(event,row,now,{...o,qty:40},0,0).best,undefined);
 });
+
+test('conservative entry thresholds yield the requested net in adverse dividend scenarios',()=>{
+ const scenario={...event,amounts:[.4,.72,1.1]};
+ const r=compare(scenario,row,now,o,.1,-.02);
+ for(const s of r.sides){
+  const price=s.trigger+s.X*o.fx;
+  const book={...row,b:side(s.dir===1?price-.01:price)};
+  const v=compare(scenario,book,now,o,.1,-.02).sides.find(a=>a.dir===s.dir);
+  assert.ok(Math.abs(v.worst-o.threshold)<1e-9);
+ }
+});

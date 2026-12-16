@@ -71,8 +71,9 @@
 .df-focus .dd-row b{padding:4px 8px;background:#365c4b;color:#fcdfa0;border-radius:5px}
 .dd .df-focus h2{font-size:18px;margin:14px 0 4px}
 .dd .df-focus small{color:#d5e4d1}
-.df-total{font-size:32px;color:#e2f3c1;font-weight:600}
-.df-total span{font-size:14px;font-weight:400}
+.df-level{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:6px;border-bottom:1px solid #ffffff26;padding:10px 0;font-size:12px}
+.df-level b{color:#e2f3c1;font-size:14px}.df-level+small{margin-top:9px}
+.df-chart{font-size:11px;margin:14px 0 6px;padding-top:12px;border-top:1px solid #e3eae1}.df-chart b{font-size:13px}
 .df-pair{grid-template-columns:repeat(2,minmax(0,1fr));margin:12px 0}
 .df-pair>div{padding:16px;border:1px solid #dfe6de;border-radius:9px}
 .df-pair h2{display:flex;align-items:center;gap:6px}

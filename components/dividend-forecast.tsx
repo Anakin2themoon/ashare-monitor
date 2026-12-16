@@ -1,5 +1,6 @@
 'use client';
 import {useState} from 'react';
+import {CartesianGrid,Line,LineChart,ReferenceLine,ReferenceDot,ResponsiveContainer,Tooltip,XAxis,YAxis} from 'recharts';
 import {ArrowDownRight,ArrowUpRight,CalendarDays} from 'lucide-react';
 import {calendarList,compare,sources} from '../lib/dividend-forecast.mjs';
 import {DAY,settlement} from '../lib/dividend-calendar.mjs';
@@ -14,6 +15,31 @@ const sideName=(d:number)=>d===1?'做多 Binance，做空 XYZ':'做空 Binance�
 const value=(s:string)=>s.trim()===''?NaN:Number(s);
 type Props={feed:any,now:number,o:typeof defaults};
 
+type Side={unit:number,entry:number,trigger:number,slope:number,worst:number,dir:number};
+const triggerLabel=(s:Side)=>(s.dir===1?'≤ ':'≥ ')+num((s.dir===1?Math.floor:Math.ceil)(s.trigger*1000)/1000);
+function ThresholdChart({sides,threshold}:{sides:Side[],threshold:number}){
+ const points=sides.flatMap(s=>[s.entry,s.trigger]);
+ const low=Math.min(...points),high=Math.max(...points),margin=Math.max(.05,(high-low)*.15);
+ const data=Array.from({length:41},(_,i)=>{
+  const x=low-margin+i*(high-low+2*margin)/40;
+  return {x,...Object.fromEntries(sides.map(s=>[s.dir===1?'long':'short',s.worst-(x-s.entry)*s.slope]))};
+ });
+ return <div className="df-chart">
+ <div className="dd-row"><b>开仓基差与净额 <small>区间较低净额 · U/份</small></b><small><span className="dd-pos">━ 多币安</span>　<span style={{color:'#70629f'}}>━ 空币安</span>　● 当前两侧基差</small></div>
+ <div style={{height:185}}><ResponsiveContainer width="100%" height="100%">
+ <LineChart data={data} margin={{top:10,bottom:0,right:24}}>
+ <CartesianGrid vertical={false} stroke="#ebefe9"/>
+ <XAxis type="number" dataKey="x" tickFormatter={n=>num(n,2)} domain={['dataMin','dataMax']} minTickGap={25} tickLine={false} axisLine={false}/>
+ <YAxis width={52} tickLine={false} axisLine={false} tickFormatter={n=>num(n,2)}/>
+ <Tooltip labelFormatter={x=>'入场基差 '+num(Number(x))} formatter={v=>num(Number(v))+' U'}/>
+ <ReferenceLine y={0} stroke="#a4b3aa"/>
+ <ReferenceLine y={threshold} stroke="#b68641" strokeDasharray="5 4" label={{value:'净目标 '+num(threshold),position:'insideTopLeft',fill:'#916425'}}/>
+ {sides.map((s,i)=><Line key={s.dir} type="linear" name={direction(s.dir)} dataKey={i?'short':'long'} stroke={i?'#70629f':'#11846c'} dot={false} isAnimationActive={false} strokeWidth={2}/>)}
+ {sides.map((s,i)=><ReferenceDot key={s.dir} x={s.entry} y={s.worst} r={4.5} fill={i?'#70629f':'#11846c'} stroke="white"/>)}
+ </LineChart></ResponsiveContainer></div>
+ <small>横轴为假设开仓基差。固定 XYZ 价格和退出条件，仅改变币安入场价。门槛按不利分红情景向内取整至 0.001 U。</small>
+ </div>;
+}
 export default function DividendForecast({feed,now,o}:Props){
  const [ticker,setTicker]=useState(''),[gap,setGap]=useState('0'),[carry,setCarry]=useState('0'),[cash,setCash]=useState('');
  const list=calendarList(feed?.calendar,now);
@@ -46,11 +72,10 @@ export default function DividendForecast({feed,now,o}:Props){
  <div><small>双边数据</small><strong>{best?time(Math.min(book.b.at,book.x.at),11,19):'—'}</strong><small>{best?o.qty+' 份 · 深度加权':result.reason}</small></div></div>
  <div className="df-clock">{['观察','入场试算','只减仓','结算','复查','退出试算'].map((l,i)=><div key={l}><strong>{time(T+[-46,-45,-30,0,1,5][i]*MIN)}</strong><small>{l}</small></div>)}</div>
  </section>
- <section className="df-focus"><div className="dd-row"><span>{manual?'手动情景':'条件试算'} · {result.reason}</span><b>暂不开仓</b></div>
- <h2>{best?(result.passes?'条件方向 · ':'对比 · ')+sideName(best.dir):'方向待核'}</h2>
- {best?<><div className="df-total">{money(best.unit*o.qty)} <span>U / {o.qty} 份</span></div>
- <p>每份 {money(best.unit)} U　·　门槛 {num(o.threshold)} U</p>
- <small>假设观察时盘口与当前相同，{result.passes?'低收益情景也达到门槛':'暂未通过区间下限筛选'}。临近结算须重新核对。</small></>:<p>{result.reason}，暂停收益试算</p>}</section>
+ <section className="df-focus"><div className="dd-row"><span>{manual?'手动情景':'条件试算'} · {result.reason}</span><b>{result.passes?'待核实':'观望'}</b></div>
+ <h2>{best&&result.passes?sideName(best.dir):best?'双向均未达到净目标':'方向待核'}</h2>
+ {best&&sides?<>{sides.map(s=><div key={s.dir} className="df-level"><span>{direction(s.dir)}</span><b>基差 {triggerLabel(s)}</b><span>{money(s.unit)} U</span></div>)}
+ <small>右列为当前深度试算净额 / 份。净目标 {num(o.threshold)} U/份，临近 T 须复核。未到观察期或币安未确认时不开仓。</small></>:<p>{result.reason}，暂停收益试算</p>}</section>
  </div>
  <section>
  <div className="dd-row"><h2>双向收益点 <small>按当前深度模拟 T−45 至 T+5 · U/份</small></h2>
@@ -64,8 +89,8 @@ export default function DividendForecast({feed,now,o}:Props){
  <div className="dd-row"><h2>{s.dir===1?<ArrowUpRight size={18}/>:<ArrowDownRight size={18}/>} {direction(s.dir)}</h2><b className={color(s.unit)}>{money(s.unit)} U/份</b></div>
  <dl>{([
  ['币安 / XYZ 入场均价',num(s.B)+' / '+num(s.X)],
- ['当前基差 → 入场要求',num(s.entry)+' → '+(s.dir===1?'≤ ':'≥ ')+num(s.maxGap)],
- ['币安入场价门槛',(s.dir===1?'≤ ':'≥ ')+num(s.limit)],
+ ['当前 → 基准入场基差',num(s.entry)+' → '+(s.dir===1?'≤ ':'≥ ')+num(s.maxGap)],
+ ['币安入场价门槛 · 基准',(s.dir===1?'≤ ':'≥ ')+num(s.limit)],
  ['保本退出基差',num(s.breakEven)],
  ['达到净目标的退出基差',(s.dir===1?'≥ ':'≤ ')+num(s.target)],
  ['假设退出价 · 币安 / XYZ',num(s.price)+' / '+num(s.exitX)]
@@ -74,6 +99,7 @@ export default function DividendForecast({feed,now,o}:Props){
  <div className="dd-row dd-sum"><small>无特殊费时 {money(s.without)} U</small><b className={color(s.unit)}>{money(s.unit*o.qty)} U 合计</b></div>
  {!manual&&!selected.known&&<small>按历史金额区间试算　{money(s.worst)} 至 {money(Math.max(...s.nets))} U/份</small>}
  </div>)}</div>:<div className="dd-alert">{result.reason} · 不输出方向或收益点</div>}
+ {sides&&<ThresholdChart sides={sides} threshold={o.threshold}/>}
  <small>假设 1 USD ≈ 1 USDT，退出时 XYZ 仍取当前反向均价。多币安收特殊费，空币安支付。普通费默认 0，实际可能大幅改变净额。未计单腿失败、保证金与强平风险。</small>
  </section>
  <details><summary>派息依据 · 长桥采集 {time(selected.at,0)} · {selected.sample.length} 个历史样本</summary>
