@@ -1,3 +1,4 @@
+import {validateCrypto} from '../lib/crypto-funding.mjs';
 import {validateFeed} from '../lib/dividend.mjs';
 import {ACTIVE_VENUES,isActiveVenue} from '../scripts/active-venues.mjs';
 import {runBinanceStreamTrial,type StreamReport} from './binance-stream-shadow';
@@ -136,16 +137,17 @@ export class MarketGovernor extends DurableObject<Cloudflare.Env> {
    const meta=await this.marketStore.get<{collectedAt:number}>('venues-meta');if(meta)return Response.json({...await readVenueStorage(meta,key=>this.marketStore.get(key)),storage:this.marketStore.status()},{headers:{'Cache-Control':'no-store'}});const data=await this.marketStore.get<Record<string,unknown>>('venues');return data?Response.json({...data,schemaVersion:2},{headers:{'Cache-Control':'no-store'}}):new Response('Not collected yet',{status:503});
   });
   if(path==='/diagnostics')return Response.json(this.governor.diagnostics(new URL(request.url).searchParams.get('provider')??'binance'),{headers:{'Cache-Control':'no-store'}});
-  if(path==='/dividends')return this.ctx.blockConcurrencyWhile(async()=>{
-   const last=await this.marketStore.get<{at:number}>('dividends');
+  if(path==='/dividends'||path==='/crypto-funding')return this.ctx.blockConcurrencyWhile(async()=>{
+   const cryptoFeed=path==='/crypto-funding',key=cryptoFeed?'crypto-funding':'dividends';
+   const last=await this.marketStore.get<{at:number}>(key);
    if(request.method==='POST'){
     const text=await request.text();
     if(text.length>220000)return new Response('Too large',{status:413});
     let data;
-    try{data=JSON.parse(text);if(!validateFeed(data))throw Error();}
-    catch{return new Response('Invalid dividend snapshot',{status:400});}
+    try{data=JSON.parse(text);if(!(cryptoFeed?validateCrypto(data):validateFeed(data)))throw Error();}
+    catch{return new Response('Invalid market snapshot',{status:400});}
     if(last&&last.at>=data.at)return new Response('Out of order',{status:409});
-    await this.marketStore.put({dividends:data});
+    await this.marketStore.put({[key]:data});
     return Response.json({ok:true});
    }
    return Response.json(last??{error:'等待采集'},{status:last?200:503,headers:{'Cache-Control':'no-store'}});

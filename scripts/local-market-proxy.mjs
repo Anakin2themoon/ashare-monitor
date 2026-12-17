@@ -11,10 +11,10 @@ export function localMarketProxy() {
  const cache=new Map(),inFlight=new Map();
  const symbols=new Set(US_IDS);
  return {name:'local-public-market-transport',configureServer(server){
-  server.middlewares.use('/api/dividends',async(req,res)=>{
+  for(const desk of ['dividends','crypto-funding'])server.middlewares.use('/api/'+desk,async(req,res)=>{
    res.setHeader('Content-Type','application/json');res.setHeader('Cache-Control','no-store');
    if(req.method!=='GET'){res.statusCode=405;res.end('{}');return;}
-   try{const r=await fetch('https://ashare.date/api/dividends',{signal:AbortSignal.timeout(8000)});res.statusCode=r.status;res.end(await r.text());}
+   try{const r=await fetch('https://ashare.date/api/'+desk,{signal:AbortSignal.timeout(8000)});res.statusCode=r.status;res.end(await r.text());}
    catch{res.statusCode=502;res.end('{}');}
   });
   server.middlewares.use('/api/portfolio/quotes',async(req,res)=>{

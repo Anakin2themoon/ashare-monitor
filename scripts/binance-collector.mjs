@@ -1,3 +1,4 @@
+import {cryptoFeed} from './crypto-feed.mjs';
 import {dividendFeed} from './dividend-feed.mjs';
 import fs from 'node:fs';
 import {DATA_POLICY,nextSampleDelay,sampleDue} from './data-policy.mjs';
@@ -19,11 +20,12 @@ const governor=new MarketRequestGovernor({state,save:async data=>fs.writeFileSyn
 const wanted=new Set(BINANCE_SYMBOLS);
 async function read(target){const r=await governor.request('binance',target);if(r.status!==200){let e;try{e=JSON.parse(r.body);}catch{}throw Error(e?.error??'Binance HTTP '+r.status);}return JSON.parse(r.body);}
 let researchCursor=0;
-let dividendSpecs=[];
+let dividendSpecs=[],cryptoMarket={};
 let meta=null,stopping=false,researchTask=null,researchAt=0;const research={depths:{},openInterests:{}};
 async function sample(){
  if(!meta||sampleDue(meta.metaAt,DATA_POLICY.fundingMs)){
   const info=await read('/fapi/v1/exchangeInfo'),funding=await read('/fapi/v1/fundingInfo');
+  cryptoMarket={specs:info.symbols,funding};
   dividendSpecs=info.symbols.filter(s=>s.contractType==='TRADIFI_PERPETUAL'&&s.quoteAsset==='USDT'&&s.underlyingType==='EQUITY');
   const specs=info.symbols.filter(s=>wanted.has(s.symbol)&&s.contractType==='TRADIFI_PERPETUAL'&&s.quoteAsset==='USDT'&&s.underlyingType===binanceUnderlyingType(s.symbol)).map(s=>({...pick(s,['symbol','baseAsset','quoteAsset','underlyingType','contractType','status']),filters:s.filters.filter(f=>['PRICE_FILTER','LOT_SIZE','MARKET_LOT_SIZE','MIN_NOTIONAL'].includes(f.filterType)).map(f=>pick(f,['filterType','tickSize','stepSize','minQty','maxQty','notional']))}));const known=new Set(specs.map(s=>s.symbol));
   const rawSchedule=await read('/fapi/v1/tradingSchedule'),schedule={updateTime:rawSchedule.updateTime,marketSchedules:{EQUITY:rawSchedule.marketSchedules?.EQUITY}},fundingHistory=(await read('/fapi/v1/fundingRate?limit=1000')).filter(s=>known.has(s.symbol));
@@ -31,8 +33,9 @@ async function sample(){
  }
  const known=new Set(meta.info.symbols.map(s=>s.symbol));
  const book=(await read('/fapi/v1/ticker/bookTicker')).filter(s=>known.has(s.symbol));
- let tickers24h=[];try{tickers24h=(await read('/fapi/v1/ticker/24hr')).filter(s=>known.has(s.symbol)).map(s=>pick(s,['symbol','quoteVolume','openTime','closeTime','count']));}catch(e){console.error('24h volume unavailable: '+e.message);}
- const premium=(await read('/fapi/v1/premiumIndex')).filter(s=>known.has(s.symbol)).map(s=>pick(s,['symbol','time','markPrice','indexPrice','lastFundingRate','nextFundingTime']));
+ let tickers24h=[];cryptoMarket.tickers=[];try{cryptoMarket.tickers=await read('/fapi/v1/ticker/24hr');tickers24h=cryptoMarket.tickers.filter(s=>known.has(s.symbol)).map(s=>pick(s,['symbol','quoteVolume','openTime','closeTime','count']));}catch(e){console.error('24h volume unavailable: '+e.message);}
+ cryptoMarket.marks=await read('/fapi/v1/premiumIndex');
+ const premium=cryptoMarket.marks.filter(s=>known.has(s.symbol)).map(s=>pick(s,['symbol','time','markPrice','indexPrice','lastFundingRate','nextFundingTime']));
 
  const depth=await read('/fapi/v1/depth?symbol=CXMTUSDT&limit=100');
  const usdIndex=await read('/fapi/v1/assetIndex?symbol=USDTUSD');
@@ -54,6 +57,7 @@ async function sample(){
   const available=()=>!stopping&&Date.now()<stopAt&&researchBudgetAvailable(governor.diagnostics('binance'));
   researchTask=(async()=>{
    try{await dividendFeed(read,dividendSpecs,available,config.ingestKey);}catch(e){console.warn('Dividend feed '+e.message);}
+   try{await cryptoFeed(read,{...cryptoMarket,fx:spotFx},available,config.ingestKey);}catch(e){console.warn('Crypto feed '+e.message);}
    for(let i=0;i<symbols.length&&available();i++){
     const symbol=symbols[researchCursor++%symbols.length];
     try{
