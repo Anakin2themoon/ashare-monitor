@@ -1,12 +1,15 @@
 "use client";
-import { memo, useEffect, useRef } from "react";
+import { memo, useEffect, useRef, useState } from "react";
+import { MomentumReport, type Backtest } from "./momentum-report";
 import { mountMomentum } from "./momentum-view.mjs";
 import "./momentum-workspace.css";
+import "./momentum-report.css";
 
 export default memo(function MomentumWorkspace() {
+ const [run, setRun] = useState<Backtest>({pool:"NDX100"});
  const root = useRef<HTMLDivElement>(null);
  useEffect(() => {
-  if (root.current) return mountMomentum(root.current);
+  if (root.current) return mountMomentum(root.current, setRun);
  }, []);
  return <div ref={root} className="momentum-workspace">
   <section className="momentum-tape" aria-label="美股基准行情">
@@ -16,12 +19,14 @@ export default memo(function MomentumWorkspace() {
     <div id={"live-"+symbol}>核对最新成交…</div>
    </div>)}
   </section>
+  <MomentumReport run={run}>
+    <label><select aria-label="指数股票池" form="config" name="universe"><option value="NDX100">Nasdaq-100 / QQQ</option><option value="SP500">标普 500 / SPY</option></select></label>
+  </MomentumReport>
   <div className="momentum-layout">
     <aside className="panel momentum-settings" aria-labelledby="settings">
       <h2 id="settings">回测设置</h2>
       <a href="/factor-lab.html">因子研究与月报 ↗</a>
       <form id="config">
-        <label>指数股票池<select name="universe"><option value="NDX100">Nasdaq-100 / QQQ</option><option value="SP500">标普 500 / SPY</option></select></label>
         <label>开始日期<input type="date" name="from" defaultValue="2016-01-01" required /></label>
         <label>截止日期（美东）<input type="date" name="to" required /></label>
         <button className="button" type="button" id="latest">跟随最新收盘</button>
@@ -81,6 +86,7 @@ export default memo(function MomentumWorkspace() {
     <p>快照之后用共同交易日的前复权价格衔接收益，沿用快照末日成分及已核实的变更。2026 年 12 月 2 日 AES、TECH 分别按每股 15、73 美元现金结算。标普 500 于 12 月 2 日以 SN 替换 AES，12 月 4 日以 RKT 替换 TECH。未核实的成分变化不回填。每周因子报告有独立的数据截止日。</p>
     <p>公开快照用成分变更记录重建月末股票池，按代码关联复权收盘价。12−1 窗口从 12 个月前的月末到上一个月末。12 月窗口用同一起点到当月末。股票须具备端点价格和至少 95% 的窗口日线。Nasdaq-100 快照中身份有歧义的 ANSS、SNDK 排除。标普 500 使用逐日成分区间与 SPY 复权价。</p>
     <p>每只目标持股分配扣费后净值的 1/N，空余权重留现金。执行日缺价不成交、不递补。已持股缺价时全额减记并停止该代码的后续交易，作为保守情景。历史成分、复权和退市结算以公开资料为限。</p>
+    <p>月收益按上月末至本月最后可用收盘的扣费净值计算，首月从初始净值 1 起算。月内最大回撤以上月末为起点，逐日更新峰值。因子库月报采用独立的历史股票池和单边 10 bp 成本。</p>
     <p>基准 ETF 从首次执行日收盘归一为 1。夏普以零无风险利率和每年 252 个交易日计算。累计换手按每次买卖成交额除以成交前净值加总。成本与账本金额以初始净值 1 为单位。现金收益为零。</p>
   </details>
  </div>;

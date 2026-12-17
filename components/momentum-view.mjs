@@ -1,6 +1,8 @@
 import {closedDay,livePrice,validateCloses} from '../public/momentum-prices.mjs';
 
-export function mountMomentum(root) {
+import {monthlyLedger} from '../public/momentum-ledger.mjs';
+
+export function mountMomentum(root, update) {
  const get = id => root.querySelector("#"+id);
  const percent = value => value == null ? '—' : (100 * value).toFixed(2) + '%';
  const decimal = (value, digits = 2) => value == null ? '—' : value.toFixed(digits);
@@ -131,7 +133,7 @@ export function mountMomentum(root) {
    event => [event.date,event.ticker,event.type,decimal(event.amount,5),decimal(event.fee,5)]) : [['—','—','无账本记录','—','—']]);
  }
 
- function render(data) {
+ function render(data, config) {
   benchmark = data.universe==='SP500'?'SPY':'QQQ';
   names.benchmark=benchmark+' 买入持有';
   get('benchmark-label').textContent=benchmark;
@@ -160,6 +162,17 @@ export function mountMomentum(root) {
   }));
   chart(days,result.classic.history);
   showAccount();
+  const accounts={momentum:result.momentum,classic:result.classic};
+  if(mining)accounts.walkForward=mining.account;
+  try{
+   const strategies=Object.fromEntries(Object.entries(accounts).map(([key,account])=>[key,{
+    label:key==='walkForward'?'滚动选因子':names[key],
+    months:monthlyLedger(account,config.count),
+   }]));
+   update({pool:data.universe,strategies,cost:config.costBps,local:data.local,warning:data.warning||(!data.local&&following&&data.asOf<closedDay()?'日线待更新':'')});
+  }catch(error){
+   update({pool:data.universe,error:'月度对账失败 · '+error.message});
+  }
   get('results').hidden = false;
   lastRun=data.asOf;
   local=data.local;
@@ -174,8 +187,9 @@ export function mountMomentum(root) {
  function run(localFiles) {
   if (busy) return;
   const values = new FormData(get('config'));
-  const config = {from:values.get('from'),to:following?closedDay():values.get('to'),count:Number(values.get('count')),
+  const config = {monthlyLedger:true,from:values.get('from'),to:following?closedDay():values.get('to'),count:Number(values.get('count')),
    costBps:Number(values.get('costBps')),trend:values.has('trend'),mine:values.has('mine'),universe:values.get('universe')};
+  update({pool:config.universe});
   const status = get('status');
   delete status.dataset.error;
   status.textContent = '正在载入数据并计算回测…';
@@ -188,6 +202,7 @@ export function mountMomentum(root) {
    form.elements.universe.disabled=form.elements.mine.disabled=false;
   };
   const fail = message => {
+   update({pool:config.universe,error:message});
    status.dataset.error = '';
    status.textContent = '回测失败 · '+message;
   };
@@ -196,7 +211,7 @@ export function mountMomentum(root) {
    worker.onmessage = ({data}) => {
     complete();
     if (data.error) fail(data.error);
-    else render(data);
+    else render(data,config);
    };
    worker.onerror = event => {
     worker.terminate();

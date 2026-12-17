@@ -8,6 +8,11 @@ const holidays = new Set(('2026-01-01 2026-01-19 2026-02-16 2026-04-03 2026-05-2
 const early = new Set(['2026-11-27','2026-12-24','2027-11-26']);
 const shift=(date,n)=>new Date(Date.parse(date+'T12:00Z')+86400000*n).toISOString().slice(0,10);
 const trading=date=>![0,6].includes(new Date(date+'T12:00Z').getUTCDay())&&!holidays.has(date);
+export function isPartialMonth(date){
+ let next=shift(date,1);
+ while(!trading(next))next=shift(next,1);
+ return next.slice(0,7)===date.slice(0,7);
+}
 export function closedDay(now=Date.now()){
  const [date,time]=ny.format(now).split(' ');
  let d=time<(early.has(date)?'13:00':'16:00')?shift(date,-1):date;

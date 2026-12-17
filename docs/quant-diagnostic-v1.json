@@ -1,0 +1,666 @@
+{
+  "source": "V0010",
+  "from": "2010-12",
+  "through": "2026-11",
+  "candidates": [
+    "acceleration",
+    "balancedTrim",
+    "classic",
+    "drawdownPenalty",
+    "efficiency",
+    "highMomentumTie",
+    "highProximity",
+    "ma225gap",
+    "ma5to30",
+    "marketAdjusted",
+    "momentum",
+    "multifactor",
+    "quality",
+    "returnContinuity",
+    "risk",
+    "six",
+    "three",
+    "trimFive"
+  ],
+  "hashes": {
+    "public/factor-lab/V0010/snapshot.json": "aa37d276f2f09229a657646ee03f4e161e6c48368da52b2034c8c855cd789573",
+    "outputs/long-horizon/sp500-nav.csv": "01c4138a96c9c646c6b8922afc0f9d5d073fb7ad13c706ae3126e961ca3c78db",
+    "outputs/long-horizon/sp500-cost30.json": "f9300d5874ada59cf7174e300fa3a42b618aa129a18140eb261613342929817e",
+    "outputs/long-horizon/ndx100-nav.csv": "ce4f2a728039f4803041debf9a70f58e0b60d334ac995ad1162654a22e53f6f0",
+    "outputs/long-horizon/ndx100-cost30.json": "865608339b2f2672624fc27033d218805c07e16e9c618674dcf7eaecf16823be"
+  },
+  "pools": {
+    "sp500": {
+      "cases": {
+        "10": {
+          "primary": {
+            "blocks": 12,
+            "size": 16,
+            "splits": 924,
+            "failures": 633,
+            "pbo": 0.685064935064935,
+            "ranks": [
+              0,
+              1,
+              6,
+              9,
+              48,
+              134,
+              129,
+              187,
+              119,
+              97,
+              85,
+              44,
+              30,
+              21,
+              7,
+              4,
+              3,
+              0
+            ]
+          },
+          "sensitivity": {
+            "blocks": 8,
+            "size": 24,
+            "splits": 70,
+            "failures": 48,
+            "pbo": 0.6857142857142857,
+            "ranks": [
+              0,
+              0,
+              1,
+              0,
+              4,
+              10,
+              13,
+              11,
+              9,
+              5,
+              7,
+              4,
+              4,
+              1,
+              1,
+              0,
+              0,
+              0
+            ]
+          },
+          "rolling": {
+            "wins": 5,
+            "folds": [
+              {
+                "trainEnd": "2015-11",
+                "from": "2015-12",
+                "through": "2016-11",
+                "winner": "ma5to30",
+                "ret": -0.006204456442550632,
+                "control": -0.2106295596254515
+              },
+              {
+                "trainEnd": "2016-11",
+                "from": "2016-12",
+                "through": "2017-11",
+                "winner": "ma225gap",
+                "ret": 0.19329133931408982,
+                "control": 0.15127565584957425
+              },
+              {
+                "trainEnd": "2017-11",
+                "from": "2017-12",
+                "through": "2018-11",
+                "winner": "risk",
+                "ret": -0.08597490287471521,
+                "control": -0.10050666930922769
+              },
+              {
+                "trainEnd": "2018-11",
+                "from": "2018-12",
+                "through": "2019-11",
+                "winner": "risk",
+                "ret": -0.10732219548486988,
+                "control": 0.1273841961225728
+              },
+              {
+                "trainEnd": "2019-11",
+                "from": "2019-12",
+                "through": "2020-11",
+                "winner": "trimFive",
+                "ret": -0.0851111643915693,
+                "control": -0.009105910168085929
+              },
+              {
+                "trainEnd": "2020-11",
+                "from": "2020-12",
+                "through": "2021-11",
+                "winner": "balancedTrim",
+                "ret": 0.11320306039085448,
+                "control": 0.1306042067578168
+              },
+              {
+                "trainEnd": "2021-11",
+                "from": "2021-12",
+                "through": "2022-11",
+                "winner": "ma5to30",
+                "ret": -0.3345197127193661,
+                "control": 0.13642103372312242
+              },
+              {
+                "trainEnd": "2022-11",
+                "from": "2022-12",
+                "through": "2023-11",
+                "winner": "marketAdjusted",
+                "ret": 0.0765055438402209,
+                "control": 0.06644271864929996
+              },
+              {
+                "trainEnd": "2023-11",
+                "from": "2023-12",
+                "through": "2024-11",
+                "winner": "returnContinuity",
+                "ret": 0.5716586225823952,
+                "control": 0.2437890201118773
+              },
+              {
+                "trainEnd": "2024-11",
+                "from": "2024-12",
+                "through": "2025-11",
+                "winner": "returnContinuity",
+                "ret": -0.05359384572416637,
+                "control": 0.14066174723666935
+              },
+              {
+                "trainEnd": "2025-11",
+                "from": "2025-12",
+                "through": "2026-11",
+                "winner": "multifactor",
+                "ret": 0.00381920593440066,
+                "control": 0.20941482621439067
+              }
+            ]
+          },
+          "closest": {
+            "r": 0.9766397257337281,
+            "a": "drawdownPenalty",
+            "b": "momentum"
+          }
+        },
+        "30": {
+          "primary": {
+            "blocks": 12,
+            "size": 16,
+            "splits": 924,
+            "failures": 625,
+            "pbo": 0.6764069264069265,
+            "ranks": [
+              0,
+              0,
+              13,
+              10,
+              31,
+              41,
+              87,
+              247,
+              196,
+              121,
+              85,
+              57,
+              22,
+              8,
+              4,
+              0,
+              2,
+              0
+            ]
+          },
+          "sensitivity": {
+            "blocks": 8,
+            "size": 24,
+            "splits": 70,
+            "failures": 49,
+            "pbo": 0.7,
+            "ranks": [
+              0,
+              0,
+              2,
+              0,
+              0,
+              4,
+              13,
+              17,
+              13,
+              5,
+              6,
+              7,
+              1,
+              2,
+              0,
+              0,
+              0,
+              0
+            ]
+          },
+          "rolling": {
+            "wins": 6,
+            "folds": [
+              {
+                "trainEnd": "2015-11",
+                "from": "2015-12",
+                "through": "2016-11",
+                "winner": "ma225gap",
+                "ret": -0.08380313573535314,
+                "control": -0.22711634218140386
+              },
+              {
+                "trainEnd": "2016-11",
+                "from": "2016-12",
+                "through": "2017-11",
+                "winner": "ma225gap",
+                "ret": 0.16792732242231923,
+                "control": 0.131085336326614
+              },
+              {
+                "trainEnd": "2017-11",
+                "from": "2017-12",
+                "through": "2018-11",
+                "winner": "risk",
+                "ret": -0.10644259496267694,
+                "control": -0.1166029577452723
+              },
+              {
+                "trainEnd": "2018-11",
+                "from": "2018-12",
+                "through": "2019-11",
+                "winner": "risk",
+                "ret": -0.12583445812291505,
+                "control": 0.10319679268171766
+              },
+              {
+                "trainEnd": "2019-11",
+                "from": "2019-12",
+                "through": "2020-11",
+                "winner": "trimFive",
+                "ret": -0.10547195030241252,
+                "control": -0.02762771433539346
+              },
+              {
+                "trainEnd": "2020-11",
+                "from": "2020-12",
+                "through": "2021-11",
+                "winner": "balancedTrim",
+                "ret": 0.09704307475086305,
+                "control": 0.11018077562013162
+              },
+              {
+                "trainEnd": "2021-11",
+                "from": "2021-12",
+                "through": "2022-11",
+                "winner": "acceleration",
+                "ret": -0.32666271828828397,
+                "control": 0.11906258676017356
+              },
+              {
+                "trainEnd": "2022-11",
+                "from": "2022-12",
+                "through": "2023-11",
+                "winner": "marketAdjusted",
+                "ret": 0.058538163820907485,
+                "control": 0.04775027131533438
+              },
+              {
+                "trainEnd": "2023-11",
+                "from": "2023-12",
+                "through": "2024-11",
+                "winner": "returnContinuity",
+                "ret": 0.5458478207024982,
+                "control": 0.22149510438981213
+              },
+              {
+                "trainEnd": "2024-11",
+                "from": "2024-12",
+                "through": "2025-11",
+                "winner": "returnContinuity",
+                "ret": -0.07156400220621162,
+                "control": 0.12102035183436977
+              },
+              {
+                "trainEnd": "2025-11",
+                "from": "2025-12",
+                "through": "2026-11",
+                "winner": "returnContinuity",
+                "ret": 0.19797685343997928,
+                "control": 0.19665444133096832
+              }
+            ]
+          },
+          "closest": {
+            "r": 0.9765765546205473,
+            "a": "drawdownPenalty",
+            "b": "momentum"
+          }
+        }
+      },
+      "ic": 0.007499,
+      "coverage": 0.98922,
+      "labels": 202,
+      "status": "归档该配置"
+    },
+    "ndx100": {
+      "cases": {
+        "10": {
+          "primary": {
+            "blocks": 12,
+            "size": 16,
+            "splits": 924,
+            "failures": 345,
+            "pbo": 0.37337662337662336,
+            "ranks": [
+              28,
+              27,
+              17,
+              24,
+              33,
+              50,
+              43,
+              73,
+              50,
+              44,
+              45,
+              62,
+              72,
+              125,
+              96,
+              76,
+              41,
+              18
+            ]
+          },
+          "sensitivity": {
+            "blocks": 8,
+            "size": 24,
+            "splits": 70,
+            "failures": 15,
+            "pbo": 0.21428571428571427,
+            "ranks": [
+              3,
+              2,
+              1,
+              0,
+              1,
+              2,
+              0,
+              3,
+              3,
+              5,
+              8,
+              7,
+              11,
+              13,
+              6,
+              3,
+              2,
+              0
+            ]
+          },
+          "rolling": {
+            "wins": 5,
+            "folds": [
+              {
+                "trainEnd": "2015-11",
+                "from": "2015-12",
+                "through": "2016-11",
+                "winner": "ma225gap",
+                "ret": 0.21965594410196432,
+                "control": 0.16199057201377043
+              },
+              {
+                "trainEnd": "2016-11",
+                "from": "2016-12",
+                "through": "2017-11",
+                "winner": "ma225gap",
+                "ret": 0.4272771300154601,
+                "control": 0.35000827822734215
+              },
+              {
+                "trainEnd": "2017-11",
+                "from": "2017-12",
+                "through": "2018-11",
+                "winner": "quality",
+                "ret": 0.023275163794146625,
+                "control": 0.021690700950192765
+              },
+              {
+                "trainEnd": "2018-11",
+                "from": "2018-12",
+                "through": "2019-11",
+                "winner": "quality",
+                "ret": 0.09782396461055698,
+                "control": 0.15760833179464373
+              },
+              {
+                "trainEnd": "2019-11",
+                "from": "2019-12",
+                "through": "2020-11",
+                "winner": "ma225gap",
+                "ret": 1.2307439880762074,
+                "control": 1.0965877502572043
+              },
+              {
+                "trainEnd": "2020-11",
+                "from": "2020-12",
+                "through": "2021-11",
+                "winner": "ma225gap",
+                "ret": 0.29150019848791797,
+                "control": 0.13633571958974278
+              },
+              {
+                "trainEnd": "2021-11",
+                "from": "2021-12",
+                "through": "2022-11",
+                "winner": "ma225gap",
+                "ret": -0.3658709353284151,
+                "control": -0.3328948990837268
+              },
+              {
+                "trainEnd": "2022-11",
+                "from": "2022-12",
+                "through": "2023-11",
+                "winner": "highMomentumTie",
+                "ret": -0.004923347254625843,
+                "control": 0.041766861216621765
+              },
+              {
+                "trainEnd": "2023-11",
+                "from": "2023-12",
+                "through": "2024-11",
+                "winner": "six",
+                "ret": -0.05979814348405721,
+                "control": 0.31625877104144395
+              },
+              {
+                "trainEnd": "2024-11",
+                "from": "2024-12",
+                "through": "2025-11",
+                "winner": "risk",
+                "ret": 0.05349792570236289,
+                "control": 0.22861594001544017
+              },
+              {
+                "trainEnd": "2025-11",
+                "from": "2025-12",
+                "through": "2026-11",
+                "winner": "ma5to30",
+                "ret": -0.04398202350320002,
+                "control": 0.2536485472250747
+              }
+            ]
+          },
+          "closest": {
+            "r": 0.9927672225011579,
+            "a": "highMomentumTie",
+            "b": "highProximity"
+          }
+        },
+        "30": {
+          "primary": {
+            "blocks": 12,
+            "size": 16,
+            "splits": 924,
+            "failures": 314,
+            "pbo": 0.3398268398268398,
+            "ranks": [
+              1,
+              3,
+              4,
+              10,
+              25,
+              34,
+              77,
+              83,
+              77,
+              59,
+              52,
+              75,
+              87,
+              147,
+              99,
+              62,
+              19,
+              10
+            ]
+          },
+          "sensitivity": {
+            "blocks": 8,
+            "size": 24,
+            "splits": 70,
+            "failures": 15,
+            "pbo": 0.21428571428571427,
+            "ranks": [
+              1,
+              0,
+              0,
+              0,
+              1,
+              2,
+              2,
+              1,
+              8,
+              5,
+              5,
+              8,
+              15,
+              9,
+              10,
+              2,
+              1,
+              0
+            ]
+          },
+          "rolling": {
+            "wins": 5,
+            "folds": [
+              {
+                "trainEnd": "2015-11",
+                "from": "2015-12",
+                "through": "2016-11",
+                "winner": "ma225gap",
+                "ret": 0.1997678447136373,
+                "control": 0.14721650717046786
+              },
+              {
+                "trainEnd": "2016-11",
+                "from": "2016-12",
+                "through": "2017-11",
+                "winner": "ma225gap",
+                "ret": 0.40521920652727994,
+                "control": 0.33093189475926077
+              },
+              {
+                "trainEnd": "2017-11",
+                "from": "2017-12",
+                "through": "2018-11",
+                "winner": "quality",
+                "ret": 0.005866989980205295,
+                "control": 0.008133354188804232
+              },
+              {
+                "trainEnd": "2018-11",
+                "from": "2018-12",
+                "through": "2019-11",
+                "winner": "quality",
+                "ret": 0.0755081847867598,
+                "control": 0.14179359154099624
+              },
+              {
+                "trainEnd": "2019-11",
+                "from": "2019-12",
+                "through": "2020-11",
+                "winner": "ma225gap",
+                "ret": 1.2003861626227503,
+                "control": 1.0639274826088752
+              },
+              {
+                "trainEnd": "2020-11",
+                "from": "2020-12",
+                "through": "2021-11",
+                "winner": "ma225gap",
+                "ret": 0.27098859768784744,
+                "control": 0.12416640969258763
+              },
+              {
+                "trainEnd": "2021-11",
+                "from": "2021-12",
+                "through": "2022-11",
+                "winner": "ma225gap",
+                "ret": -0.3779025952391678,
+                "control": -0.34502511647669754
+              },
+              {
+                "trainEnd": "2022-11",
+                "from": "2022-12",
+                "through": "2023-11",
+                "winner": "highMomentumTie",
+                "ret": -0.035179388047994364,
+                "control": 0.022533703725591048
+              },
+              {
+                "trainEnd": "2023-11",
+                "from": "2023-12",
+                "through": "2024-11",
+                "winner": "six",
+                "ret": -0.08177049521801505,
+                "control": 0.2963532068244952
+              },
+              {
+                "trainEnd": "2024-11",
+                "from": "2024-12",
+                "through": "2025-11",
+                "winner": "risk",
+                "ret": 0.03637497705608417,
+                "control": 0.21251281164464841
+              },
+              {
+                "trainEnd": "2025-11",
+                "from": "2025-12",
+                "through": "2026-11",
+                "winner": "returnContinuity",
+                "ret": 0.35780579738115836,
+                "control": 0.2380961525196601
+              }
+            ]
+          },
+          "closest": {
+            "r": 0.9927814776034503,
+            "a": "highMomentumTie",
+            "b": "highProximity"
+          }
+        }
+      },
+      "ic": 0.017356,
+      "coverage": 0.835362,
+      "labels": 202,
+      "status": "暂缓 · 标签覆盖不足"
+    }
+  }
+}
