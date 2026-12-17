@@ -4,6 +4,7 @@ import {factors,percentiles,rank,runResearch} from '../public/ndx-research.mjs';
 import {summarize} from '../public/t1-replay.mjs';
 import {files,parseDataset} from '../public/ndx-data.mjs';
 import {publishMonthlyLedger} from './monthly-ledger.mjs';
+import {replayStrategies} from './weekly-strategies.mjs';
 import {runCoreComparison} from './run-core-comparison.mjs';
 
 const directory=new URL('../outputs/long-horizon/',import.meta.url);
@@ -76,6 +77,8 @@ const nativeNdx=parseDataset(Object.fromEntries(await Promise.all(Object.entries
  [key,await readFile(new URL(name,native),'utf8')]))));
 const latestNdx=new Map(nativeNdx.dates.map((date,index)=>[date,nativeNdx.membership[index]]));
 const {records:workflowStates}=JSON.parse(await load('stone-states.json'));
+const trials=await readFile(new URL('../outputs/strategy-plan.json',import.meta.url),'utf8')
+ .then(JSON.parse).catch(e=>{if(e.code!=='ENOENT')throw e;return null});
 const results={};
 for(const name of ['sp500','ndx100']){
  const bundle=JSON.parse(gunzipSync(await load(name+'.json.gz')));
@@ -84,6 +87,10 @@ for(const name of ['sp500','ndx100']){
   membership:bundle.membership.map((row,index)=>name==='ndx100'&&latestNdx.has(dates[index])
    ? latestNdx.get(dates[index]):new Set(row)),
   prices:new Map(Object.entries(bundle.prices).map(([key,series])=>[key,Float64Array.from(series,x=>x??NaN)]))};
+ if(trials){
+  const replay=replayStrategies(data,Object.keys(trials));
+  await writeFile(new URL(name+'-trials.json',directory),JSON.stringify(replay));
+ }
  const monthly=study(data);
  await writeFile(new URL(name+'-labels.json',directory),JSON.stringify(monthly.map(({entry,exit,rows})=>({
   entry,exit,coverage:Object.fromEntries(Object.entries(rows).map(([k,v])=>[k,v.labelCoverage]))

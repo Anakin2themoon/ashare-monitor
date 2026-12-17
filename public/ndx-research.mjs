@@ -20,6 +20,7 @@ export const factors = {
  highMomentumTie: {label:'接近 52 周高点 · 同分按 12−1 排序',start:12,skip:0,highLookback:252,tieMomentum:true,researchOnly:true},
  acceleration: {label:'12−1 动量加速度',start:12,skip:1,acceleration:true,researchOnly:true},
  returnContinuity: {label:'12−1 日收益方向连续性',start:12,skip:1,returnContinuity:true,researchOnly:true},
+ downsideScaled: {label:'12−1 动量／下行均方根',start:12,skip:1,downsideScaled:true,researchOnly:true},
  drawdownPenalty: {label:'12−1 动量扣除形成期最大回撤',start:12,skip:1,drawdownPenalty:true,researchOnly:true},
  marketAdjusted: {label:'12−1 动量 · 扣除市场 beta',start:12,skip:1,marketAdjusted:true},
  ma225gap: {label:'价格偏离 MA225',start:12,skip:0,slow:225,fast:1},
@@ -83,6 +84,15 @@ export function rank(data, signal, start, end, breadth, writtenOff, rule, previo
   if (observed < .95 * (signal-start+1)) continue;
   const formationReturn=prices[end]/prices[start]-1;
   let score = formationReturn;
+  if(rule.downsideScaled){
+   let squared=0;
+   for(let day=start+1;day<=end;day++){
+    if(!(prices[day]>0&&prices[day-1]>0)){squared=NaN;break;}
+    squared+=Math.min(0,Math.log(prices[day]/prices[day-1]))**2;
+   }
+   if(!(squared>0))continue;
+   score/=Math.sqrt(squared/(end-start));
+  }
   if(rule.drawdownPenalty){
    let peak=prices[start],loss=0;
    for(let day=start+1;day<=end;day++){
@@ -254,7 +264,9 @@ function simulate(data, decisions, from, through, config, chooseFactor) {
    const {signal, monthEnds, riskOn} = decision;
    const factor = chooseFactor(i);
    const rule = factors[factor];
-   const selection = rank(data, signal, monthEnds.at(-1-rule.start), monthEnds.at(-1-rule.skip),
+   const selection = config.researchRank
+    ? config.researchRank(data,signal,monthEnds,config.count,exclusionsAtSignal,rule)
+    : rank(data, signal, monthEnds.at(-1-rule.start), monthEnds.at(-1-rule.skip),
     config.count*(config.rankBuffer??1), exclusionsAtSignal, rule, monthEnds.at(-2));
    if(config.rankBuffer>1){
     const retained=selection.picks.filter(({ticker})=>account.positions.has(ticker)
@@ -333,6 +345,11 @@ function walkForward(data, decisions, first, last, config, candidates) {
  const start = [...decisions.keys()].find(i=>i-first>trainingDays);
  if (start===undefined || start>=last) return null;
  for (const key of ['six','three','risk']) candidates[key]=simulate(data,decisions,first,last,config,()=>key);
+ if(config.researchCandidate){
+  const key=config.researchCandidate;
+  if(!factors[key]?.researchOnly||Object.hasOwn(candidates,key))throw Error('未登记的研究因子');
+  candidates[key]=simulate(data,decisions,first,last,config,()=>key);
+ }
  const picks = new Map(), audit=[];
  for (const [index,{signal}] of decisions) {
   if (index<start) continue;

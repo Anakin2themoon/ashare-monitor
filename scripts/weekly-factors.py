@@ -171,6 +171,11 @@ def weekly(stage):
     if (new[1:] != entries or read(index) != entries or snap["week"] != WEEK
             or snap["version"] != version or snap["date"] != str(TODAY)):
         raise ValueError("Inconsistent version")
+    review = read(stage / LAB / version / "strategies.json")
+    for pool in ["sp500", "ndx100"]:
+        group = review["pools"][pool][snap["candidate"]]
+        if set(group) != {"momentum", "classic", "walkForward"}:
+            raise ValueError("Missing weekly strategy comparison " + pool)
     run(ROOT, "node", "--test", *sorted(str(p) for p in (ROOT/"tests").glob("*.test.mjs")))
     install(stage, version)
     print(version, snap["status"])

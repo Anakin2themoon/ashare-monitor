@@ -58,7 +58,7 @@ try {
   }
   lines.push('## 下一轮','',next,'','## 复现记录','');
   const inputs=['outputs/long-horizon/sp500.json.gz','outputs/long-horizon/ndx100.json.gz','public/ndx-research.mjs','scripts/run-long-horizon.mjs','scripts/run-core-comparison.mjs','scripts/workflow-allocation.mjs','outputs/long-horizon/stone-states.json','outputs/long-horizon/results.json'];
-  if(experiment.week)inputs.push('scripts/weekly-factors.py','scripts/weekly-review.mjs','scripts/prepare-long-horizon.py','public/t1-replay.mjs','public/stock-cash.mjs','scripts/publish-monthly-targets.mjs','scripts/monthly-ledger.mjs','public/momentum-ledger.mjs','public/monthly-stocks.mjs');
+  if(experiment.week)inputs.push('scripts/weekly-factors.py','scripts/weekly-review.mjs','scripts/weekly-strategies.mjs','outputs/strategy-plan.json','scripts/prepare-long-horizon.py','public/t1-replay.mjs','public/stock-cash.mjs','scripts/publish-monthly-targets.mjs','scripts/monthly-ledger.mjs','public/momentum-ledger.mjs','public/monthly-stocks.mjs');
   const {files}=await import('../public/ndx-data.mjs');
   inputs.push(...Object.values(files).map(name=>'outputs/momentum-data/'+name));
   if(experiment.attachments?.['stone-results.md']) inputs.push('outputs/long-horizon/stone-industries.zip',

@@ -3,6 +3,7 @@ import {readFile,writeFile} from 'node:fs/promises';
 import {join,resolve} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {factors} from '../public/ndx-research.mjs';
+import {strategyReport} from './weekly-strategies.mjs';
 import {monthlyWindows} from '../public/monthly-calendar.mjs';
 
 const read=async path=>JSON.parse(await readFile(path,'utf8'));
@@ -64,6 +65,8 @@ async function main([mode,root,week,date]){
  const index=await read(lab+'/index.json');
  const previous=await read(join(root,lab,index[0].version,'snapshot.json'));
  const registry=previous.registry??{};
+ const past=previous.attachments?.['strategies.json']?await read(join(root,lab,index[0].version,'strategies.json')):null;
+ const planFile='outputs/strategy-plan.json';
  const file='outputs/registration.json';
  if(mode==='register'){
   const queue=await read('docs/factor-experiments/weekly.json');
@@ -74,8 +77,11 @@ async function main([mode,root,week,date]){
   const registration={candidate,family,hypothesis,rule:factors[candidate],registered:prior?.registered??date};
   if(prior)assert.deepEqual(registration,prior,'已登记公式不可改写，请另取因子名');
   await save(file,registration);
+  const plan={...past?.registered};
+  plan[candidate]??=date;
+  await save(planFile,plan);
   await writeFile('outputs/hypothesis.md','# '+date+' · '+(prior?'复核':'预登记')+' · '+factors[candidate].label+
-   '\n\n'+hypothesis+'\n\n首次登记于 '+registration.registered+'。两池独立检验，持有十股，月末信号，下一交易日收盘执行。三个分期至少两期跑赢固定 12−1、30 bp 年化超过 ETF、日频回撤不高于固定动量，才可观察。检查缺价敏感性与 90% 标签覆盖。历史数据仅供回溯验证。\n');
+   '\n\n'+hypothesis+'\n\n首次登记于 '+registration.registered+'。两池独立检验，持有十股，月末信号，下一交易日收盘执行。三个分期至少两期跑赢固定 12−1、30 bp 年化超过 ETF、日频回撤不高于固定动量，才可观察。检查缺价敏感性与 90% 标签覆盖。历史数据仅供回溯验证。三策略实验分别以固定 12−1、固定 12 月、滚动五因子为对照。固定组按原信号和新因子百分位各半，滚动组加入候选并保持 756 日训练窗。\n');
   return;
  }
  assert.equal(mode,'evaluate');
@@ -85,6 +91,8 @@ async function main([mode,root,week,date]){
  const results=await read(long+'/results.json'),sources=await read('outputs/sources.json');
  const targets=await read(lab+'/monthly-targets.json');
  const status={},notes={},tracking={};
+ const plan=await read(planFile),trials={},trialLabels={};
+ assert(plan[key]&&Object.keys(plan).every(k=>registry[k]&&plan[k]<=date));
  const lines=['# 每周分池复核 · '+week,'','| 股票池 | 因子 | 历史筛选 | 分期胜出 | 30 bp 年化减 ETF | 标签覆盖 | 完整前向月 |','|---|---|---|---:|---:|---:|---:|'];
  for(const pool of ['sp500','ndx100']){
   const current=results[pool],end=current.cases.baseline.momentum.last;
@@ -93,6 +101,8 @@ async function main([mode,root,week,date]){
   const {months}=targets.pools[pool],target=checkTargets(months,end);
   const ledgers=await read(lab+'/monthly/'+pool+'.json');
   const labels=await read(long+'/'+pool+'-labels.json'),stress=await read(long+'/'+pool+'-cost30.json');
+  trials[pool]=await read(long+'/'+pool+'-trials.json');
+  trialLabels[pool]=labels;
   const added=labels.filter(l=>l.exit>old&&l.exit<=end).length;
   tracking[pool]={};
   for(const [factor,protocol] of Object.entries(registry)){
@@ -112,11 +122,14 @@ async function main([mode,root,week,date]){
  }
  lines.push('','每个登记因子按月份去重。达到 12 个月后须核验前向超额、回撤、覆盖、三月块重采样与 Holm 校正。历史筛选不自动替换月度组合。');
  await writeFile('outputs/review.md',lines.join('\n')+'\n');
- const attachments={'hypothesis.md':'outputs/hypothesis.md','sources.json':'outputs/sources.json','review.md':'outputs/review.md',
+ const {out,markdown}=strategyReport(trials,trialLabels,plan,past,sources.cutoff);
+ await save('outputs/strategies.json',out);
+ await writeFile('outputs/strategies.md',markdown);
+ const attachments={'strategies.md':'outputs/strategies.md','strategies.json':'outputs/strategies.json','hypothesis.md':'outputs/hypothesis.md','sources.json':'outputs/sources.json','review.md':'outputs/review.md',
   'stone-results.md':lab+'/stone-results.md','monthly-targets.json':lab+'/monthly-targets.json'};
  await save('outputs/experiment.json',{date,week,candidate:key,status,notes,registry,tracking,includeOptimization:true,attachments,
   hypothesis:(repeat?'复核已有假设。':'本周新假设。')+registration.hypothesis+' 共同截止日 '+sources.cutoff+'，标普 '+sources.release+'，纳指源截至 '+sources.ndxThrough+'。'+
-  '[实验登记](hypothesis.md) · [数据版本和校验值](sources.json) · [历次候选](review.md) · [专题复算](stone-results.md) · [月度目标](monthly-targets.json)',
+  '[三策略周评](strategies.md) · [分组明细](strategies.json) · [实验登记](hypothesis.md) · [数据版本和校验值](sources.json) · [历次候选](review.md) · [专题复算](stone-results.md) · [月度目标](monthly-targets.json)',
   next:'每周仅登记一个新假设，按月积累独立证据。保留固定动量对照，历史筛选结果不触发换仓。'});
 }
 if(process.argv[1]&&resolve(process.argv[1])===fileURLToPath(import.meta.url))await main(process.argv.slice(2));
