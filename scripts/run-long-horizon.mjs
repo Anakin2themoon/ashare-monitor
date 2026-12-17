@@ -146,7 +146,7 @@ for(const name of ['sp500','ndx100']){
     ledgers.push({key,label,count,account});
    }
    ledgers.push(...await runCoreComparison(name,data,result,workflowStates[name==='sp500'?'SPY':'QQQ']));
-   await publishMonthlyLedger(name,result,config.count,dynamic,equal,ledgers);
+   await publishMonthlyLedger(name,result,config.count,dynamic,equal,ledgers,data);
    const rows=result.classic.history.map((day,i)=>[day.date,benchmark[i],...keys.map(key=>result.research[key].history[i].nav),result.adaptive.history[i].nav].join(','));
    await writeFile(new URL(name+'-nav.csv',directory),['date,benchmark,'+keys.join(',')+',adaptive',...rows].join('\n'));
   }

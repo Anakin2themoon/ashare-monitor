@@ -1,3 +1,4 @@
+import {stockTape} from './monthly-stocks.mjs';
 import {loadDataset, loadSp500, revision} from './ndx-data.mjs';
 import {runResearch, factors} from './ndx-research.mjs';
 import {closedDay,extendCloses} from './momentum-prices.mjs';
@@ -24,7 +25,10 @@ self.onmessage = async ({data: {config, localFiles, daily}}) => {
   const result = runResearch(dataset, config);
   for (const account of [result.momentum, result.classic]) delete account.positions;
   if (result.mining) delete result.mining.account.positions;
-  self.postMessage({result, source, universe, factors, asOf, warning,local,baseDate:base.dates.at(-1)});
+  const accounts={momentum:result.momentum,classic:result.classic};
+  if(result.mining)accounts.walkForward=result.mining.account;
+  const tape=config.monthlyLedger?stockTape(dataset,accounts):undefined;
+  self.postMessage({result,tape, source, universe, factors, asOf, warning,local,baseDate:base.dates.at(-1)});
  } catch (error) {
   self.postMessage({error: error.message});
  }

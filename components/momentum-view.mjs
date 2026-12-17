@@ -169,7 +169,7 @@ export function mountMomentum(root, update) {
     label:key==='walkForward'?'滚动选因子':names[key],
     months:monthlyLedger(account,config.count),
    }]));
-   update({pool:data.universe,strategies,cost:config.costBps,local:data.local,warning:data.warning||(!data.local&&following&&data.asOf<closedDay()?'日线待更新':'')});
+   update({pool:data.universe,strategies,tape:data.tape,cost:config.costBps,local:data.local,warning:data.warning||(!data.local&&following&&data.asOf<closedDay()?'日线待更新':'')});
   }catch(error){
    update({pool:data.universe,error:'月度对账失败 · '+error.message});
   }
@@ -207,7 +207,7 @@ export function mountMomentum(root, update) {
    status.textContent = '回测失败 · '+message;
   };
   try {
-   worker ??= new Worker('/ndx-worker.mjs',{type:'module'});
+   worker ??= new Worker('/ndx-worker.mjs?v=stocks1',{type:'module'});
    worker.onmessage = ({data}) => {
     complete();
     if (data.error) fail(data.error);
