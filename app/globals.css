@@ -75,3 +75,21 @@
 .stress-track{height:9px;position:relative;background:linear-gradient(to right,#eef1ea 49.4%,#77917e 49.4% 50.6%,#eef1ea 50.6%)}
 .stress-track i{position:absolute;height:100%}
 .settings-modal{overscroll-behavior:contain}
+
+/* Keep the two legs and the exit result together on narrow screens. */
+.cross-monitor .cross-table td small{color:#53694b;font-variant-numeric:tabular-nums}
+.cross-monitor .cross-table th{color:#506747}
+.cross-monitor .cross-table td:first-child>strong{color:var(--ink)}
+.cross-monitor .cross-table td strong.red{color:#a04436}
+.cross-monitor .cross-table td strong.green{color:#146958}
+@media(max-width:800px){
+ .watch-panel .cross-monitor .cross-table{min-width:0;width:100%;display:block}
+ .cross-monitor .cross-table thead{position:absolute;overflow:hidden;clip-path:inset(50%);width:1px;height:1px}
+ .cross-monitor .cross-table tbody{display:block}
+ .cross-monitor .cross-table tr{display:grid;grid-template-columns:1fr 1fr;padding:12px;gap:10px;border-bottom:1px solid var(--line)}
+ .cross-monitor .cross-table td{display:block;padding:0;min-width:0;white-space:normal;border:0;overflow-wrap:anywhere}
+ .cross-monitor .cross-table td:first-child,.cross-monitor .cross-table td:last-child,.cross-monitor .cross-table td:nth-child(4):not(:last-child){grid-column:1/-1}
+ .cross-monitor .cross-table td:nth-child(4):not(:last-child){background:#f4f7ef;padding:8px}
+ .cross-monitor .cross-table td:nth-child(4):not(:last-child)::before{content:'情景净收益  ';color:#53694b}
+ .cross-monitor .cross-controls{padding:10px;gap:8px}
+}
