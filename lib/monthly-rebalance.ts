@@ -31,12 +31,13 @@ function fixedMonth(row:SourceMonth,stocks:Stock[],opening:number,budget:number,
  const cash=net*row.opening.CASH;
  const positions=held.map(s=>{
   const amount=net*s.weight;
+  if(s.ret==null||!Number.isFinite(s.ret))throw Error(row.month+" 持仓收益缺失 "+s.ticker);
   const value=amount*(1+s.ret);
   const sale=complete&&!s.event?value:0;
   const buyFee=rate*amount,sellFee=rate*sale;
   const gross=value-amount;
   return {ticker:s.ticker as string,amount,weight:s.weight as number,entry:s.entry as number,
-   end:s.end as number,until:s.until as string,event:s.event as string|null,ret:s.ret as number,
+   end:s.end as number,until:s.until as string,event:s.event as string|null,ret:s.ret,
    value,sale,buyFee,sellFee,gross,profit:gross-buyFee-sellFee};
  });
  const buy=net*invested,buyFee=rate*buy;
