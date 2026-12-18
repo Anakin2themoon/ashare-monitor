@@ -84,3 +84,12 @@
 
 .rb-reconcile{display:flex;align-items:center;justify-content:space-between;gap:6px 10px;flex-wrap:wrap;margin-top:10px;padding:12px 16px;color:#48604d;background:#eaf0e4;border-radius:6px;font-size:12px}
 @container(max-width:640px){.rb-reconcile{display:grid;grid-template-columns:1fr 1fr;font-size:11px;padding:10px;gap:6px}}
+
+.rb-inputs output{display:flex;align-items:center;height:40px;padding:0 12px;font-size:15px;color:#1b563f;background:#eef4e9;border-radius:5px;font-weight:650}
+.rb-cycle{display:flex;align-items:center;margin:0 0 14px;border:1px solid var(--line);background:white;padding:12px 0;border-radius:8px}
+.rb-cycle>div{flex:1;display:grid;gap:3px;position:relative;padding:0 18px}
+.rb-cycle>div+div{border-left:1px solid var(--line)}
+.rb-cycle>div+div:before{content:'›';position:absolute;color:#738974;left:-6px;top:50%;transform:translateY(-50%);background:white;font-size:20px}
+.rb-cycle b{font-size:16px;color:#1d5742}
+.rb-cycle span{font-size:12px;color:var(--rb-muted)}
+@container(max-width:640px){.rb-cycle>div{padding:0 8px}.rb-cycle b{font-size:12px}.rb-cycle span{font-size:10px}.rb-cycle{align-items:start}}
