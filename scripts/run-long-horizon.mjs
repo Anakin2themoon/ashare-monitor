@@ -1,3 +1,4 @@
+import {reviewedMembers,reviewedPrices} from './weekly-actions.mjs';
 import {readFile,writeFile} from 'node:fs/promises';
 import {gunzipSync} from 'node:zlib';
 import {factors,percentiles,rank,runResearch} from '../public/ndx-research.mjs';
@@ -85,8 +86,9 @@ for(const name of ['sp500','ndx100']){
  const dates=bundle.dates;
  const data={dates,universe:name.toUpperCase(),issuers:bundle.issuers,qqq:bundle.benchmark,
   membership:bundle.membership.map((row,index)=>name==='ndx100'&&latestNdx.has(dates[index])
-   ? latestNdx.get(dates[index]):new Set(row)),
+   ? reviewedMembers(dates[index],latestNdx.get(dates[index])):new Set(row)),
   prices:new Map(Object.entries(bundle.prices).map(([key,series])=>[key,Float64Array.from(series,x=>x??NaN)]))};
+ reviewedPrices(data);
  if(trials){
   const replay=replayStrategies(data,Object.keys(trials));
   await writeFile(new URL(name+'-trials.json',directory),JSON.stringify(replay));

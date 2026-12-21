@@ -1,3 +1,4 @@
+import {reviewedMembers,reviewedPrices} from './weekly-actions.mjs';
 import {readFile,writeFile,rename} from 'node:fs/promises';
 import {gunzipSync} from 'node:zlib';
 import {rank,factors} from '../public/ndx-research.mjs';
@@ -18,7 +19,7 @@ for(const pool of ['sp500','ndx100']){
  const membership=bundle.membership.map((row,i)=>{
   if(pool==='ndx100'&&dates[i]>=native.dates[0]){
    const j=nativeDate.get(dates[i])??(dates[i]>native.dates.at(-1)?native.dates.length-1:null);
-   if(j!=null)return native.membership[j];
+   if(j!=null)return reviewedMembers(dates[i],native.membership[j]);
   }
   return new Set(row);
  });
@@ -57,6 +58,7 @@ for(const pool of ['sp500','ndx100']){
   }
  }
  const data={dates,issuers,membership,prices,qqq:bundle.benchmark,universe:pool.toUpperCase()};
+ reviewedPrices(data);
  const months=windows.filter(w=>w.signal<=last).slice(-12).map(w=>{
   const signal=dates.indexOf(w.signal);
   if(signal<0)throw Error(pool+' 缺少月末 '+w.signal);

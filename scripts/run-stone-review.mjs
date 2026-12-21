@@ -1,3 +1,4 @@
+import {reviewedMembers,reviewedPrices} from './weekly-actions.mjs';
 import {readFile,writeFile,rename} from 'node:fs/promises';
 import {gunzipSync} from 'node:zlib';
 import {runResearch} from '../public/ndx-research.mjs';
@@ -14,8 +15,9 @@ const text=['# STONED TRADER 动量实验明细','','每池持有 12−1 动量�
 for(const [pool,bench] of [['sp500','SPY'],['ndx100','QQQ']]){
  const b=JSON.parse(gunzipSync(await readFile(dir+pool+'.json.gz')));
  const data={dates:b.dates,qqq:b.benchmark,universe:pool.toUpperCase(),issuers:b.issuers,
-  membership:b.membership.map((row,i)=>pool==='ndx100'&&members.has(b.dates[i])?members.get(b.dates[i]):new Set(row)),
+  membership:b.membership.map((row,i)=>pool==='ndx100'&&members.has(b.dates[i])?reviewedMembers(b.dates[i],members.get(b.dates[i])):new Set(row)),
   prices:new Map(Object.entries(b.prices))};
+ reviewedPrices(data);
  const states=records[bench];
  const names=Object.keys(Object.values(states).at(-1));
  const breadthNames=['宽度 MA50 ≥50%','宽度 MA200 ≥50%'];

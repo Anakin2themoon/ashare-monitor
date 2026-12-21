@@ -1,3 +1,4 @@
+import {reviewedPrices} from './weekly-actions.mjs';
 import {readFile,writeFile,rename} from 'node:fs/promises';
 import assert from 'node:assert/strict';
 import {gunzipSync} from 'node:zlib';
@@ -6,6 +7,7 @@ import {runResearch} from '../public/ndx-research.mjs';
 const bundle=JSON.parse(gunzipSync(await readFile('outputs/long-horizon/sp500.json.gz')));
 const data={dates:bundle.dates,qqq:bundle.benchmark,membership:bundle.membership.map(row=>new Set(row)),
  prices:new Map(Object.entries(bundle.prices)),issuers:bundle.issuers,universe:'SP500'};
+ reviewedPrices(data);
 const split=JSON.parse(await readFile('docs/factor-experiments/sndk-2026-11-split.json'));
 const sndk=data.prices.get(split.ticker).slice();
 const anchor=sndk[data.dates.indexOf(split.anchor.date)];
