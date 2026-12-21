@@ -7,7 +7,7 @@ import {vwap} from './spread-engine.ts';
 
 // Use one whole book per leg for both VWAP and capacity. A newer top of book
 // cannot be spliced onto old depth. If it is too thin, report insufficient depth.
-function latestBook(m:Market,now:number):Market {
+export function latestCrossBook(m:Market,now:number):Market {
  const b=m.researchBook;
  if(!b)return m;
  if(m.sourceTime&&m.sourceTime<=now&&m.sourceTime>b.sourceAt&&m.bids.length&&m.asks.length){
@@ -20,7 +20,7 @@ function latestBook(m:Market,now:number):Market {
 // not an assertion that an opening basis is an immediately realizable profit.
 export function calculateCrossVenuePairs(snap:Snapshot,s:Settings,now=Date.now(),liquidity:LiquidityPolicy='legacy'){
  if(liquidity==='visible50'){
-  snap={...snap,markets:snap.markets.map(m=>latestBook(m,now))};
+  snap={...snap,markets:snap.markets.map(m=>latestCrossBook(m,now))};
   s={...s,ttlSeconds:Math.min(s.ttlSeconds,DATA_POLICY.quoteTtlMs/1000)};
  }
  return calculateFundingPairs(snap,s,now,liquidity).filter(p=>p.buy.venue!==p.sell.venue).map(p=>{

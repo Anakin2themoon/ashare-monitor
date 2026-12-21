@@ -77,6 +77,23 @@
 .settings-modal{overscroll-behavior:contain}
 
 /* Keep the two legs and the exit result together on narrow screens. */
+.replay-study{overflow:hidden}
+.replay-body{display:grid;gap:14px;padding:16px}
+.replay-study .panel-heading span,.replay-notice,.replay-heading small{font-size:12px;color:#53694b}
+.replay-checks{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(168px,100%),1fr));gap:8px}
+.replay-checks>div,.replay-heading{display:flex;gap:6px;flex-direction:column;padding:10px 12px;background:#f3f6ed;border-radius:6px}
+.replay-checks small{color:#53694b;font-size:12px}
+.replay-actions,.replay-heading{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.replay-actions label{position:relative;overflow:hidden;cursor:pointer}
+.replay-actions label:focus-within{outline:2px solid #20755e}
+.replay-actions input{position:absolute;inset:0;width:100%;opacity:0;cursor:pointer}
+.replay-notice{margin:0;line-height:1.55}
+.replay-result{display:grid;gap:10px}
+.replay-heading{flex-direction:row;justify-content:space-between}
+.replay-heading small{display:block;margin-top:4px}
+.replay-study summary{font-weight:600;padding:8px 0;cursor:pointer}
+.replay-study .table-scroll{border:1px solid var(--line);margin-bottom:8px;max-height:310px}
+.replay-study .market-table{min-width:560px}
 .cross-monitor .cross-table td small{color:#53694b;font-variant-numeric:tabular-nums}
 .cross-monitor .cross-table th{color:#506747}
 .cross-monitor .cross-table td:first-child>strong{color:var(--ink)}
