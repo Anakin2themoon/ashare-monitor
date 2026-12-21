@@ -23,7 +23,6 @@ import {marketRoute} from '../lib/market-route';
 import {compactVenueWrites,readVenueStorage} from '../lib/venue-storage';
 import {readResponseCache,writeResponseCache} from '../lib/response-cache-storage';
 import {binanceHealthInput,venueHealthInput,collectorHealth} from '../lib/data-health';
-import {GOVERNED_PROVIDERS} from '../scripts/market-request-governor.mjs';
 import {cleanHistoryBatch,historyIsNewer,compactHistoryWrites,readHistorySeries,historyRoute,HISTORY_VENUES} from '../lib/funding-history-storage';
 import {historyPairSummaries} from '../scripts/funding-history/summary.mjs';
 import {MarketStorage,storageFailure,quotaMessage} from '../lib/market-storage';
@@ -121,12 +120,17 @@ export class MarketGovernor extends DurableObject<Cloudflare.Env> {
    if(request.method!=='GET')return new Response('GET only',{status:405});
    return this.publicReads.json('status',async()=>{
    const read=async(name:string,path:string):Promise<any>=>{try{const r=await this.env.MARKET_GOVERNOR!.get(this.env.MARKET_GOVERNOR!.idFromName(name)).fetch('https://internal/'+path);return r.ok?await r.json():null;}catch{return null;}};
-   const [binance,venues,cash,...governors]=await Promise.all([
+   const [binance,venues,cash,crypto,dividends,...governors]=await Promise.all([
     read('binance-public-snapshot-v1','binance/health'),read('extra-venues-v1','venues/health'),read('longbridge-cash-v1','cash'),
-    ...GOVERNED_PROVIDERS.filter(p=>p==='binance'||p==='tencent').map((p:string)=>read(p,'diagnostics?provider='+p))
+    read('crypto-funding-v1','crypto-funding/health'),read('dividends-v1','dividends/health'),
+    read('tencent','diagnostics?provider=tencent')
    ]);
    const health=collectorHealth(binance,venues,cash);
-   return {...health,collectors:health.collectors.filter(c=>c.source==='长桥'||isActiveVenue(c.source)),localGovernors:health.localGovernors.filter(g=>g.provider==='binance'),storage:{binance:binance?.storage,venues:venues?.storage,cash:cash?.storage},governors:governors.filter(Boolean)};
+   const dependentFeeds=[
+    {source:'加密资金费套利',lastUpload:crypto?.at??null,ttlMs:100_000},
+    {source:'分红套利',lastUpload:dividends?.at??null,ttlMs:90_000},
+   ];
+   return {...health,dependentFeeds,collectors:health.collectors.filter(c=>c.source==='长桥'||isActiveVenue(c.source)),localGovernors:health.localGovernors.filter(g=>g.provider==='binance'),storage:{binance:binance?.storage,venues:venues?.storage,cash:cash?.storage},governors:governors.filter(Boolean)};
    });
   }
   if(path==='/venues')return this.ctx.blockConcurrencyWhile(async()=>{
@@ -137,6 +141,11 @@ export class MarketGovernor extends DurableObject<Cloudflare.Env> {
    const meta=await this.marketStore.get<{collectedAt:number}>('venues-meta');if(meta)return Response.json({...await readVenueStorage(meta,key=>this.marketStore.get(key)),storage:this.marketStore.status()},{headers:{'Cache-Control':'no-store'}});const data=await this.marketStore.get<Record<string,unknown>>('venues');return data?Response.json({...data,schemaVersion:2},{headers:{'Cache-Control':'no-store'}}):new Response('Not collected yet',{status:503});
   });
   if(path==='/diagnostics')return Response.json(this.governor.diagnostics(new URL(request.url).searchParams.get('provider')??'binance'),{headers:{'Cache-Control':'no-store'}});
+  if(path==='/dividends/health'||path==='/crypto-funding/health'){
+   const key=path==='/dividends/health'?'dividends':'crypto-funding';
+   const data=await this.marketStore.get<{at:number}>(key);
+   return Response.json({at:data?.at??null},{headers:{'Cache-Control':'no-store'}});
+  }
   if(path==='/dividends'||path==='/crypto-funding')return this.ctx.blockConcurrencyWhile(async()=>{
    const cryptoFeed=path==='/crypto-funding',key=cryptoFeed?'crypto-funding':'dividends';
    const last=await this.marketStore.get<{at:number}>(key);

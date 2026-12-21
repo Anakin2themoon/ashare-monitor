@@ -19,6 +19,13 @@
 .mi-source+.mi-source,.mi-more{border-top:1px solid var(--line)}
 .mi-source p{margin:0 0 10px}
 .mi-collectors{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(205px,100%),1fr));gap:12px 26px}
+.mi-health-card{border:1px solid var(--line);border-radius:8px;padding:12px;min-width:0}
+.mi-health-heading,.mi-health-times>div{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:4px 8px;font-size:12px}
+.mi-health-times{margin:10px 0;display:grid;gap:4px;color:#526657}
+.mi-health-times dd{margin:0;font-weight:550}
+.mi-health-dependencies{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(235px,100%),1fr));gap:10px;margin:12px 0}
+.mi-health-dependencies>div{display:flex;flex-wrap:wrap;gap:4px 12px;border-radius:6px;background:#f3f6ee;padding:10px 12px;font-size:12px}
+.mi-health-dependencies small,.mi-fx-meta{display:block;width:100%;color:#526657}
 .mi-collectors summary{grid-template-columns:1fr auto;padding:2px 0 6px}
 .mi-collectors .mi-track{grid-column:1/-1}
 .mi summary{cursor:pointer}

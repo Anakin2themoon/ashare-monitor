@@ -1,5 +1,6 @@
 import test from 'node:test';import assert from 'node:assert/strict';
-import {validCollectorStatus} from '../lib/collector-status.ts';
+import {collectorState,dependentFeedState,validCollectorStatus} from '../lib/collector-status.ts';
+import {fxHealth} from '../lib/market-data-status.ts';
 import {collectorHealth} from '../lib/data-health.ts';
 import {localCollectorStatus} from '../scripts/local-collector-status.mjs';
 test('Binance failure reports distinguish last successful upload from HTTP 451 and cooldown',()=>{
@@ -13,10 +14,27 @@ test('Binance failure reports distinguish last successful upload from HTTP 451 a
  assert.equal(check().online,false);
  assert.equal(check().lastUpload,state.collectedAt);
  assert.equal(check().lastFailure,state.collectorFailure.observedAt);
+ assert.equal(collectorState(check(),now),'访问受限 · HTTP 451');
+ assert.equal(collectorState(check(),now,true),'上次记录');
  assert.match(check().error??'',/最后上报.*HTTP 451/);
  state.collectedAt=now-1000;
  assert.equal(check().online,true);
  assert.equal(check().retryAt,null);
+ assert.equal(collectorState(check(),now),'上传正常');
+ assert.equal(collectorState(check(),now+92000),'上传过期');
+});
+
+test('healthy transport can publish reference-only FX and can retain stale dependent feeds',()=>{
+ const now=1_000_000;
+ const fx={bid:1,ask:1.0001,receivedAt:now-300,sourceTime:now-300,source:'test'};
+ assert.equal(fxHealth(fx,now),'双边报价有效');
+ assert.equal(fxHealth({...fx,sourceTime:null,referenceOnly:true},now),'仅估值 · 跨币种测算暂停');
+ assert.equal(fxHealth({...fx,sourceTime:now-150001},now),'汇率已过期');
+ assert.equal(fxHealth({...fx,sourceTime:now+1},now),'源时间待核');
+ const feed={source:'分红套利',lastUpload:now-90001,ttlMs:90000};
+ assert.equal(dependentFeedState(feed,now),'快照已过期');
+ assert.equal(dependentFeedState({...feed,lastUpload:now-1},now),'快照已更新');
+ assert.equal(dependentFeedState({...feed,lastUpload:null},now),'暂无快照');
 });
 const response=()=>{let body='';const res={statusCode:200,setHeader:()=>{},end:(s:string)=>{body=s;}};return {res,body:()=>body};};
 test('local diagnostics uses bounded Node transport and preserves upstream failures',async()=>{

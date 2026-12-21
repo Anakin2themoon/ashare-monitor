@@ -7,9 +7,9 @@ export function nextSampleDelay(period,now=Date.now()){return Math.max(1000,peri
 export function sampleDue(observedAt,period,now=Date.now()){return !observedAt||Math.floor(now/period)>Math.floor(observedAt/period);}
 export function referenceInterval(_now=Date.now()){return DATA_POLICY.collectorMs;}
 export const SOURCE_POLICIES=[
- {source:'Binance',transport:'本机批量 REST → 共享存储',quotes:'60秒',funding:'标记/费率60秒；周期、日程与已结算历史60秒',rules:'IP权重动态读取；独立资金费预算100次/5分钟；403与429分别退避'},
+ {source:'Binance',transport:'本机批量 REST → 共享存储',quotes:'60秒',funding:'标记/费率60秒；周期、日程与已结算历史60秒',rules:'IP权重动态读取；资金费请求单独计数；按状态码退避，451 时暂停'},
  {source:'trade.xyz',transport:'A股与美股共用一条公共 WS',quotes:'推送，双所延迟时补查官方盘口，60秒上传',funding:'metaAndAssetCtxs每60秒',rules:'单连接复用；失败指数退避，遵守REST权重与WS订阅限额'},
  {source:'长桥',transport:'单个CLI serve长连接，50只一批串行',quotes:'60秒批量；逐股保留实际成交时间',funding:'不适用；汇率60秒',rules:'盘前/盘中/盘后/夜盘按源时间择新；账户权限缺失不补造'},
  {source:'A股公开参考',transport:'腾讯批量只读快照，所有访问者共享',quotes:'全市场60秒',funding:'不适用',rules:'未公布可依赖的开放API额度；保守调用、失败退避、仅作参考'},
- {source:'USDC/USDT',transport:'Binance 现货公共 REST → 共享存储',quotes:'60秒缓存',funding:'不适用',rules:'与合约价格分别保留源时间；过期阻断跨币种组合'},
+ {source:'USDC/USDT',transport:'Binance 现货；Kraken 估值备用',quotes:'60秒缓存',funding:'不适用',rules:'跨币种测算需有有效源时间；Kraken REST 参考价保留接收时间'},
 ];

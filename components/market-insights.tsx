@@ -2,7 +2,8 @@
 import {useState} from 'react';
 import {ExternalLink, Search} from 'lucide-react';
 import type {Snapshot,Security} from '../lib/market-types';
-import {marketDataStatus} from '../lib/market-data-status';
+import {DATA_POLICY} from '../scripts/data-policy.mjs';
+import {fxHealth,marketDataStatus} from '../lib/market-data-status';
 import DataSourcePolicy from './data-source-policy';
 import './market-insights.css';
 
@@ -19,13 +20,15 @@ const green='#20755e',gold='#d69d47',gray='#a2b0a5';
 function Query({query,setQuery}:{query:string,setQuery:(s:string)=>void}){
  return <label className="mi-search"><Search size={15}/><input type="search" placeholder="名称、代码或平台" aria-label="名称、代码或平台" value={query} onChange={e=>setQuery(e.target.value)}/></label>;
 }
-export function HealthView({snapshot,now,ttl}:{snapshot:Snapshot|null,now:number,ttl:number}){
+export function HealthView({snapshot,now,ttl:configuredTtl}:{snapshot:Snapshot|null,now:number,ttl:number}){
  const [issues,setIssues]=useState(false),[query,setQuery]=useState('');
+ const ttl=Math.min(configuredTtl,DATA_POLICY.quoteTtlMs/1000);
  const sources=snapshot?.health??[],ok=sources.filter(s=>s.ok).length;
  const max=Math.max(1,...sources.map(s=>s.elapsedMs));
  const rows=(snapshot?.markets??[]).map(m=>{
-  const state=m.sourceTime&&m.sourceTime>now?'源时钟异常':marketDataStatus(m,now,ttl);
-  return {m,state,bad:state!=='有效快照'||!!m.error};
+  const state=m.status==='unavailable'&&m.venue==='Binance'&&m.lastVerifiedListingAt?'Binance 报价暂停':
+   m.sourceTime&&m.sourceTime>now?'源时钟异常':marketDataStatus(m,now,ttl);
+  return {m,state,bad:state!=='有效快照'};
  });
  const good=rows.filter(r=>!r.bad).length;
  const stale=rows.filter(r=>r.state==='盘口过期').length;
@@ -33,24 +36,25 @@ export function HealthView({snapshot,now,ttl}:{snapshot:Snapshot|null,now:number
  const fx=snapshot?.fx;
  return <div className="mi">
   <div className="mi-grid">
-   <section className="panel"><h2>行情源响应 <span>{ok} / {sources.length} 正常</span></h2>
+   <section className="panel"><h2>行情源响应 <span>{snapshot?ok+' / '+sources.length+' 请求通过':'读取中'}</span></h2>
     {sources.slice().sort((a,b)=>Number(a.ok)-Number(b.ok)||b.elapsedMs-a.elapsedMs).map(h=><details className="mi-source" key={h.source}>
      <summary><span className={h.ok?'':'mi-warn'}>{h.ok?'':'异常 · '}{h.source}</span><span className="mi-track"><i style={{width:h.elapsedMs/max*100+'%',background:h.ok?green:gold}}/></span><b>{h.elapsedMs} ms</b></summary>
-     <p>{h.detail}</p></details>)}
+     <p>{h.source==='USDC/USDT'?fxHealth(fx??null,now):h.detail}</p></details>)}
     {!sources.length&&<p>等待行情源响应</p>}
    </section>
-   <section className="panel"><h2>有效盘口 <span>快照 {time(snapshot?.at??null)}</span></h2>
+   <section className="panel"><h2>有效盘口 <span>{snapshot?.region==='US'?'美股':'A股 / 港股'} · 快照 {time(snapshot?.at??null)}</span></h2>
     <strong className="mi-number">{percent(good,rows.length)}</strong>
     <Distribution groups={[[ '有效',good,green],['过期',stale,gold],['待核或缺失',rows.length-good-stale,gray]]}/>
     <div className="mi-caption">盘口有效期 {ttl} 秒 · 跨所时差上限 5 秒</div>
-    <div className="mi-caption">USDC / USDT　{fx?<>{fx.bid.toFixed(5)} / {fx.ask.toFixed(5)} · {fx.referenceOnly?'仅参考 ': '源时间 '}{time(fx.referenceOnly?fx.receivedAt:fx.sourceTime)}</>:'缺失 · 已拦截跨币种组合'}</div>
+    <div className="mi-caption">USDC / USDT · {snapshot?fxHealth(fx??null,now):'读取中'}
+    {fx&&<small className="mi-fx-meta">{fx.source} · {fx.bid.toFixed(5)} / {fx.ask.toFixed(5)} · {fx.referenceOnly?'接收':'源时间'} {time(fx.referenceOnly?fx.receivedAt:fx.sourceTime)}</small>}</div>
    </section>
   </div>
-  <DataSourcePolicy/>
+  <DataSourcePolicy now={now}/>
   <section className="panel"><h2>市场明细 <span>{shown.length} / {rows.length}</span></h2>
    <div className="mi-tools"><Query query={query} setQuery={setQuery}/><button className="button" aria-pressed={issues} onClick={()=>setIssues(!issues)}>只看异常 · {rows.length-good}</button></div>
    <div className="table-scroll"><table className="market-table"><thead><tr><th>平台 / 合约</th><th>源时间</th><th>距今</th><th>盘口状态</th></tr></thead>
-    <tbody>{shown.map(({m,bad,state})=><tr key={m.id}><td>{m.venue}<small>{m.symbol}</small></td><td>{time(m.sourceTime)}</td><td>{m.sourceTime&&m.sourceTime<=now?Math.round((now-m.sourceTime)/1000)+' 秒':'—'}</td><td className={bad?'mi-warn':'green'}>{state}{m.status!=='trading'?' · '+m.status:''}{m.error&&<small>{m.error}</small>}</td></tr>)}</tbody></table>
+    <tbody>{shown.map(({m,bad,state})=><tr key={m.id}><td>{m.venue}<small>{m.symbol}</small></td><td>{time(m.sourceTime)}</td><td>{m.sourceTime&&m.sourceTime<=now?Math.round((now-m.sourceTime)/1000)+' 秒':'—'}</td><td className={bad?'mi-warn':'green'}>{state}{m.error&&!m.lastVerifiedListingAt&&<small>{m.error}</small>}</td></tr>)}</tbody></table>
     {!shown.length&&<p>{!snapshot?'正在获取快照':'无匹配市场'}</p>}</div>
    <p>盘口状态仅反映数据质量，账户权限、交易限额和可成交深度需另核。</p>
   </section>
