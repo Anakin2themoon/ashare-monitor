@@ -8,7 +8,7 @@ import { positive, numberOrNull, timestamp, levels, shell, safeBook, loadUsdcRef
 import { getCashSettings,marketStorageHealth } from './market-binding';
 import { loadAlpacaReference } from './alpaca-reference';
 import { loadLongbridgeReference } from './longbridge-reference';
-import { loadBinanceSnapshot } from './binance-snapshot';
+import { loadBinanceSnapshot, withLastBinanceListing } from './binance-snapshot';
 import {loadExtraVenues} from './extra-venues';
 import {venueSymbol} from '../scripts/us-universe.mjs';
 import {DATA_POLICY} from '../scripts/data-policy.mjs';
@@ -64,8 +64,16 @@ async function buildUsSnapshot(segment:Segment):Promise<Snapshot>{
   }if(!ready||data.error)throw Error(data.error??'trade.xyz WS盘口尚未就绪');
  }));
  jobs.push(run('Binance',async()=>{
-  const data=await loadBinanceSnapshot(),{info,book,premium,funding}=data;
-  for(const a of US_SECURITIES.filter(a=>venueSymbol(a.id,'Binance'))){let m=shell(a.id,'Binance',venueSymbol(a.id,'Binance'),'USDT',US_BINANCE);const c=info.symbols?.find((x:Json)=>x.symbol===m.symbol),b=book.find((x:Json)=>x.symbol===m.symbol),p=premium.find((x:Json)=>x.symbol===m.symbol),f=funding.find((x:Json)=>x.symbol===m.symbol);if(!c){markets.push({...m,status:'unlisted',error:'官方目录无此合约'});continue;}if(!b){markets.push({...m,status:'unavailable',error:'已上市，但本轮缺少盘口'});continue;}
+  const assets=US_SECURITIES.filter(a=>venueSymbol(a.id,'Binance'));
+  const data=await loadBinanceSnapshot().catch(error=>{
+   for(const a of assets){
+    const market=shell(a.id,'Binance',venueSymbol(a.id,'Binance'),'USDT',US_BINANCE);
+    markets.push(withLastBinanceListing({...market,error:error instanceof Error?error.message:'Binance 行情不可用'},error));
+   }
+   throw error;
+  });
+  const {info,book,premium,funding}=data;
+  for(const a of assets){let m=shell(a.id,'Binance',venueSymbol(a.id,'Binance'),'USDT',US_BINANCE);const c=info.symbols?.find((x:Json)=>x.symbol===m.symbol),b=book.find((x:Json)=>x.symbol===m.symbol),p=premium.find((x:Json)=>x.symbol===m.symbol),f=funding.find((x:Json)=>x.symbol===m.symbol);if(!c){markets.push({...m,status:'unlisted',error:'官方目录无此合约'});continue;}if(!b){const listed=c.status==='TRADING'&&c.underlyingType==='EQUITY';markets.push({...m,status:listed?'unavailable':'restricted',error:listed?'已上市，但本轮缺少盘口':'官方目录当前不可交易'});continue;}
    m={...m,status:c.status==='TRADING'&&c.underlyingType==='EQUITY'?'trading':'restricted',bids:levels([[b.bidPrice,b.bidQty]],1,true),asks:levels([[b.askPrice,b.askQty]]),sourceTime:timestamp(b.time),receivedAt:Date.now(),mark:positive(p?.markPrice),index:positive(p?.indexPrice),fundingObservedAt:timestamp(p?.time),fundingNext:timestamp(p?.nextFundingTime),fundingKind:'predicted',funding:numberOrNull(p?.lastFundingRate),fundingHours:positive(f?.fundingIntervalHours),priceTick:positive(c.filters?.find((x:Json)=>x.filterType==='PRICE_FILTER')?.tickSize),quantityStep:positive(c.filters?.find((x:Json)=>x.filterType==='LOT_SIZE')?.stepSize),minShares:positive(c.filters?.find((x:Json)=>x.filterType==='LOT_SIZE')?.minQty),minNotional:positive(c.filters?.find((x:Json)=>x.filterType==='MIN_NOTIONAL')?.notional),maxShares:positive(c.filters?.find((x:Json)=>x.filterType==='MARKET_LOT_SIZE')?.maxQty),limitMaxShares:positive(c.filters?.find((x:Json)=>x.filterType==='LOT_SIZE')?.maxQty),error:'仅最优一档可见深度；超出该档的规模按深度不足处理'};markets.push(safeBook(m));
   }
   health.push({source:'Binance公共采集链路',ok:true,elapsedMs:0,at:Date.now(),detail:'本机现有网络 → 官方fapi公共行情 → Cloudflare；一档盘口保留源时间，90秒未上传停止使用'});

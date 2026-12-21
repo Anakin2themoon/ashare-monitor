@@ -8,6 +8,8 @@ const signed=(v:number|null|undefined,d=2)=>v==null?'—':(v>0?'+':'')+n(v,d);
 const cash=(v:number|null|undefined)=>v==null?'缺失':v>0?'收 '+n(v,4)+' U':v<0?'付 '+n(-v,4)+' U':'0 U';
 const clock=(ms:number|null)=>ms?new Date(ms).toLocaleTimeString('zh-CN',{timeZone:'Asia/Shanghai',hour12:false}):'—';
 function QuoteTimes({pair:p}:{pair:CrossVenuePair}){
+ const paused=p.buy.lastVerifiedListingAt?p.buy:p.sell.lastVerifiedListingAt?p.sell:null;
+ if(paused)return <><small>Binance 目录上次核验 {time(paused.lastVerifiedListingAt)}</small><small>Binance 盘口待恢复</small></>;
  return <><small>{p.buy.venue} {clock(p.buy.sourceTime)} · {p.sell.venue} {clock(p.sell.sourceTime)}</small>
   <small>盘口时间差 {n(p.skewMs===null?null:p.skewMs/1000,2)} 秒</small></>;
 }
@@ -49,7 +51,7 @@ export function CrossVenueTable({assets,pairs,allPairs,settings,mode,showAll,onM
     </details>}
    </td></>:<>
    <td>{[p.buy,p.sell].map(m=><small key={m.id}>{m.venue} · {m.quote}<br/>{n(m.bids[0]?.price,4)} / {n(m.asks[0]?.price,4)}</small>)}</td>
-   <td colSpan={2}><strong>{p.reasons[0]??'报价不完整'}</strong><small>仅列原币买一 / 卖一，暂停价差和收益测算</small></td>
+   <td colSpan={2}><strong>{p.buy.lastVerifiedListingAt||p.sell.lastVerifiedListingAt?'Binance 报价暂停':p.reasons[0]??'报价不完整'}</strong><small>仅列可用的原币买一 / 卖一，暂停价差和收益测算</small></td>
    <td><span className="badge amber">待核验</span><small>不参与排名和提醒</small></td>
    </>}
   </tr>;

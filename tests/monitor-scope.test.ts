@@ -1,6 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {monitorScope} from '../lib/monitor-scope.ts';
+import {calculateCrossVenuePairs} from '../lib/cross-venue-engine.ts';
+import {DEFAULT_SETTINGS} from '../lib/market-types.ts';
 import type {Market, Snapshot} from '../lib/market-types.ts';
 
 const leg=(asset:string,xyz=false,patch:Partial<Market>={}):Market=>({
@@ -32,4 +34,16 @@ test('delisting, mismatched symbols, pending mapping, wrong currency, duplicate 
 test('a listed contract temporarily lacking a quote stays visible for diagnosis',()=>{
  const s=fixture([leg('A',false,{status:'unavailable',error:'已上市，但本轮缺少盘口'}),leg('A',true)]);
  assert.equal(monitorScope(s).assets.length,1);
+});
+
+test('an outage leaves only previously verified pairs visible and blocks spread calculations',()=>{
+ const frozen={status:'unavailable',lastVerifiedListingAt:1};
+ const raw=fixture([leg('CXMT',false,frozen),leg('CXMT',true),leg('ZHONGJI',false,frozen),leg('OTHER'),leg('OTHER',true,{status:'unavailable'})]);
+ const scoped=monitorScope(raw);
+ assert.deepEqual(scoped.assets.map(a=>a.id),['CXMT']);
+ const pairs=calculateCrossVenuePairs(scoped,DEFAULT_SETTINGS,raw.at,'visible50');
+ assert.equal(pairs.length,2);
+ assert.ok(pairs.every(pair=>pair.reasons.length&&pair.gapPct===null&&pair.net===null));
+ const resumed=fixture([leg('CXMT',false,{...frozen,status:'delisted'}),leg('CXMT',true)]);
+ assert.equal(monitorScope(resumed).markets.length,0);
 });

@@ -6,7 +6,7 @@ import { localPublicTarget } from '../scripts/public-market-route.mjs';
 import { getMarketBinding,marketStorageHealth } from './market-binding';
 import { GOVERNED_PROVIDERS } from '../scripts/market-request-governor.mjs';
 import { publicMarketHosts } from '../scripts/public-market-route.mjs';
-import { loadBinanceSnapshot,loadBinanceSpotFx } from './binance-snapshot';
+import { loadBinanceSnapshot,loadBinanceSpotFx,withLastBinanceListing } from './binance-snapshot';
 import {zhongjiMarket} from './zhongji-market';
 import {unitreeBinanceMarket} from './unitree-market';
 import {hkCashReference} from './hk-reference';
@@ -102,7 +102,13 @@ async function buildSnapshot():Promise<Snapshot>{
   }));
   jobs.push(run('Binance',async()=>{
     let m=shell('CXMT','Binance','CXMTUSDT','USDT',SOURCES.binance);
-    const data=await loadBinanceSnapshot(),info=data.info,b=data.depth,p=data.premium.find((x:Json)=>x.symbol===m.symbol);
+    const data=await loadBinanceSnapshot().catch(error=>{
+      for(const candidate of [m,shell('UNITREE','Binance','UNITREEUSDT','USDT',SOURCES.binanceUnitree),shell('ZHONGJI','Binance','ZHONGJIUSDT','USDT',SOURCES.binanceZhongji,'pending')]){
+        markets.push(withLastBinanceListing({...candidate,error:error instanceof Error?error.message:'Binance 行情不可用'},error));
+      }
+      throw error;
+    });
+    const {info,depth:b}=data,p=data.premium.find((x:Json)=>x.symbol===m.symbol);
     const spec=info.symbols?.find((s:Json)=>s.symbol===m.symbol);
     if(!spec){markets.push({...m,status:'unlisted',error:'官方目录无此合约'});return;}
     if(!p)throw new Error('Binance标记价格缺失');

@@ -5,8 +5,10 @@ export function monitorScope(snapshot:Snapshot, include:(id:string)=>boolean=()=
  const byAsset=new Map<string,Market[]>();
  for(const m of snapshot.markets){
   if(m.mapping!=='verified')continue;
+  const knownListing=m.venue==='Binance'&&Number.isFinite(m.lastVerifiedListingAt)
+   &&m.lastVerifiedListingAt!>0&&m.lastVerifiedListingAt!<=snapshot.at;
   const listed=m.status==='trading'||m.status==='invalid'||
-   (m.status==='unavailable'&&m.error==='已上市，但本轮缺少盘口');
+   (m.status==='unavailable'&&(knownListing||m.error==='已上市，但本轮缺少盘口'));
   if(!listed)continue;
   const matches=m.venue==='Binance'&&m.symbol===m.asset+'USDT'&&m.quote==='USDT'||
    m.venue==='trade.xyz'&&m.symbol==='xyz:'+m.asset&&m.quote==='USDC';
