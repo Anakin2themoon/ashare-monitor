@@ -13,6 +13,7 @@ export function compactPublicPayload(provider,url,data){
 }
 export function publicMarketUrl(provider,target){
  if(provider==='binance')return binancePublicUrl(target);
+ if(provider==='binance-spot')return target==='/api/v3/ticker/24hr?symbol=USDCUSDT'?'https://data-api.binance.vision'+target:null;
  if(provider==='tencent')return typeof target==='string'&&/^\/q=(?:sh|sz)\d{6}(?:,(?:sh|sz)\d{6}){0,29}$/.test(target)?'https://qt.gtimg.cn'+target:null;
  if(!Object.hasOwn(publicMarketHosts,provider)||typeof target!=='string'||!target.startsWith('/')||target.startsWith('//'))return null;
  let u;try{u=new URL(target,'http://localhost');}catch{return null;}

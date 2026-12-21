@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {MarketRequestGovernor,researchBudgetAvailable,requestPolicy,retryAfterMs} from '../scripts/market-request-governor.mjs';
+import {registerCrypto} from '../scripts/binance-public-route.mjs';
 const path='/fapi/v1/ticker/bookTicker';
 test('all-market volume fetch reserves documented 40 weight and stays within the shared IP budget',()=>{assert.equal(requestPolicy('binance','https://fapi.binance.com/fapi/v1/ticker/24hr').weight,40);});
 function setup(fetcher:any,state:any={}){let now=1000000;const starts:number[]=[];const governor=new MarketRequestGovernor({state,clock:()=>now,sleep:async(ms:number)=>{now+=ms;},fetcher:async(url:any,opts:any)=>{starts.push(now);return fetcher(url,opts);}});return {governor,state,starts,advance:(ms:number)=>{now+=ms;},now:()=>now};}
@@ -42,10 +43,62 @@ test('Retry-After dates, 418 and business rate errors trigger bounded retry beha
  const x=setup(()=>new Response('{}',{status:418}));const a=await x.governor.request('binance',path);assert.equal(a.status,418);assert.equal(a.headers['Retry-After'],'120');
  const m=setup(()=>Response.json({code:510,success:false}));assert.equal((await m.governor.request('mexc','/api/v1/contract/detail')).status,429);
 });
-test('funding requests use an independent conservative five-minute quota',async()=>{
- const state:any={binance:{lastStart:0,until:0,status:0,reason:'',failures:0,events:Array.from({length:100},()=>({at:999999,weight:0,funding:true})),requests:100,weightLimit:1200}};
- const x=setup(()=>{throw new Error('quota must prevent upstream');},state);
- const a=await x.governor.request('binance','/fapi/v1/fundingInfo');assert.equal(a.status,429);assert.equal(JSON.parse(a.body).reason,'local-budget');assert.equal(x.starts.length,0);
+test('funding history quotas are separate, and a local quota cannot block live prices',async()=>{
+ registerCrypto(['BTC']);
+ const state:any={binance:{lastStart:0,until:0,status:0,reason:'',failures:0,events:Array.from({length:249},()=>({at:999999,weight:0,funding:'shared'})),requests:249,weightLimit:1200}};
+ const x=setup(()=>Response.json({ok:true}),state);
+ assert.equal((await x.governor.request('binance','/fapi/v1/fundingRate?symbol=BTCUSDT&limit=100')).status,200);
+ const limited=await x.governor.request('binance','/fapi/v1/fundingInfo');
+ assert.equal(limited.status,429);
+ assert.equal(limited.headers['Retry-After'],'300');
+ assert.equal(x.starts.length,1);
+ assert.equal((await x.governor.request('binance','/fapi/v1/fundingRate?limit=1000')).status,200);
+ assert.equal((await x.governor.request('binance',path)).status,200);
+ assert.equal(state.binance.until,0);
+ state.binance.events.push(...Array.from({length:49},()=>({at:999999,weight:0,funding:'large'})));
+ x.advance(120001);
+ assert.equal((await x.governor.request('binance','/fapi/v1/fundingRate?limit=1000')).status,429);
+ x.advance(180001);
+ assert.equal((await x.governor.request('binance','/fapi/v1/fundingInfo')).status,200);
+});
+
+test('recent upstream weight includes subsequent ticker weights without trusting the ticker header',async()=>{
+ const x=setup((url:string)=>Response.json({ok:true},{headers:{'X-MBX-USED-WEIGHT-1M':url.includes('premiumIndex')?'1180':'0'}}));
+ await x.governor.request('binance','/fapi/v1/premiumIndex');
+ await x.governor.request('binance',path);
+ assert.equal(x.governor.diagnostics('binance').estimatedWeight,1185);
+ assert.equal((await x.governor.request('binance','/fapi/v1/ticker/24hr')).status,429);
+ assert.equal(x.starts.length,2);
+ assert.equal(x.governor.diagnostics('binance').cooling,false);
+ x.advance(60_000);
+ assert.equal((await x.governor.request('binance','/fapi/v1/ticker/24hr')).status,200);
+});
+
+test('public Spot ticker has its own cadence, cost and Retry-After without adding an arbitrary proxy',async()=>{
+ const spot='/api/v3/ticker/24hr?symbol=USDCUSDT';
+ assert.equal(requestPolicy('binance-spot','https://data-api.binance.vision'+spot).weight,2);
+ const x=setup((url:string)=>url.includes('binance.vision')?new Response('{}',{status:429,headers:{'Retry-After':'120'}}):Response.json({ok:true}));
+ assert.equal((await x.governor.request('binance-spot','/api/v3/ticker/24hr')).status,400);
+ assert.equal((await x.governor.request('binance-spot',spot)).headers['Retry-After'],'120');
+ assert.equal((await x.governor.request('binance',path)).status,200);
+ assert.equal((await x.governor.request('binance-spot',spot)).status,429);
+ assert.equal(x.starts.length,2);
+});
+
+test('directory and settled data cache for two minutes while the next live book refreshes',async()=>{
+ const x=setup(()=>Response.json({time:123}));
+ const slow=['/fapi/v1/exchangeInfo','/fapi/v1/fundingInfo','/fapi/v1/fundingRate?limit=1000','/fapi/v1/tradingSchedule'];
+ const first=await Promise.all(slow.map(target=>x.governor.request('binance',target)));
+ await x.governor.request('binance',path);
+ x.advance(60_000);
+ const second=await Promise.all(slow.map(target=>x.governor.request('binance',target)));
+ second.forEach((result,i)=>{
+  assert.equal(result.headers['X-Market-Cache'],'HIT');
+  assert.equal(result.headers['X-Market-Observed-At'],first[i].headers['X-Market-Observed-At']);
+ });
+ assert.equal((await x.governor.request('binance',path)).headers['X-Market-Cache'],'MISS');
+ x.advance(60_000);
+ assert.equal((await x.governor.request('binance',slow[0])).headers['X-Market-Cache'],'MISS');
 });
 test('default fetch wrapper does not call native fetch with a governor receiver',async()=>{
  const original=globalThis.fetch;

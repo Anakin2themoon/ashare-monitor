@@ -1,6 +1,7 @@
 import { publicMarketUrl,compactPublicPayload } from './public-market-route.mjs';
-import {DATA_POLICY,referenceInterval} from './data-policy.mjs';
+import {BINANCE_COLLECTION as BINANCE,DATA_POLICY,referenceInterval} from './data-policy.mjs';
 export const GOVERNED_PROVIDERS=['binance','bitget','mexc','gate','tencent'];
+const fromBinance=provider=>provider==='binance'||provider==='binance-spot';
 export function retryAfterMs(value,now){
  if(!value)return 0;
  if(/^\d+(\.\d+)?$/.test(value))return Math.ceil(Number(value)*1000);
@@ -8,20 +9,60 @@ export function retryAfterMs(value,now){
 }
 export function requestPolicy(provider,url,now=Date.now()){
  const u=new URL(url),p=u.pathname,meta=/\/(exchangeInfo|fundingInfo|fundingRate|tradingSchedule|contracts|detail)$/.test(p);
- const funding=p.endsWith('/fundingInfo')||p.endsWith('/fundingRate');
- const weight=provider!=='binance'?1:funding?0:p.endsWith('/klines')?2:p.endsWith('/24hr')?40:p.endsWith('/bookTicker')?5:p.endsWith('/premiumIndex')?(u.searchParams.has('symbol')?1:10):p.endsWith('/depth')?(['5','10','20','50'].includes(u.searchParams.get('limit'))?2:5):p.endsWith('/tradingSchedule')?5:1;
+ if(provider==='binance-spot')return {interval:BINANCE.requestSpacingMs,ttl:DATA_POLICY.fxMs,weight:2,funding:null};
+ if(provider==='binance')return binancePolicy(u);
  const ttl=provider==='tencent'?referenceInterval(now):p.endsWith('/detail')?DATA_POLICY.staticMs:meta?DATA_POLICY.fundingMs:['gate','mexc'].includes(provider)?DATA_POLICY.collectorMs:DATA_POLICY.snapshotMs;
- return {interval:provider==='mexc'?5000:provider==='tencent'?1000:250,ttl,weight,funding};
+ return {interval:provider==='mexc'?5000:provider==='tencent'?1000:250,ttl,weight:1,funding:null};
+}
+
+function binancePolicy(url){
+ const path=url.pathname,limit=Number(url.searchParams.get('limit')),single=url.searchParams.has('symbol');
+ const policy={interval:BINANCE.requestSpacingMs,ttl:DATA_POLICY.snapshotMs};
+ switch(path){
+  case '/fapi/v1/exchangeInfo': return {...policy,ttl:BINANCE.metadataMs,weight:1,funding:null};
+  case '/fapi/v1/fundingInfo': return {...policy,ttl:BINANCE.metadataMs,weight:0,funding:'shared'};
+  case '/fapi/v1/fundingRate': return {...policy,ttl:BINANCE.supplementalMs,weight:0,funding:limit>200?'large':'shared'};
+  case '/fapi/v1/tradingSchedule': return {...policy,ttl:BINANCE.supplementalMs,weight:5,funding:null};
+  case '/fapi/v1/ticker/24hr': return {...policy,weight:single?1:40,funding:null};
+  case '/fapi/v1/ticker/bookTicker': return {...policy,weight:single?2:5,funding:null};
+  case '/fapi/v1/premiumIndex': return {...policy,weight:single?1:10,funding:null};
+  case '/fapi/v1/assetIndex': return {...policy,weight:single?1:10,funding:null};
+  case '/fapi/v1/openInterest': return {...policy,ttl:BINANCE.openInterestMs,weight:1,funding:null};
+  case '/fapi/v1/depth': return {...policy,weight:limit<=50?2:limit<=100?5:limit<=500?10:20,funding:null};
+  case '/fapi/v1/klines': return {...policy,weight:limit<100?1:limit<500?2:limit<=1000?5:10,funding:null};
+  default: throw Error('Missing Binance weight policy for '+path);
+ }
+}
+
+function binanceUsage(state,now){
+ const recent=state.events.filter(e=>now-e.at>=0&&now-e.at<60_000);
+ const local=recent.reduce((sum,e)=>sum+e.weight,0);
+ const upstream=state.weightHeader;
+ const sameMinute=upstream&&upstream.at<=now&&Math.floor(upstream.at/60_000)===Math.floor(now/60_000);
+ const estimated=sameMinute?upstream.used+recent.filter(e=>e.at>upstream.requestAt).reduce((sum,e)=>sum+e.weight,0):0;
+ return Math.max(local,estimated);
+}
+
+function fundingLimit(group){return Math.floor(BINANCE.fundingLimits[group]*BINANCE.ipBudgetFraction);}
+function fundingEvents(state,group,now){
+ return state.events.filter(e=>now-e.at>=0&&now-e.at<BINANCE.fundingWindowMs&&(e.funding===group||e.funding===true));
 }
 export class MarketRequestGovernor {
- diagnostics(provider){const s=this.state[provider];return s?{provider,requests:s.requests,cacheHits:s.cacheHits??0,lastStart:s.lastStart,retryAt:s.until,status:s.status,reason:s.reason,detail:s.detail??'',evidence:s.evidence??null,weightLimit:s.weightLimit,cooling:s.until>this.clock()}: {provider,requests:0,cacheHits:0,cooling:false};}
+ diagnostics(provider){
+  const s=this.state[provider],now=this.clock();
+  if(!s)return {provider,requests:0,cacheHits:0,cooling:false};
+  return {provider,requests:s.requests,cacheHits:s.cacheHits??0,lastStart:s.lastStart,retryAt:s.until,status:s.status,
+   reason:s.reason,detail:s.detail??'',evidence:s.evidence??null,weightLimit:s.weightLimit,cooling:s.until>now,
+   estimatedWeight:fromBinance(provider)?binanceUsage(s,now):null,
+   fundingRequests:provider==='binance'?{shared:fundingEvents(s,'shared',now).length,large:fundingEvents(s,'large',now).length}:null};
+ }
  constructor({fetcher=(url,options)=>fetch(url,options),clock=Date.now,sleep=ms=>new Promise(r=>setTimeout(r,ms)),state={},save=async(_state)=>{},loadCache=async(_key)=>/** @type {any} */(undefined),saveCache=async(_key,_value)=>{}}={}){
   this.fetcher=fetcher;this.clock=clock;this.sleep=sleep;this.state=state;this.save=save;this.cache=new Map();this.pending=new Map();this.queues=new Map();
   this.loadCache=loadCache;this.saveCache=saveCache;
  }
  async request(provider,target){
   const url=publicMarketUrl(provider,target);
-  if(!GOVERNED_PROVIDERS.includes(provider)||!url)return {status:400,body:JSON.stringify({error:'invalid governed public request'}),headers:{}};
+  if((!GOVERNED_PROVIDERS.includes(provider)&&provider!=='binance-spot')||!url)return {status:400,body:JSON.stringify({error:'invalid governed public request'}),headers:{}};
   const key=url;
   if(this.pending.has(key))return this.pending.get(key);
   const task=(this.queues.get(provider)??Promise.resolve()).catch(()=>{}).then(()=>this.execute(provider,url));
@@ -30,16 +71,23 @@ export class MarketRequestGovernor {
  }
  async execute(provider,url){
   let now=this.clock();const policy=requestPolicy(provider,url,now);
-  const s=this.state[provider]??={lastStart:0,until:0,status:0,reason:'',failures:0,events:[],requests:0,weightLimit:1200};
+  const s=this.state[provider]??={lastStart:0,until:0,status:0,reason:'',failures:0,events:[],requests:0,weightLimit:BINANCE.bootstrapWeightLimit};
   // A host-wide circuit takes precedence over cached values: never serve old
   // prices as recovery after an upstream refusal.
   if(s.until>now)return this.blocked(provider,s,now);
   const cached=this.cache.get(url)??await this.loadCache(url);if(cached&&cached.at<=now&&now-cached.at<policy.ttl){this.cache.set(url,cached);s.cacheHits=(s.cacheHits??0)+1;return {...cached.result,headers:{...cached.result.headers,'X-Market-Cache':'HIT','X-Market-Observed-At':String(cached.at)}};}
   await this.sleep(Math.max(0,s.lastStart+policy.interval-now));now=this.clock();
-  s.events=s.events.filter(e=>now-e.at<300000);
-  const weight=s.events.filter(e=>now-e.at<60000).reduce((sum,e)=>sum+e.weight,0),funding=s.events.filter(e=>e.funding).length;
-  if(provider==='binance'&&(weight+policy.weight>s.weightLimit||policy.funding&&funding>=100)){
-   s.until=now+60000;s.status=429;s.reason='local-budget';await this.save(this.state);return this.blocked(provider,s,now);
+  s.events=s.events.filter(e=>now-e.at<BINANCE.fundingWindowMs);
+  if(fromBinance(provider)){
+   if(policy.funding){
+    const events=fundingEvents(s,policy.funding,now),limit=fundingLimit(policy.funding);
+    if(events.length>=limit){
+     const until=events[events.length-limit].at+BINANCE.fundingWindowMs;
+     return this.blocked(provider,{...s,until,status:429,reason:'local-budget',detail:'资金费 '+policy.funding+' 请求额度'},now);
+    }
+   }
+   if(binanceUsage(s,now)+policy.weight>s.weightLimit)
+    return this.blocked(provider,{...s,until:now+60000,status:429,reason:'local-budget',detail:'IP 请求权重额度'},now);
   }
   s.lastStart=now;s.requests++;s.events.push({at:now,weight:policy.weight,funding:policy.funding});await this.save(this.state);
   let response,body,data;
@@ -64,13 +112,18 @@ export class MarketRequestGovernor {
    s.until=this.clock()+30000;s.status=502;s.reason='invalid-response';await this.save(this.state);return this.blocked(provider,s,this.clock());
   }
   s.failures=0;s.until=0;s.status=0;s.reason='';s.detail='';
-  if(provider==='binance'&&Array.isArray(data.rateLimits)){
+  if(fromBinance(provider)&&Array.isArray(data.rateLimits)){
    const live=data.rateLimits.find(x=>x.rateLimitType==='REQUEST_WEIGHT'&&x.interval==='MINUTE'&&x.intervalNum===1);
-   if(Number(live?.limit)>0)s.weightLimit=Math.min(1200,Math.floor(Number(live.limit)*.5));
+   if(Number(live?.limit)>0)s.weightLimit=Math.min(BINANCE.bootstrapWeightLimit,Math.floor(Number(live.limit)*BINANCE.ipBudgetFraction));
   }
   // bookTicker's X-MBX-USED-WEIGHT-1M is explicitly documented as inaccurate.
-  const used=Number(response.headers.get('x-mbx-used-weight-1m'));
-  if(provider==='binance'&&!url.includes('/bookTicker')&&used>=s.weightLimit){s.until=this.clock()+60000;s.status=429;s.reason='observed-weight';}
+  const rawWeight=response.headers.get('x-mbx-used-weight-1m');
+  const responseAt=this.clock();
+  if(fromBinance(provider)&&!url.includes('/bookTicker')&&rawWeight!==null&&/^\d+$/.test(rawWeight)){
+   const used=Number(rawWeight);
+   s.weightHeader={used,at:responseAt,requestAt:now};
+   if(used>=s.weightLimit){s.until=responseAt+60000;s.status=429;s.reason='observed-weight';}
+  }
   await this.save(this.state);
   if(provider==='mexc')body=JSON.stringify(compactPublicPayload(provider,url,data));
   const result={status:200,body,headers:{'Content-Type':provider==='tencent'?'text/plain; charset=utf-8':'application/json','Cache-Control':'no-store','X-Market-Cache':'MISS','X-Market-Observed-At':String(this.clock()),'X-Market-Upstream-Requests':String(s.requests)}};
@@ -87,6 +140,7 @@ export class MarketRequestGovernor {
 // Ignore bookTicker headers, which can report inaccurate usage.
 export function researchBudgetAvailable(diagnostics,now=Date.now()){
  if(diagnostics.cooling)return false;
+ if(Number.isFinite(diagnostics.estimatedWeight))return diagnostics.estimatedWeight<(diagnostics.weightLimit??BINANCE.bootstrapWeightLimit)*.70;
  const evidence=diagnostics.evidence;
  if(!evidence||now-evidence.at>60000||evidence.path?.includes('/bookTicker'))return true;
  const used=Number(evidence.usedWeight);
