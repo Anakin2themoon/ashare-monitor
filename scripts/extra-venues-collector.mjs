@@ -1,4 +1,5 @@
 import fs from 'node:fs';
+import {refreshPairs,pairSnapshot} from './dividend-pair-feed.mjs';
 import {DATA_POLICY,nextSampleDelay} from './data-policy.mjs';import path from 'node:path';import {fileURLToPath} from 'node:url';
 import {createExpandedVenues} from './expanded-venues.mjs';
 import seedIndex from '../data/paper-index-universe.json' with {type:'json'};
@@ -10,7 +11,20 @@ const pidFile=path.join(dir,'extra-venues-collector.pid');if(fs.existsSync(pidFi
 const expanded=createExpandedVenues({includeGate:false});
 let stopping=false;
 for(const sig of ['SIGTERM','SIGINT'])process.on(sig,()=>{stopping=true;expanded.close();});
+let pairUpload;
+async function publishPairs(){
+ void refreshPairs();
+ const data=await pairSnapshot();
+ if(!Object.keys(data).length)return;
+ const response=await fetch(new URL('/api/dividend-pairs',config.endpoint),{
+  method:'POST',headers:{Authorization:'Bearer '+config.ingestKey,'Content-Type':'application/json'},
+  body:JSON.stringify(data),signal:AbortSignal.timeout(8000)
+ });
+ if(!response.ok)throw Error('HTTP '+response.status);
+ console.log(new Date().toISOString()+' Bitget dividend pairs '+Object.keys(data).length);
+}
 do{
+ if(!pairUpload)pairUpload=publishPairs().catch(error=>console.warn('Bitget dividend pairs '+error.message)).finally(()=>{pairUpload=undefined;});
  indexCache.refresh();
  await expanded.sample();
  const payload={collectedAt:Date.now(),indexUniverse:indexCache.value(),bitget:{specs:[],tickers:[],funding:[]},lighter:{details:[],quotes:{}},xyz:expanded.xyz,collectionStats:{metadata:expanded.diagnostics()}};

@@ -4,6 +4,7 @@ import {CartesianGrid,Line,LineChart,ReferenceArea,ReferenceLine,ResponsiveConta
 import {defaults,symbols,series,MIN,windows,replay,decision,projection,plan,estimates,bookIssue,valid} from '../lib/dividend.mjs';
 import {startVisiblePolling} from '../lib/visible-polling';
 import './dividend-desk.css';
+import DividendPair from './dividend-pair';
 import DividendForecast from './dividend-forecast';
 
 type Options=typeof defaults;
@@ -147,6 +148,7 @@ function Desk(){
  return <div className="dd">
  <div className="dd-row"><div className="dd-switch"><button aria-pressed={!live&&!future} onClick={()=>{setLive(false);setFuture(false);}}>历史回放</button><button aria-pressed={live&&!future} onClick={()=>{setLive(true);setFuture(false);}}>实时基差</button><button aria-pressed={future} onClick={()=>setFuture(true)}>未来分红</button></div>
  <small>{future?'派息日历 · 双向净额':<>{ticker} · {bookIssue(row,now)??'双边盘口 '+time(Math.min(row.b.at,row.x.at),11,19)}</>} · 北京时间</small></div>
+ {future&&<DividendPair now={now}/>}
  {!future&&<><div className="dd-strip">{symbols.map(k=>{
  const data=archive?.[k],book=feed?.rows?.[k];
  const forecast=live?projection(book,now,o,dir):null;

@@ -25,6 +25,12 @@ export default {
   },
   fetch(request: Request, env: Cloudflare.Env, ctx: ExecutionContext<{ CONNECTORS?: ConnectorBinding }>) {
     const pathname=new URL(request.url).pathname;
+    if(pathname==='/api/dividend-pairs'){
+      if(!env.MARKET_GOVERNOR)return new Response('Storage unavailable',{status:503});
+      if(!['GET','POST'].includes(request.method))return new Response('Method not allowed',{status:405});
+      if(request.method==='POST'&&(!env.VENUES_INGEST_KEY||request.headers.get('Authorization')!=='Bearer '+env.VENUES_INGEST_KEY))return new Response('Unauthorized',{status:401});
+      return env.MARKET_GOVERNOR.get(env.MARKET_GOVERNOR.idFromName('dividend-pairs-v1')).fetch(new Request('https://internal/dividend-pairs',{method:request.method,...(request.method==='POST'?{body:request.body,duplex:'half'}:{})} as RequestInit));
+    }
     if(pathname==='/api/binance/stream-shadow'){
       if(request.method!=='GET')return new Response('GET only',{status:405});
       if(!env.MARKET_GOVERNOR)return new Response('Storage unavailable',{status:503});

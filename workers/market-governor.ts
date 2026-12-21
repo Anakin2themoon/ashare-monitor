@@ -1,4 +1,5 @@
 import {validateCrypto} from '../lib/crypto-funding.mjs';
+import {validPairFeed, type PairFeed} from '../lib/dividend-pair';
 import {validateFeed} from '../lib/dividend.mjs';
 import {ACTIVE_VENUES,isActiveVenue} from '../scripts/active-venues.mjs';
 import {runBinanceStreamTrial,type StreamReport} from './binance-stream-shadow';
@@ -56,6 +57,20 @@ export class MarketGovernor extends DurableObject<Cloudflare.Env> {
  private async handle(request:Request):Promise<Response>{
   const url=new URL(request.url);
   const path=url.pathname;
+  if(path==='/dividend-pairs')return this.ctx.blockConcurrencyWhile(async()=>{
+    const last=await this.marketStore.get<PairFeed>('pairs');
+    if(request.method==='POST'){
+      const raw=await request.text();
+      if(raw.length>16000)return new Response('Too large',{status:413});
+      let data:unknown;
+      try{data=JSON.parse(raw);}catch{return new Response('Invalid JSON',{status:400});}
+      if(!validPairFeed(data,Date.now()))return new Response('Invalid snapshot',{status:400});
+      if(Object.entries(data).some(([k,q])=>q.at<=(last?.[k]?.at??0)))return new Response('Out of order',{status:409});
+      await this.marketStore.put({pairs:data});
+      return Response.json({ok:true});
+    }
+    return Response.json(last??{},{headers:{'Cache-Control':'no-store'}});
+  });
   if(path==='/binance-stream-shadow'){
    const key='binance-stream-shadow';
    if(request.method==='GET')return Response.json(await this.ctx.storage.get<StreamReport>(key)??{status:'waiting',runs:[]},{headers:{'Cache-Control':'no-store'}});
