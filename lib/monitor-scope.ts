@@ -8,7 +8,7 @@ function bookReady(m:Market|undefined,at:number){
 }
 
 // Only the spread monitor requires two verified listings. Other views need the full registry.
-export function monitorScope(snapshot:Snapshot, include:(id:string)=>boolean=()=>true):Snapshot {
+function listings(snapshot:Snapshot){
  const byAsset=new Map<string,Market[]>();
  for(const m of snapshot.markets){
   if(m.mapping!=='verified')continue;
@@ -26,6 +26,23 @@ export function monitorScope(snapshot:Snapshot, include:(id:string)=>boolean=()=
   group.push(m);
   byAsset.set(m.asset,group);
  }
+ return byAsset;
+}
+
+// Stock comparisons require a verified contract on either venue, independently.
+export function equityScope(snapshot:Snapshot,include:(id:string)=>boolean=()=>true):Snapshot{
+ const byAsset=listings(snapshot);
+ const markets=snapshot.assets.filter(a=>include(a.id)).flatMap(a=>{
+  const group=byAsset.get(a.id)??[];
+  return group.filter(m=>(m.venue==='Binance'||m.venue==='trade.xyz')&&group.filter(x=>x.venue===m.venue).length===1);
+ });
+ const ids=new Set(markets.map(m=>m.asset));
+ return {...snapshot,markets,assets:snapshot.assets.filter(a=>ids.has(a.id)),
+  aquotes:Object.fromEntries(Object.entries(snapshot.aquotes).filter(([id])=>ids.has(id)))};
+}
+
+export function monitorScope(snapshot:Snapshot, include:(id:string)=>boolean=()=>true):Snapshot {
+ const byAsset=listings(snapshot);
  const chosen=new Map<string,Market[]>();
  for(const [asset,group] of byAsset){
   if(group.length!==new Set(group.map(m=>m.venue)).size)continue;

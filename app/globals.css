@@ -110,3 +110,9 @@
  .cross-monitor .cross-table td:nth-child(4):not(:last-child)::before{content:'情景净收益  ';color:#53694b}
  .cross-monitor .cross-controls{padding:10px;gap:8px}
 }
+
+.market-table.equity-monitor th small{display:block;margin-top:3px;font-size:10px}
+.market-table.equity-monitor td small{color:#64735d;font-size:11px;line-height:1.5}
+.market-table.equity-monitor td.right strong{font-size:14px;white-space:nowrap}
+.market-table.equity-monitor td.right{white-space:nowrap}
+.market-table.equity-monitor .asset-cell strong{display:block;max-width:16ch;overflow-wrap:anywhere}

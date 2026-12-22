@@ -1,3 +1,4 @@
+import {mainlandQuotes} from './longbridge-reference.ts';
 import {enrichFundingResearch} from './funding-research-feed.ts';
 import {marketActivity} from './market-activity.ts';
 import type { AQuote, Health, Level, Market, Snapshot, Venue } from './market-types';
@@ -90,6 +91,7 @@ export function bitgetMarket(asset:string,symbol:string,data:Json):Market|null{
 async function buildSnapshot():Promise<Snapshot>{
   const health:Health[]=[],markets:Market[]=[];let aquotes:Record<string,AQuote>={};let fx:Snapshot['fx']=null;let hkdFx:Snapshot['hkdFx']=null;
   async function run(source:string,fn:()=>Promise<void>){const start=Date.now();try{await fn();health.push({source,ok:true,elapsedMs:Date.now()-start,detail:'本轮请求完成',at:Date.now()});}catch(e){health.push({source,ok:false,elapsedMs:Date.now()-start,detail:e instanceof Error?e.message:'数据不可用',at:Date.now()});}}
+  let mainland:Record<string,AQuote>={};
   const jobs:Promise<void>[]=[];
   jobs.push(run('A股公开参考',async()=>{
     const symbols=SECURITIES.filter(s=>/\.(SH|SZ)$/.test(s.code)).map(s=>s.code.endsWith('.SH')?'sh'+s.code.slice(0,6):'sz'+s.code.slice(0,6));
@@ -111,7 +113,9 @@ async function buildSnapshot():Promise<Snapshot>{
     const binding=getMarketBinding(),local=process.env.NODE_ENV==='development';
     const response=binding&&!local?await binding.get(binding.idFromName('longbridge-cash-v1')).fetch('https://internal/cash'):await fetch(local?'http://127.0.0.1:5173/__local/longbridge-reference':'https://ashare.date/api/longbridge/reference',{signal:AbortSignal.timeout(8000)});
     if(!response.ok)throw Error('长桥港股采集 HTTP '+response.status);
-    const d=hkCashReference(await response.json());if(d.quote)aquotes.ZHONGJI=d.quote;hkdFx=d.fx;if(d.error)throw Error(d.error);
+    const cash=await response.json() as Parameters<typeof mainlandQuotes>[0];
+    mainland=mainlandQuotes(cash,SECURITIES);
+    const d=hkCashReference(cash);if(d.quote)aquotes.ZHONGJI=d.quote;hkdFx=d.fx;if(d.error)throw Error(d.error);
   }));
   jobs.push(run('USDC/USDT',async()=>{fx=await loadUsdcReference();}));
   jobs.push(run('trade.xyz',async()=>{
@@ -156,6 +160,10 @@ async function buildSnapshot():Promise<Snapshot>{
     health.push({source:'Binance公共采集链路',ok:true,elapsedMs:0,at:Date.now(),detail:'本机现有网络 → 官方fapi公共行情 → Cloudflare；60秒采集，源时间保留；无需API Key'});
   }));
   await Promise.all(jobs);
+  for(const [id,q] of Object.entries(mainland)){
+    if(!aquotes[id]||q.sourceTime>=aquotes[id].sourceTime-90_000||q.price===aquotes[id].price)aquotes[id]=q;
+  }
+  health.push({source:'长桥A股',ok:Object.keys(mainland).length>0,elapsedMs:0,at:Date.now(),detail:Object.keys(mainland).length+' 只成交参考，缺失或异价且落后超过90秒时使用腾讯'});
   // Preserve failed sources as visible rows rather than silently dropping a venue.
   const expected:[string,Venue,string,'USDT'|'USDC',string][]=[
     ['UNITREE','Binance','UNITREEUSDT','USDT',SOURCES.binanceUnitree],

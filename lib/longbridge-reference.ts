@@ -1,5 +1,5 @@
 import {DATA_POLICY} from '../scripts/data-policy.mjs';
-import type {AQuote,Health,UsdFx} from './market-types';
+import type {Security,AQuote,Health,UsdFx} from './market-types';
 import {collectedUsdFx} from './usdt-usd-reference.ts';
 import {usSession} from './equity-reference.ts';
 import {latestCashQuote} from './us-cash-reference.ts';
@@ -37,4 +37,18 @@ export async function loadLongbridgeReference(symbols:string[],fetcher:typeof fe
  const active=Number.isFinite(data.collectedAt)&&data.collectedAt<=Date.now()+60000&&Date.now()-data.collectedAt<DATA_POLICY.collectorTtlMs;
  const usdFx=collectedUsdFx(data);
  return {aquotes,usdFx,health:[{source:'长桥全时段正股',ok:active&&count===symbols.length,elapsedMs:Date.now()-start,at:Date.now(),detail:`${count}/${symbols.length}正股参考；${active?'本机授权采集在线':'采集离线或超过90秒未更新'}；各标的时效以成交源时间为准；盘口未用于执行价差`},{source:'USD/USDT市场估值',ok:!!usdFx,elapsedMs:0,at:Date.now(),detail:usdFx?`${usdFx.source} USDT/USD双边报价；1 USDT = ${(usdFx.bid+usdFx.ask)/2} USD；共享已有采集，不增加上游请求`:'汇率缺失、过期或采集离线；自动模式暂停美股偏离，不回退到1美元'}]};
+}
+
+export function mainlandQuotes(payload:{collectedAt:number;cnRows?:unknown},assets:Security[],now=Date.now()){
+ const quotes:Record<string,AQuote>={};
+ if(!Number.isFinite(payload.collectedAt)||payload.collectedAt>now+5000||
+    now-payload.collectedAt>DATA_POLICY.collectorTtlMs||!Array.isArray(payload.cnRows))return quotes;
+ for(const row of payload.cnRows){
+  const asset=assets.find(a=>a.code===row?.symbol&&/\.(SH|SZ)$/.test(a.code));
+  if(!asset||typeof row.timestamp!=='string'||!/(Z|[+-]\d{2}:\d{2})$/.test(row.timestamp))continue;
+  const sourceTime=Date.parse(row.timestamp),price=Number(row.last_done);
+  if(!(sourceTime>0&&sourceTime<=payload.collectedAt+5000&&price>0&&Number.isFinite(price)))continue;
+  quotes[asset.id]={price,sourceTime,receivedAt:payload.collectedAt,bid:null,ask:null,currency:'CNY',priceKind:'trade',source:'长桥证券 · A股成交参考 · 非执行盘口'};
+ }
+ return quotes;
 }

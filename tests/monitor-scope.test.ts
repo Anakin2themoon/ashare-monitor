@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {monitorScope} from '../lib/monitor-scope.ts';
+import {equityScope,monitorScope} from '../lib/monitor-scope.ts';
 import {calculateCrossVenuePairs} from '../lib/cross-venue-engine.ts';
 import {DEFAULT_SETTINGS} from '../lib/market-types.ts';
 import type {Market, Snapshot} from '../lib/market-types.ts';
@@ -65,4 +65,15 @@ test('Bitget replaces a stale Binance leg and shows market difference even when 
   assert.ok(pair.reasons.includes('两所报价相差超过5秒'));
  }
  assert.ok(calculateCrossVenuePairs(scoped,DEFAULT_SETTINGS,now+151000,'visible50').every(p=>p.indicativeGap===null));
+});
+
+test('equity comparisons keep both venues and single listings independently, never substitute Bitget',()=>{
+ const offline=leg('NVDA',false,{status:'unavailable',lastVerifiedListingAt:1});
+ const raw=fixture([leg('CAMBRICON',true),leg('AAPL'),offline,leg('NVDA',true),
+  leg('NVDA',false,{venue:'Bitget'}),leg('UNKNOWN',false,{mapping:'pending'}),leg('TSLA',true,{symbol:'xyz:OTHER'})]);
+ const scope=equityScope(raw);
+ assert.deepEqual(scope.assets.map(a=>a.id),['CAMBRICON','AAPL','NVDA']);
+ assert.deepEqual(scope.markets.map(m=>m.venue),['trade.xyz','Binance','Binance','trade.xyz']);
+ assert.equal(equityScope(raw,id=>id==='NVDA').markets.length,2);
+ assert.equal(scope.markets[2].sourceTime,null);
 });

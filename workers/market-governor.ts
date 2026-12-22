@@ -14,7 +14,7 @@ import { longbridgeQuotes } from '../lib/longbridge-reference';
 import {validateCloses} from '../public/momentum-prices.mjs';
 import momentumSymbols from '../data/momentum-symbols.json';
 import {HK_SYMBOL,validHkdFx} from '../lib/hk-reference';
-import { US_SECURITIES } from '../lib/registry';
+import { SECURITIES, US_SECURITIES } from '../lib/registry';
 import { validateBinanceSnapshot } from '../lib/binance-snapshot';
 import {validateExtraVenues} from '../lib/extra-venues';
 import {getSnapshot} from '../lib/market-feed';
@@ -225,8 +225,11 @@ export class MarketGovernor extends DurableObject<Cloudflare.Env> {
      const previous=await this.marketStore.get<{collectedAt:number}>('cash');
      if(previous&&previous.collectedAt>=data.collectedAt)return new Response('Out of order',{status:409});
      const rows=data.rows.map((r:any)=>({symbol:r.symbol,last_done:r.last_done,timestamp:r.timestamp,pre_market_quote:r.pre_market_quote,post_market_quote:r.post_market_quote,overnight_quote:r.overnight_quote}));
+     const cnRows=Array.isArray(data.cnRows)?data.cnRows.slice(0,SECURITIES.length)
+      .filter((r:any)=>SECURITIES.some(a=>a.code===r?.symbol&&/\.(SH|SZ)$/.test(a.code)))
+      .map((r:any)=>({symbol:r.symbol,timestamp:r.timestamp,last_done:r.last_done})):[];
      const benchmarks=Array.isArray(data.benchmarks)?data.benchmarks.filter((r:any)=>['SPY.US','QQQ.US'].includes(r?.symbol)).slice(0,2):[];
-     await this.marketStore.put({cash:{rows,benchmarks,collectedAt:data.collectedAt,hkdFx:data.hkdFx??null}});return Response.json({ok:true,count:Object.keys(aquotes).length,storage:this.marketStore.status()});
+     await this.marketStore.put({cash:{rows,cnRows,benchmarks,collectedAt:data.collectedAt,hkdFx:data.hkdFx??null}});return Response.json({ok:true,count:Object.keys(aquotes).length,storage:this.marketStore.status()});
     }catch{return new Response('Invalid quotes',{status:400});}
    }
    const data=await this.marketStore.get<Record<string,unknown>>('cash');return data?Response.json({...data,schemaVersion:3,storage:this.marketStore.status()},{headers:{'Cache-Control':'no-store'}}):Response.json({error:'长桥采集尚未上传',schemaVersion:3},{status:503});
