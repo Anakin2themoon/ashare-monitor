@@ -1,4 +1,5 @@
 import fs from 'node:fs';
+import {hyperliquidUsage} from './hyperliquid-requests.mjs';
 import {refreshPairs,pairSnapshot} from './dividend-pair-feed.mjs';
 import {DATA_POLICY,nextSampleDelay} from './data-policy.mjs';import path from 'node:path';import {fileURLToPath} from 'node:url';
 import {createExpandedVenues} from './expanded-venues.mjs';
@@ -27,7 +28,7 @@ do{
  if(!pairUpload)pairUpload=publishPairs().catch(error=>console.warn('Bitget dividend pairs '+error.message)).finally(()=>{pairUpload=undefined;});
  indexCache.refresh();
  await expanded.sample();
- const payload={collectedAt:Date.now(),indexUniverse:indexCache.value(),bitget:{specs:[],tickers:[],funding:[]},lighter:{details:[],quotes:{}},xyz:expanded.xyz,collectionStats:{metadata:expanded.diagnostics()}};
+ const payload={collectedAt:Date.now(),indexUniverse:indexCache.value(),bitget:{specs:[],tickers:[],funding:[]},lighter:{details:[],quotes:{}},xyz:expanded.xyz,collectionStats:{metadata:{...expanded.diagnostics(),hyperliquid:hyperliquidUsage()}}};
  try{const r=await fetch(config.endpoint,{method:'POST',headers:{Authorization:'Bearer '+config.ingestKey,'Content-Type':'application/json'},body:JSON.stringify(payload),signal:AbortSignal.timeout(10000)});if(!r.ok){if(r.status===400)fs.writeFileSync(path.join(dir,'extra-venues-rejected-public.json'),JSON.stringify(payload));throw Error('upload HTTP '+r.status+' '+(await r.text()).slice(0,200));}console.log(new Date().toISOString()+' Hyperliquid XYZ '+Object.keys(expanded.xyz.quotes).length);}catch(e){console.error(e.message);}
  if(!stopping)await new Promise(r=>setTimeout(r,nextSampleDelay(DATA_POLICY.collectorMs)));
 }while(!stopping);

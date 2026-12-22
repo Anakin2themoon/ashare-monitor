@@ -7,6 +7,11 @@ export function retryAfterMs(value,now){
  if(/^\d+(\.\d+)?$/.test(value))return Math.ceil(Number(value)*1000);
  const date=Date.parse(value);return Number.isFinite(date)?Math.max(0,date-now):0;
 }
+export function binanceBanUntil(status, detail, now){
+ if(status!==418)return 0;
+ const expiry=Number(/banned until (\d{13})/i.exec(detail??'')?.[1]);
+ return Number.isSafeInteger(expiry)&&expiry>now?expiry:0;
+}
 export function requestPolicy(provider,url,now=Date.now()){
  const u=new URL(url),p=u.pathname,meta=/\/(exchangeInfo|fundingInfo|fundingRate|tradingSchedule|contracts|detail)$/.test(p);
  if(provider==='binance-spot')return {interval:BINANCE.requestSpacingMs,ttl:DATA_POLICY.fxMs,weight:2,funding:null};
@@ -43,7 +48,7 @@ function binanceUsage(state,now){
  return Math.max(local,estimated);
 }
 
-function fundingLimit(group){return Math.floor(BINANCE.fundingLimits[group]*BINANCE.ipBudgetFraction);}
+function fundingLimit(group){return BINANCE.fundingBudget.collector[group];}
 function fundingEvents(state,group,now){
  return state.events.filter(e=>now-e.at>=0&&now-e.at<BINANCE.fundingWindowMs&&(e.funding===group||e.funding===true));
 }
@@ -79,6 +84,8 @@ export class MarketRequestGovernor {
   await this.sleep(Math.max(0,s.lastStart+policy.interval-now));now=this.clock();
   s.events=s.events.filter(e=>now-e.at<BINANCE.fundingWindowMs);
   if(fromBinance(provider)){
+   const window=policy.funding&&s.fundingCooldowns?.[policy.funding];
+   if(window?.until>now)return this.blocked(provider,window,now);
    if(policy.funding){
     const events=fundingEvents(s,policy.funding,now),limit=fundingLimit(policy.funding);
     if(events.length>=limit){
@@ -103,9 +110,19 @@ export class MarketRequestGovernor {
    s.failures++;
    const base=status===451?86400000:status===403?300000:status===418?120000:status===429?60000:30000;
    const delay=Math.min(status===451?86400000:status===403?3600000:900000,base*2**Math.min(s.failures-1,6));
-   s.until=this.clock()+Math.max(delay,retryAfterMs(response.headers.get('retry-after'),this.clock()));
+   const failureAt=this.clock();
+   const detail=String(data?.msg??data?.message??body??'').replace(/<[^>]*>/g,' ').replace(/\s+/g,' ').slice(0,180);
+   const until=Math.max(failureAt+delay,failureAt+retryAfterMs(response.headers.get('retry-after'),failureAt),binanceBanUntil(status,detail,failureAt));
+   // Binance documents separate endpoint quotas for funding history. A 429
+   // there must not pause unrelated live price reads below the IP weight cap.
+   if(provider==='binance'&&status===429&&policy.funding&&binanceUsage(s,failureAt)<s.weightLimit){
+    const cooldown={...s,until,status,reason:'rate-limit',detail};
+    (s.fundingCooldowns??={})[policy.funding]={until,status,reason:'rate-limit',requests:s.requests,detail};
+    await this.save(this.state);return this.blocked(provider,cooldown,failureAt);
+   }
+   s.until=until;
    s.status=status;s.reason=status===451?'eligibility-restricted':status===403?'access-denied':status===429?'rate-limit':status===418?'ip-ban':'upstream';
-   const detail=String(data?.msg??data?.message??body??'').replace(/<[^>]*>/g,' ').replace(/\s+/g,' ').slice(0,180);s.detail=detail;
+   s.detail=detail;
    await this.save(this.state);return this.blocked(provider,s,this.clock());
   }
   if(provider==='tencent'?!/v_(sh|sz)\d{6}=/.test(body):!data||data.success===false||data.code&&!['00000',0,200].includes(data.code)){

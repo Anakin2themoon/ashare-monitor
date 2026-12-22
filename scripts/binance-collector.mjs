@@ -5,6 +5,7 @@ import {BINANCE_COLLECTION as BINANCE,DATA_POLICY,nextSampleDelay,sampleDue} fro
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {MarketRequestGovernor,requestPolicy,researchBudgetAvailable} from './market-request-governor.mjs';
+import {waitForSourceTime} from './source-time.mjs';
 import {binancePublicUrl} from './binance-public-route.mjs';
 import {BINANCE_SYMBOLS,binanceUnderlyingType} from './binance-symbols.mjs';
 import {pick} from './expanded-venues.mjs';
@@ -25,7 +26,18 @@ const governor=new MarketRequestGovernor({state,save:async data=>{
  fs.renameSync(pendingFile,stateFile);
 }});
 const wanted=new Set(BINANCE_SYMBOLS);
+let archiveRestriction,archiveReadAt=0;
+function checkArchiveRestriction(now){
+ if(now-archiveReadAt>=1000){
+  archiveReadAt=now;
+  try{archiveRestriction=JSON.parse(fs.readFileSync(path.join(runtime,'funding-history','transport.json'),'utf8')).Binance;}
+  catch(error){if(error.code!=='ENOENT')throw error;}
+ }
+ if([418,451].includes(archiveRestriction?.status)&&archiveRestriction.until>now)
+  throw Error('Binance HTTP '+archiveRestriction.status+'（历史采集收到限制），冷却至 '+new Date(archiveRestriction.until).toISOString());
+}
 async function readObserved(target,provider='binance'){
+ if(provider==='binance')checkArchiveRestriction(Date.now());
  const result=await governor.request(provider,target);
  if(result.status!==200){
   const body=JSON.parse(result.body);
@@ -40,6 +52,7 @@ const refreshDue=(at,interval)=>!at||Date.now()-at>=interval-5000;
 let researchCursor=0;
 let dividendSpecs=[],cryptoMarket={};
 let meta=null,stopping=false,researchTask=null,researchAt=0;
+let fundingDirectory=[],fundingDirectoryAt=0;
 let supplemental={scheduleAt:0,historyAt:0};
 const research={depths:{},openInterests:{}};
 
@@ -63,14 +76,20 @@ async function refreshSupplemental(readResearch,known,available){
 async function sample(){
  if(!meta||refreshDue(meta.metaAt,BINANCE.metadataMs)){
   const {value:info,observedAt:directoryAt}=await readObserved('/fapi/v1/exchangeInfo');
-  const {value:funding,observedAt:fundingInfoAt}=await readObserved('/fapi/v1/fundingInfo');
-  cryptoMarket={specs:info.symbols,funding};
+  cryptoMarket.specs=info.symbols;
   dividendSpecs=info.symbols.filter(s=>s.contractType==='TRADIFI_PERPETUAL'&&s.quoteAsset==='USDT'&&s.underlyingType==='EQUITY');
   const specs=info.symbols.filter(s=>wanted.has(s.symbol)&&s.contractType==='TRADIFI_PERPETUAL'&&s.quoteAsset==='USDT'&&s.underlyingType===binanceUnderlyingType(s.symbol)).map(s=>({...pick(s,['symbol','baseAsset','quoteAsset','underlyingType','contractType','status']),filters:s.filters.filter(f=>['PRICE_FILTER','LOT_SIZE','MARKET_LOT_SIZE','MIN_NOTIONAL'].includes(f.filterType)).map(f=>pick(f,['filterType','tickSize','stepSize','minQty','maxQty','notional']))}));
-  const known=new Set(specs.map(s=>s.symbol));
-  meta={info:{rateLimits:info.rateLimits,symbols:specs},funding:funding.filter(s=>known.has(s.symbol)),metaAt:Math.min(directoryAt,fundingInfoAt)};
+  meta={info:{rateLimits:info.rateLimits,symbols:specs},metaAt:directoryAt};
+ }
+ if(refreshDue(fundingDirectoryAt,BINANCE.metadataMs)){
+  try{
+   const {value,observedAt}=await readObserved('/fapi/v1/fundingInfo');
+   fundingDirectory=value;fundingDirectoryAt=observedAt;
+  }catch(error){console.warn('Binance fundingInfo '+error.message);}
  }
  const known=new Set(meta.info.symbols.map(s=>s.symbol));
+ cryptoMarket.funding=Date.now()-fundingDirectoryAt<=180_000?fundingDirectory:[];
+ const funding=cryptoMarket.funding.filter(s=>known.has(s.symbol));
  const book=(await read('/fapi/v1/ticker/bookTicker')).filter(s=>known.has(s.symbol));
  cryptoMarket.marks=await read('/fapi/v1/premiumIndex');
  const premium=cryptoMarket.marks.filter(s=>known.has(s.symbol)).map(s=>pick(s,['symbol','time','markPrice','indexPrice','lastFundingRate','nextFundingTime']));
@@ -86,14 +105,15 @@ async function sample(){
   if(!governor.diagnostics('binance').cooling){
    try{
     const {value:row,observedAt}=await readObserved('/api/v3/ticker/24hr?symbol=USDCUSDT','binance-spot');
-    if(row.symbol==='USDCUSDT'&&row.closeTime>0&&row.closeTime<=Date.now())
-     spotFx={bid:Number(row.bidPrice),ask:Number(row.askPrice),sourceTime:row.closeTime,receivedAt:observedAt,source:'Binance USDC/USDT'};
+    if(row.symbol!=='USDCUSDT')throw Error('汇率标的未匹配');
+    await waitForSourceTime([row.closeTime]);
+    spotFx={bid:Number(row.bidPrice),ask:Number(row.askPrice),sourceTime:row.closeTime,receivedAt:observedAt,source:'Binance USDC/USDT'};
    }catch(e){console.warn('Binance spot FX '+e.message);}
   }
  }
  const diagnostics=governor.diagnostics('binance');
  if(diagnostics.cooling&&diagnostics.status===451)throw Error('Binance HTTP 451 地区或资格限制');
- const data={...meta,...supplemental,spotFx,book,tickers24h,premium,depth,depths:research.depths,openInterests:research.openInterests,usdIndex,collectedAt:Date.now(),transport:'local-official-public',diagnostics};
+ const data={...meta,funding,...supplemental,spotFx,book,tickers24h,premium,depth,depths:research.depths,openInterests:research.openInterests,usdIndex,collectedAt:Date.now(),transport:'local-official-public',diagnostics};
  const r=await fetch(config.endpoint,{method:'POST',headers:{Authorization:'Bearer '+config.ingestKey,'Content-Type':'application/json'},body:JSON.stringify(data),signal:AbortSignal.timeout(12000)});
  if(!r.ok)throw Error('Binance upload HTTP '+r.status);
  const receipt=await r.json();console.log(new Date().toISOString()+' Binance upload '+receipt.count+' contracts');
@@ -133,7 +153,9 @@ async function sample(){
 }
 async function reportFailure(){
  const d=governor.diagnostics('binance');
- const report={kind:'collector-failure',observedAt:Date.now(),status:d.cooling?d.status:null,retryAt:d.cooling?d.retryAt:null};
+ const archivePaused=[418,451].includes(archiveRestriction?.status)&&archiveRestriction.until>Date.now();
+ const report={kind:'collector-failure',observedAt:Date.now(),status:archivePaused?archiveRestriction.status:d.cooling?d.status:null,
+  retryAt:archivePaused?Math.max(archiveRestriction.until,d.cooling?d.retryAt:0):d.cooling?d.retryAt:null};
  const r=await fetch(config.endpoint,{method:'POST',headers:{Authorization:'Bearer '+config.ingestKey,'Content-Type':'application/json'},body:JSON.stringify(report),signal:AbortSignal.timeout(12000)});
  if(!r.ok)throw Error('故障状态上传 HTTP '+r.status);
 }

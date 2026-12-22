@@ -1,5 +1,5 @@
 import {US_MARKETS} from './us-universe.mjs';
-import {retryAfterMs} from './market-request-governor.mjs';
+import {createHyperliquidReader} from './hyperliquid-requests.mjs';
 
 const dual=coin=>['xyz:CXMT','xyz:UNITREE'].includes(coin)||
  (coin.startsWith('xyz:')&&US_MARKETS[coin.slice(4)]?.Binance&&US_MARKETS[coin.slice(4)]?.['trade.xyz']===coin);
@@ -14,29 +14,25 @@ export function acceptXyzBook(quotes,coin,book,now=Date.now()){
  return true;
 }
 
-// Shared collector only. At most 50 l2Book calls (100 weight) per minute,
-// with bounded concurrency and a deadline relative to the minute boundary.
-export function createXyzBookRefresh({fetcher=fetch,clock=Date.now}={}){
- let lastSlot=-1,until=0;
+// One bounded pass per minute, including when the WebSocket is reconnecting.
+export function createXyzBookRefresh({clock=Date.now,read=createHyperliquidReader('books',{clock}).read}={}){
+ let lastSlot=-1;
  return async xyz=>{
   const start=clock(),slot=Math.floor(start/60000),deadline=slot*60000+4800;
-  if(slot===lastSlot||start<until||start>=deadline||xyz.error)return;
+  if(slot===lastSlot||start>=deadline)return;
   lastSlot=slot;
-  const stale=coin=>clock()-(xyz.quotes[coin]?.time??0)>2500;
-  const pending=xyz.specs.filter(s=>!s.isDelisted&&dual(s.name)&&stale(s.name)).map(s=>s.name)
-   .sort((a,b)=>Number(b==='xyz:CXMT'||b==='xyz:UNITREE')-Number(a==='xyz:CXMT'||a==='xyz:UNITREE')).slice(0,50);
+  const age=coin=>clock()-(xyz.quotes[coin]?.time??0);
+  const stale=coin=>age(coin)>(dual(coin)?2500:60_000);
+  const pending=xyz.specs.filter(s=>!s.isDelisted&&stale(s.name)).map(s=>s.name)
+   .sort((a,b)=>Number(!xyz.quotes[b])-Number(!xyz.quotes[a])||
+    Number(dual(b))-Number(dual(a))||age(b)-age(a)).slice(0,60);
   const signal=AbortSignal.timeout(Math.max(1,deadline-clock()));
   async function worker(){
-   while(pending.length&&clock()<deadline&&!signal.aborted&&clock()>=until){
+   while(pending.length&&clock()<deadline&&!signal.aborted){
     const coin=pending.shift();
     if(!stale(coin))continue;
     try{
-     const response=await fetcher('https://api.hyperliquid.xyz/info',{method:'POST',signal,headers:{'Content-Type':'application/json'},body:JSON.stringify({type:'l2Book',coin})});
-     if(!response.ok){
-      until=Math.max(until,clock()+Math.max(response.status===403?300000:60000,retryAfterMs(response.headers.get('retry-after'),clock())));
-      return;
-     }
-     const book=await response.json();
+     const book=await read({type:'l2Book',coin},{signal});
      acceptXyzBook(xyz.quotes,coin,book,clock());
     }catch{ return; } // Preserve the websocket timestamp and let normal freshness checks apply.
    }

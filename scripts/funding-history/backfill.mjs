@@ -1,7 +1,9 @@
 import fs from 'node:fs/promises';import path from 'node:path';import {fileURLToPath} from 'node:url';
 import {retryNetwork,archiveCutoff} from './freshness.mjs';
 import {historyUniverse,registeredHistoryIdentity} from './universe.mjs';import {updateCachedHistory,atomicJson,readJson,cacheKey} from './cache.mjs';import {DAY} from './core.mjs';
-import {retryAfterMs} from '../market-request-governor.mjs';
+import {binanceBanUntil,retryAfterMs} from '../market-request-governor.mjs';
+import {BINANCE_COLLECTION as BINANCE} from '../data-policy.mjs';
+import {createHyperliquidReader} from '../hyperliquid-requests.mjs';
 import {HISTORY_DAYS} from './policy.mjs';
 const root=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'../..'),directory=path.join(root,'.sites-runtime/funding-history');
 const sleep=ms=>new Promise(r=>setTimeout(r,ms)),stateFile=path.join(directory,'transport.json');
@@ -11,20 +13,46 @@ await fs.mkdir(directory,{recursive:true});
 let lock;try{lock=await fs.open(path.join(directory,'backfill.lock'),'wx');await lock.writeFile(JSON.stringify({pid:process.pid,startedAt:Date.now()}));}catch{throw Error('History backfill lock exists; verify its owning process before retrying');}
 try{
  const state=await readJson(stateFile)??{};
+ const hyperliquid=createHyperliquidReader('archive');
+ const checkBinanceCollector=async group=>{
+  const live=(await readJson(path.join(root,'.sites-runtime/binance-governor-state.json')))?.binance;
+  const now=Date.now();
+  const hostUntil=[403,418,429,451].includes(live?.status)?Math.max(live.until??0,binanceBanUntil(live.status,live.detail,now)):0;
+  const until=Math.max(hostUntil,live?.fundingCooldowns?.[group]?.until??0);
+  if(until>now)throw Error('Binance 实时采集冷却至 '+new Date(until).toISOString());
+ };
  let stateSave=Promise.resolve();const saveState=()=>stateSave=stateSave.then(()=>atomicJson(stateFile,state));
  const request=async(venue,spec)=>{
+  if(venue==='trade.xyz')return hyperliquid.read(spec.body,{waitMs:65_000,timeoutMs:12_000});
   const s=state[venue]??={lastAt:0,until:0,requests:0};
+  const group=spec.limit<=200?'shared':'large';
   if(s.until>Date.now())throw Error(venue+' 历史回填冷却至 '+new Date(s.until).toISOString());
-  // Separate low-priority budget: at most 150 incremental Binance history requests/5min,
-  // leaving ample room for the minute collector's current funding metadata.
   const readPage=async()=>{
-  await sleep(Math.max(0,s.lastAt+({Binance:spec.limit<=200?2000:6000,Gate:4000,Bitget:1000,'trade.xyz':1500,Lighter:4000}[venue])-Date.now()));
-  s.lastAt=Date.now();s.requests++;await saveState();
-  return fetch(spec.url,{method:spec.body?'POST':'GET',headers:{Accept:'application/json',...(spec.body?{'Content-Type':'application/json'}:{})},...(spec.body?{body:JSON.stringify(spec.body)}:{}),signal:AbortSignal.timeout(12000)});
+   if(venue==='Binance'){
+    await checkBinanceCollector(group);
+    const spacing=Math.ceil(BINANCE.fundingWindowMs/BINANCE.fundingBudget.archive[group]);
+    await sleep(Math.max(0,(s.lastByGroup?.[group]??s.lastAt)+spacing-Date.now()));
+    await checkBinanceCollector(group);
+    (s.lastByGroup??={})[group]=Date.now();
+   }else{
+    await sleep(Math.max(0,s.lastAt+({Gate:4000,Bitget:1000,Lighter:4000}[venue])-Date.now()));
+   }
+   s.lastAt=Date.now();s.requests++;await saveState();
+   return fetch(spec.url,{headers:{Accept:'application/json'},signal:AbortSignal.timeout(12000)});
   };
   let r;
-  try{r=await retryNetwork(readPage);}catch(e){s.until=Date.now()+60000;await saveState();throw e;}
-  if(!r.ok){s.until=Date.now()+Math.max([403,451,418].includes(r.status)?3600000:60000,retryAfterMs(r.headers.get('retry-after'),Date.now()));await saveState();throw Error(venue+' HTTP '+r.status);}
+  try{r=await retryNetwork(readPage);}catch(e){
+   if(e.message.startsWith('Binance 实时采集冷却至'))throw e;
+   s.status=502;s.until=Date.now()+60000;await saveState();throw e;
+  }
+  if(!r.ok){
+   const now=Date.now(),detail=await r.text().catch(()=>'');
+   const cooldown=r.status===451?86_400_000:r.status===403?300_000:60_000;
+   s.status=r.status;
+   s.until=Math.max(now+cooldown,now+retryAfterMs(r.headers.get('retry-after'),now),binanceBanUntil(r.status,detail,now));
+   await saveState();throw Error(venue+' HTTP '+r.status+'；冷却至 '+new Date(s.until).toISOString());
+  }
+  s.status=0;
   if(venue==='Binance'&&Number(r.headers.get('x-mbx-used-weight-1m'))>=600){s.until=Date.now()+60000;await saveState();}
   let data;try{data=await r.json();}catch{ s.until=Date.now()+60000;await saveState();throw Error(venue+' non-JSON history response'); }
   if(data&&!Array.isArray(data)&&[-1003,429,510].includes(Number(data.code))){s.until=Date.now()+60000;await saveState();throw Error(venue+' funding-history business rate limit');}

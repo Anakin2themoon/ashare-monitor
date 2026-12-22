@@ -45,7 +45,7 @@ test('Retry-After dates, 418 and business rate errors trigger bounded retry beha
 });
 test('funding history quotas are separate, and a local quota cannot block live prices',async()=>{
  registerCrypto(['BTC']);
- const state:any={binance:{lastStart:0,until:0,status:0,reason:'',failures:0,events:Array.from({length:249},()=>({at:999999,weight:0,funding:'shared'})),requests:249,weightLimit:1200}};
+ const state:any={binance:{lastStart:0,until:0,status:0,reason:'',failures:0,events:Array.from({length:124},()=>({at:999999,weight:0,funding:'shared'})),requests:124,weightLimit:1200}};
  const x=setup(()=>Response.json({ok:true}),state);
  assert.equal((await x.governor.request('binance','/fapi/v1/fundingRate?symbol=BTCUSDT&limit=100')).status,200);
  const limited=await x.governor.request('binance','/fapi/v1/fundingInfo');
@@ -55,7 +55,7 @@ test('funding history quotas are separate, and a local quota cannot block live p
  assert.equal((await x.governor.request('binance','/fapi/v1/fundingRate?limit=1000')).status,200);
  assert.equal((await x.governor.request('binance',path)).status,200);
  assert.equal(state.binance.until,0);
- state.binance.events.push(...Array.from({length:49},()=>({at:999999,weight:0,funding:'large'})));
+ state.binance.events.push(...Array.from({length:24},()=>({at:999999,weight:0,funding:'large'})));
  x.advance(120001);
  assert.equal((await x.governor.request('binance','/fapi/v1/fundingRate?limit=1000')).status,429);
  x.advance(180001);
@@ -138,4 +138,18 @@ test('optional depth is capped before it can consume the primary snapshot budget
  assert.equal(researchBudgetAvailable(d,100000),false);
  assert.equal(researchBudgetAvailable(d,160001),true);
  assert.equal(researchBudgetAvailable({...d,cooling:true},160001),false);
+});
+
+test('explicit ban expiry is honored without a Retry-After header',async()=>{
+ const until=1797915775594;
+ const x=setup(()=>Response.json({msg:'IP banned until '+until},{status:418}));
+ await x.governor.request('binance',path);
+ assert.equal(x.governor.diagnostics('binance').retryAt,until);
+});
+test('funding endpoint 429 defers funding while price reads continue below the weight cap',async()=>{
+ const x=setup((url:string)=>url.includes('/fundingInfo')?new Response('{}',{status:429,headers:{'Retry-After':'120'}}):Response.json({ok:true}));
+ await x.governor.request('binance','/fapi/v1/fundingInfo');
+ assert.equal((await x.governor.request('binance',path)).status,200);
+ assert.equal((await x.governor.request('binance','/fapi/v1/fundingInfo')).status,429);
+ assert.equal(x.starts.length,2);
 });

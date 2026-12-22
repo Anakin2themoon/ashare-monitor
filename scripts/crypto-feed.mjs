@@ -1,11 +1,10 @@
 import {HOUR,coinName,minTurnover,topCount,settled,validateCrypto} from '../lib/crypto-funding.mjs';
 import {registerCrypto} from './binance-public-route.mjs';
+import {waitForSourceTime} from './source-time.mjs';
 
-async function hl(body){
- const res=await fetch('https://api.hyperliquid.xyz/info',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body),signal:AbortSignal.timeout(4500)});
- if(!res.ok)throw Error('Hyperliquid HTTP '+res.status);
- return res.json();
-}
+import {createHyperliquidReader} from './hyperliquid-requests.mjs';
+let reader;
+const hl=body=>(reader??=createHyperliquidReader('crypto')).read(body);
 const index=rows=>new Map(rows.map(s=>[s.symbol,s]));
 const number=x=>x==null||x===''?NaN:Number(x);
 const levels=a=>a.slice(0,20).map(l=>[number(l.px??l[0]),number(l.sz??l[1])]);
@@ -53,6 +52,7 @@ export async function cryptoFeed(read,market,available,key){
   try{
    const [b,h]=await Promise.all([read('/fapi/v1/depth?symbol='+coin+'USDT&limit=50'),hl({type:'l2Book',coin})]);
    if(h.coin!==coin)throw Error('Unexpected coin');
+   await waitForSourceTime([b.T,h.time]);
    const row={...r,b:{at:b.T,asks:levels(b.asks),bids:levels(b.bids)},h:{at:h.time,asks:levels(h.levels[1]),bids:levels(h.levels[0])},history:history.get(coin)?.data??[]};
    if(!validateCrypto({at:Date.now(),shared,rows:[row]}))throw Error('invalid timestamps or specs');
    out.push(row);
