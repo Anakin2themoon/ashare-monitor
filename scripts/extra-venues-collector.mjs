@@ -1,4 +1,5 @@
 import fs from 'node:fs';
+import {acceptXyzBook} from './xyz-book-refresh.mjs';
 import {hyperliquidUsage} from './hyperliquid-requests.mjs';
 import {refreshPairs,pairSnapshot} from './dividend-pair-feed.mjs';
 import {DATA_POLICY,nextSampleDelay} from './data-policy.mjs';import path from 'node:path';import {fileURLToPath} from 'node:url';
@@ -10,6 +11,20 @@ const indexCache=createPaperIndexCache(dir,seedIndex);
 if(config.endpoint!=='https://ashare.date/api/venues/snapshot'||config.ingestKey?.length<32)throw Error('Invalid collector configuration');
 const pidFile=path.join(dir,'extra-venues-collector.pid');if(fs.existsSync(pidFile)){try{process.kill(Number(fs.readFileSync(pidFile,'utf8')),0);process.exit(0);}catch{}}fs.writeFileSync(pidFile,String(process.pid));process.on('exit',()=>{try{if(fs.readFileSync(pidFile,'utf8')===String(process.pid))fs.unlinkSync(pidFile);}catch{}});
 const expanded=createExpandedVenues({includeGate:false});
+async function seedPreviousBooks(){
+ try{
+  const response=await fetch(config.endpoint,{signal:AbortSignal.timeout(4000)});
+  if(!response.ok)return;
+  const {xyz,collectedAt}=await response.json();
+  const now=Date.now();
+  if(!(collectedAt<=now&&now-collectedAt<=DATA_POLICY.collectorTtlMs))return;
+  for(const [coin,quote] of Object.entries(xyz?.quotes??{})){
+   if(Number.isSafeInteger(quote?.time)&&now-quote.time<=DATA_POLICY.quoteTtlMs)
+    acceptXyzBook(expanded.xyz.quotes,coin,{...quote,coin},now);
+  }
+ }catch(error){console.warn('Hyperliquid snapshot warmup '+error.message);}
+}
+await seedPreviousBooks();
 let stopping=false;
 for(const sig of ['SIGTERM','SIGINT'])process.on(sig,()=>{stopping=true;expanded.close();});
 let pairUpload;
