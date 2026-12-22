@@ -3,7 +3,7 @@ import {pairLevels,type LiquidityPolicy} from './spread-engine.ts';
 import {DATA_POLICY} from '../scripts/data-policy.mjs';
 import type {Market,Settings,Snapshot} from './market-types';
 import {calculateFundingPairs,settlementCount} from './funding-engine.ts';
-import {vwap} from './spread-engine.ts';
+import {vwap, marketMid} from './spread-engine.ts';
 
 // Use one whole book per leg for both VWAP and capacity. A newer top of book
 // cannot be spliced onto old depth. If it is too thin, report insufficient depth.
@@ -29,6 +29,12 @@ export function calculateCrossVenuePairs(snap:Snapshot,s:Settings,now=Date.now()
   const usesFx=[p.buy,p.sell].some(m=>m.quote==='USDC');
   if(usesFx&&snap.fx?.referenceOnly)reasons.push('参考汇率不可用于开仓');
   if([p.buy.sourceTime,p.sell.sourceTime,usesFx?snap.fx?.sourceTime:null].some(t=>t!=null&&t>now))reasons.push('报价源时间晚于测算时刻');
+  const cex=p.buy.venue==='trade.xyz'?p.sell:p.buy;
+  const dex=cex===p.buy?p.sell:p.buy;
+  const freshMid=(m:Market)=>m.mapping==='verified'&&m.sourceTime!==null&&m.sourceTime<=now&&
+    now-m.sourceTime<=Math.min(s.ttlSeconds*1000,DATA_POLICY.quoteTtlMs)?marketMid(m,snap,now):null;
+  const cexMid=freshMid(cex),dexMid=freshMid(dex);
+  const indicativeGap=cexMid!==null&&dexMid!==null&&dex.venue==='trade.xyz'?(cexMid/dexMid-1)*100:null;
   const skewMs=p.buy.sourceTime&&p.sell.sourceTime?Math.abs(p.buy.sourceTime-p.sell.sourceTime):null;
   const fx=(m:Market,receipt:boolean)=>m.quote==='USDT'?1:snap.fx?(receipt?snap.fx.bid:snap.fx.ask):null;
   const leg=(m:Market,isLong:boolean)=>{
@@ -68,7 +74,7 @@ export function calculateCrossVenuePairs(snap:Snapshot,s:Settings,now=Date.now()
   const netApr=hourly!==null&&carryCosts!==null&&p.totalNotional!==null&&p.totalNotional>0?(hourly*8760-carryCosts)/p.totalNotional:null;
   const neededFunding=carryCosts;
   const roundTrip=spread!==null&&fees!==null?-spread-fees:null;
-  return {...p,skewMs,roundTrip,fees,funding,net,hourly,longLeg,shortLeg,closingBasis,spread,carryCosts,carryNet,stressFunding,stressNet,stressCarryNet,maxClosingBasis,maxClosingBps,carryBreakEvenHours,netApr,neededFunding,reasons:[...new Set(reasons)]};
+  return {...p,skewMs,indicativeGap,cexMid,dexMid,roundTrip,fees,funding,net,hourly,longLeg,shortLeg,closingBasis,spread,carryCosts,carryNet,stressFunding,stressNet,stressCarryNet,maxClosingBasis,maxClosingBps,carryBreakEvenHours,netApr,neededFunding,reasons:[...new Set(reasons)]};
  }).sort((a,b)=>(a.reasons.length?1:0)-(b.reasons.length?1:0)||(b.net??-Infinity)-(a.net??-Infinity));
 }
 export type CrossVenuePair=ReturnType<typeof calculateCrossVenuePairs>[number];

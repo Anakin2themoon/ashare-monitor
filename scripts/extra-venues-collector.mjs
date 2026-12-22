@@ -1,4 +1,5 @@
 import fs from 'node:fs';
+import {createBitgetMonitor} from './bitget-monitor-feed.mjs';
 import {acceptXyzBook} from './xyz-book-refresh.mjs';
 import {hyperliquidUsage} from './hyperliquid-requests.mjs';
 import {refreshPairs,pairSnapshot} from './dividend-pair-feed.mjs';
@@ -11,6 +12,7 @@ const indexCache=createPaperIndexCache(dir,seedIndex);
 if(config.endpoint!=='https://ashare.date/api/venues/snapshot'||config.ingestKey?.length<32)throw Error('Invalid collector configuration');
 const pidFile=path.join(dir,'extra-venues-collector.pid');if(fs.existsSync(pidFile)){try{process.kill(Number(fs.readFileSync(pidFile,'utf8')),0);process.exit(0);}catch{}}fs.writeFileSync(pidFile,String(process.pid));process.on('exit',()=>{try{if(fs.readFileSync(pidFile,'utf8')===String(process.pid))fs.unlinkSync(pidFile);}catch{}});
 const expanded=createExpandedVenues({includeGate:false});
+const bitgetMonitor=createBitgetMonitor();
 async function seedPreviousBooks(){
  try{
   const response=await fetch(config.endpoint,{signal:AbortSignal.timeout(4000)});
@@ -48,8 +50,8 @@ async function publishPairs(){
 do{
  if(!pairUpload)pairUpload=publishPairs().catch(error=>console.warn('Bitget dividend pairs '+error.message)).finally(()=>{pairUpload=undefined;});
  indexCache.refresh();
- await expanded.sample();
- const payload={collectedAt:Date.now(),indexUniverse:indexCache.value(),bitget:{specs:[],tickers:[],funding:[]},lighter:{details:[],quotes:{}},xyz:expanded.xyz,collectionStats:{metadata:{...expanded.diagnostics(),hyperliquid:hyperliquidUsage()}}};
+ const [,bitget]=await Promise.all([expanded.sample(),bitgetMonitor.sample()]);
+ const payload={collectedAt:Date.now(),indexUniverse:indexCache.value(),bitget,lighter:{details:[],quotes:{}},xyz:expanded.xyz,collectionStats:{metadata:{...expanded.diagnostics(),...bitgetMonitor.diagnostics(),hyperliquid:hyperliquidUsage()}}};
  if(!expanded.xyz.observedAt){
   console.warn('Hyperliquid XYZ warmup; preserve the last venue snapshot');
  }else try{const r=await fetch(config.endpoint,{method:'POST',headers:{Authorization:'Bearer '+config.ingestKey,'Content-Type':'application/json'},body:JSON.stringify(payload),signal:AbortSignal.timeout(10000)});if(!r.ok){if(r.status===400)fs.writeFileSync(path.join(dir,'extra-venues-rejected-public.json'),JSON.stringify(payload));throw Error('upload HTTP '+r.status+' '+(await r.text()).slice(0,200));}console.log(new Date().toISOString()+' Hyperliquid XYZ '+Object.keys(expanded.xyz.quotes).length);}catch(e){console.error(e.message);}

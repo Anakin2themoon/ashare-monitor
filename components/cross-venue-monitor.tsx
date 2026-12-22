@@ -8,18 +8,21 @@ const signed=(v:number|null|undefined,d=2)=>v==null?'—':(v>0?'+':'')+n(v,d);
 const cash=(v:number|null|undefined)=>v==null?'缺失':v>0?'收 '+n(v,4)+' U':v<0?'付 '+n(-v,4)+' U':'0 U';
 const clock=(ms:number|null)=>ms?new Date(ms).toLocaleTimeString('zh-CN',{timeZone:'Asia/Shanghai',hour12:false}):'—';
 function QuoteTimes({pair:p}:{pair:CrossVenuePair}){
+ const cex=p.buy.venue==='trade.xyz'?p.sell.venue:p.buy.venue;
  const paused=p.buy.lastVerifiedListingAt?p.buy:p.sell.lastVerifiedListingAt?p.sell:null;
  if(paused)return <><small>Binance 目录上次核验 {time(paused.lastVerifiedListingAt)}</small><small>Binance 盘口待恢复</small></>;
  return <><small>{p.buy.venue} {clock(p.buy.sourceTime)} · {p.sell.venue} {clock(p.sell.sourceTime)}</small>
-  <small>盘口时间差 {n(p.skewMs===null?null:p.skewMs/1000,2)} 秒</small></>;
+  <small>盘口时间差 {n(p.skewMs===null?null:p.skewMs/1000,2)} 秒</small>
+  {p.indicativeGap!=null&&<small><strong>中间价差 {signed(p.indicativeGap,4)}%</strong> · {cex} / XYZ<br/>
+   {n(p.cexMid,4)} / {n(p.dexMid,4)} U</small>}</>;
 }
 const time=(v:number|null|undefined)=>v?new Date(v).toLocaleString('zh-CN',{timeZone:'Asia/Shanghai',hour12:false}):'未知';
 export function CrossVenueTable({assets,pairs,allPairs,settings,mode,showAll,onMode,onShowAll,onSelect,onHoldHours}:{assets:Security[];pairs:CrossVenuePair[];allPairs:CrossVenuePair[];settings:Settings;mode:CrossMode;showAll:boolean;onMode:(m:CrossMode)=>void;onShowAll:(show:boolean)=>void;onSelect:(p:CrossVenuePair)=>void;onHoldHours:(hours:number)=>void}){
- const [stressOnly,setStressOnly]=useState(false),[page,setPage]=useState(0),[sort,setSort]=useState('net'),[desc,setDesc]=useState(true);
+ const [stressOnly,setStressOnly]=useState(false),[page,setPage]=useState(0),[sort,setSort]=useState('gap'),[desc,setDesc]=useState(true);
  const groups=rankCrossOpportunities(pairs,mode),qualified=groups.filter(g=>crossAssessment(g.best,mode).positive);
- const shown=groups.filter(g=>(showAll||crossAssessment(g.best,mode).positive)&&(!stressOnly||crossAssessment(g.best,mode).stressPositive)).sort((a,b)=>{const priority=Number(!!a.best.reasons.length)-Number(!!b.best.reasons.length);if(priority)return priority;const x=sort==='gap'?a.priceBest?.gapPct:sort==='funding'?a.best.funding:crossValue(a.best,mode),y=sort==='gap'?b.priceBest?.gapPct:sort==='funding'?b.best.funding:crossValue(b.best,mode);return x==null?y==null?0:1:y==null?-1:(x-y)*(desc?-1:1);});
+ const shown=groups.filter(g=>(showAll||crossAssessment(g.best,mode).positive)&&(!stressOnly||crossAssessment(g.best,mode).stressPositive)).sort((a,b)=>{const priority=sort==='gap'?0:Number(!!a.best.reasons.length)-Number(!!b.best.reasons.length);if(priority)return priority;const x=sort==='gap'?(a.best.indicativeGap==null?null:Math.abs(a.best.indicativeGap)):sort==='funding'?a.best.funding:crossValue(a.best,mode),y=sort==='gap'?(b.best.indicativeGap==null?null:Math.abs(b.best.indicativeGap)):sort==='funding'?b.best.funding:crossValue(b.best,mode);return x==null?y==null?0:1:y==null?-1:(x-y)*(desc?-1:1);});
  const pages=Math.max(1,Math.ceil(shown.length/30)),current=Math.min(page,pages-1),visible=shown.slice(current*30,(current+1)*30),lookup=new Map(allPairs.map(p=>[p.id,p]));
- return <div className="cross-monitor"><div className="cross-controls"><label>排序 <select aria-label="跨所比较排序" value={sort} onChange={e=>{setSort(e.target.value);setPage(0);}}><option value="gap">双向最大开仓差</option><option value="net">所选情景净值</option><option value="funding">资金费净值</option></select></label><button className="button" onClick={()=>{setDesc(x=>!x);setPage(0);}}>{desc?'降序 ↓':'升序 ↑'}</button><label>退出假设 <select aria-label="跨所收益情景" value={mode} onChange={e=>{onMode(e.target.value as CrossMode);setPage(0);}}><option value="carry">价差不变</option><option value="convergence">假设价差收敛</option></select></label><label>持仓估算 <select aria-label="跨所持仓估算" value={settings.holdHours} onChange={e=>{onHoldHours(Number(e.target.value));setPage(0);}}>{![8,24,168,720,8760].includes(settings.holdHours)&&<option value={settings.holdHours}>{settings.holdHours} 小时</option>}<option value={8}>8 小时</option><option value={24}>1 天</option><option value={168}>7 天</option><option value={720}>30 天</option><option value={8760}>365 天 · 不复投</option></select></label><label><input type="checkbox" checked={stressOnly} onChange={e=>{setStressOnly(e.target.checked);setPage(0);}}/>收款减半后仍为正</label><button className="button" aria-pressed={showAll} onClick={()=>{onShowAll(!showAll);setPage(0);}}>{showAll?'仅看情景为正且数据通过':'显示全部比较与待核'}</button></div>
+ return <div className="cross-monitor"><div className="cross-controls"><label>排序 <select aria-label="跨所比较排序" value={sort} onChange={e=>{setSort(e.target.value);setPage(0);}}><option value="gap">绝对中间价差</option><option value="net">所选情景净值</option><option value="funding">资金费净值</option></select></label><button className="button" onClick={()=>{setDesc(x=>!x);setPage(0);}}>{desc?'降序 ↓':'升序 ↑'}</button><label>退出假设 <select aria-label="跨所收益情景" value={mode} onChange={e=>{onMode(e.target.value as CrossMode);setPage(0);}}><option value="carry">价差不变</option><option value="convergence">假设价差收敛</option></select></label><label>持仓估算 <select aria-label="跨所持仓估算" value={settings.holdHours} onChange={e=>{onHoldHours(Number(e.target.value));setPage(0);}}>{![8,24,168,720,8760].includes(settings.holdHours)&&<option value={settings.holdHours}>{settings.holdHours} 小时</option>}<option value={8}>8 小时</option><option value={24}>1 天</option><option value={168}>7 天</option><option value={720}>30 天</option><option value={8760}>365 天 · 不复投</option></select></label><label><input type="checkbox" checked={stressOnly} onChange={e=>{setStressOnly(e.target.checked);setPage(0);}}/>收款减半后仍为正</label><button className="button" aria-pressed={showAll} onClick={()=>{onShowAll(!showAll);setPage(0);}}>{showAll?'仅看情景为正且数据通过':'显示全部比较与待核'}</button></div>
  <div className="comparison-rule">
   <strong>{qualified.length} 组预估为正 · 收款减半后 {qualified.filter(g=>crossAssessment(g.best,mode).stressPositive).length} 组仍为正</strong>
   <br/>{mode==='carry'?'价差持续时，开仓差在平仓时抵消。净收益 = 资金费 − 往返点差 − 四笔手续费 − 预留。':'假设退出价差降至 '+settings.residualBps+' bp，仅做情景测算，不触发提醒。'}
@@ -51,7 +54,7 @@ export function CrossVenueTable({assets,pairs,allPairs,settings,mode,showAll,onM
     </details>}
    </td></>:<>
    <td>{[p.buy,p.sell].map(m=><small key={m.id}>{m.venue} · {m.quote}<br/>{n(m.bids[0]?.price,4)} / {n(m.asks[0]?.price,4)}</small>)}</td>
-   <td colSpan={2}><strong>{p.buy.lastVerifiedListingAt||p.sell.lastVerifiedListingAt?'Binance 报价暂停':p.reasons[0]??'报价不完整'}</strong><small>仅列可用的原币买一 / 卖一，暂停价差和收益测算</small></td>
+   <td colSpan={2}><strong>{p.buy.lastVerifiedListingAt||p.sell.lastVerifiedListingAt?'Binance 报价暂停':p.reasons[0]??'报价不完整'}</strong><small>{p.indicativeGap!=null?'中间价差可观察，开仓与收益试算暂停':'等待有效双边盘口或汇率'}</small></td>
    <td><span className="badge amber">待核验</span><small>不参与排名和提醒</small></td>
    </>}
   </tr>;

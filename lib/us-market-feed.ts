@@ -4,7 +4,7 @@ import { US_SECURITIES, SOURCES } from './registry';
 import type { AQuote, Health, Market, Snapshot } from './market-types';
 import { easternTimestamp } from './equity-reference';
 import { chartCashQuote, latestCashQuote } from './us-cash-reference';
-import { positive, numberOrNull, timestamp, levels, shell, safeBook, loadUsdcReference } from './market-feed';
+import { positive, numberOrNull, timestamp, levels, shell, safeBook, loadUsdcReference, bitgetMarket } from './market-feed';
 import { getCashSettings,marketStorageHealth } from './market-binding';
 import { loadAlpacaReference } from './alpaca-reference';
 import { loadLongbridgeReference } from './longbridge-reference';
@@ -16,7 +16,7 @@ import {xyzTradingFee} from '../scripts/trading-fees.mjs';
 type Json=Record<string,any>;
 type Segment='all'|'reference'|'cex'|'dex';
 const snapshots=new Map<string,Snapshot>(),pending=new Map<string,Promise<Snapshot>>();
-const segmentSources:Record<Segment,string[]>={all:[],reference:['美股正股公开参考','美股盘前盘后公开分时','美股全时段授权行情','USDC/USDT'],cex:['Binance'],dex:['trade.xyz']};
+const segmentSources:Record<Segment,string[]>={all:[],reference:['美股正股公开参考','美股盘前盘后公开分时','美股全时段授权行情','USDC/USDT'],cex:['Binance','Bitget'],dex:['trade.xyz']};
 const lastCash:Record<string,AQuote>={};
 const chartCache:Record<string,{at:number;quote:AQuote|null}>={};
 const US_BINANCE='https://www.binance.com/en/support/faq/detail/fe7dcdf24f1943d98b368f5f9f744398';
@@ -62,6 +62,15 @@ async function buildUsSnapshot(segment:Segment):Promise<Snapshot>{
    m={...m,fee:fee?.taker??null,makerFee:fee?.maker??null,feeNote:fee?.note,feeEvidence:fee?.evidence,feeObservedAt:data.observedAt,status:s.isDelisted?'delisted':'trading',fundingObservedAt:timestamp(data.observedAt),fundingNext:(Math.floor(data.observedAt/3600000)+1)*3600000,fundingKind:'predicted',funding:numberOrNull(c.funding),fundingHours:1,fundingBase:'index',mark:positive(c.markPx),index:positive(c.oraclePx),quantityStep:10**-Number(s.szDecimals),minNotional:10,bids:levels(b?.levels?.[0],1,true),asks:levels(b?.levels?.[1]),sourceTime:timestamp(b?.time),receivedAt:Date.now()};
    if(m.bids.length&&m.asks.length)ready++;markets.push(safeBook(m));
   }if(!ready||data.error)throw Error(data.error??'trade.xyz WS盘口尚未就绪');
+ }));
+ jobs.push(run('Bitget',async()=>{
+  const data=(await loadExtraVenues()).bitget;
+  if(!data.observedAt||Date.now()-data.observedAt>DATA_POLICY.collectorTtlMs)throw Error('Bitget盘口采集过期');
+  for(const asset of US_SECURITIES){
+   const symbol=venueSymbol(asset.id,'Bitget');
+   const market=symbol&&bitgetMarket(asset.id,symbol,data);
+   if(market)markets.push(market);
+  }
  }));
  jobs.push(run('Binance',async()=>{
   const assets=US_SECURITIES.filter(a=>venueSymbol(a.id,'Binance'));

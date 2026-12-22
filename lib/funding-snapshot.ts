@@ -19,6 +19,6 @@ export function mergeFundingSnapshots(parts:{label:string;snapshot?:Snapshot;err
 }
 export async function loadFundingSnapshot(fetcher:typeof fetch=fetch):Promise<Snapshot>{
  const groups=[['A股/港股','/api/markets?region=CN','CN'],['美股CEX','/api/markets?region=US&segment=cex','US'],['美股DEX','/api/markets?region=US&segment=dex','US']] as const;
- const parts=await Promise.all(groups.map(async([label,url,region])=>{try{const r=await fetcher(url,{cache:'no-store',signal:AbortSignal.timeout(30000)});if(!r.ok)throw Error('HTTP '+r.status);const s=await r.json() as Snapshot;if((s.region??'CN')!==region||!Array.isArray(s.assets)||!Array.isArray(s.markets)||!Array.isArray(s.health))throw Error('分组市场或结构异常');return {label,snapshot:s};}catch(e){return {label,error:e instanceof Error?e.message:'分组行情不可用'};}}));
+ const parts=await Promise.all(groups.map(async([label,url,region])=>{try{const r=await fetcher(url,{cache:'no-store',signal:AbortSignal.timeout(30000)});if(!r.ok)throw Error('HTTP '+r.status);const s=await r.json() as Snapshot;if((s.region??'CN')!==region||!Array.isArray(s.assets)||!Array.isArray(s.markets)||!Array.isArray(s.health))throw Error('分组市场或结构异常');return {label,snapshot:{...s,markets:s.markets.filter(m=>m.venue!=='Bitget'),health:s.health.filter(h=>h.source!=='Bitget')}};}catch(e){return {label,error:e instanceof Error?e.message:'分组行情不可用'};}}));
  return mergeFundingSnapshots(parts);
 }

@@ -145,7 +145,7 @@ export class MarketGovernor extends DurableObject<Cloudflare.Env> {
     {source:'加密资金费套利',lastUpload:crypto?.at??null,ttlMs:100_000},
     {source:'分红套利',lastUpload:dividends?.at??null,ttlMs:90_000},
    ];
-   return {...health,dependentFeeds,collectors:health.collectors.filter(c=>c.source==='长桥'||isActiveVenue(c.source)),localGovernors:health.localGovernors.filter(g=>g.provider==='binance'),storage:{binance:binance?.storage,venues:venues?.storage,cash:cash?.storage},governors:governors.filter(Boolean)};
+   return {...health,dependentFeeds,collectors:health.collectors.filter(c=>c.source==='长桥'||c.source==='Bitget'||isActiveVenue(c.source)),localGovernors:health.localGovernors.filter(g=>g.provider==='binance'),storage:{binance:binance?.storage,venues:venues?.storage,cash:cash?.storage},governors:governors.filter(Boolean)};
    });
   }
   if(path==='/venues')return this.ctx.blockConcurrencyWhile(async()=>{

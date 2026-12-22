@@ -47,3 +47,22 @@ test('an outage leaves only previously verified pairs visible and blocks spread 
  const resumed=fixture([leg('CXMT',false,{...frozen,status:'delisted'}),leg('CXMT',true)]);
  assert.equal(monitorScope(resumed).markets.length,0);
 });
+
+test('Bitget replaces a stale Binance leg and shows market difference even when clocks exceed five seconds',()=>{
+ const now=1000000;
+ const price=(p:number)=>({bids:[{price:p-.01,shares:200}],asks:[{price:p+.01,shares:200}]});
+ const raw=fixture([
+  leg('CXMT',false,{...price(100),sourceTime:now-151000}),
+  leg('CXMT',false,{...price(102),id:'Bitget:CXMTUSDT',venue:'Bitget',sourceTime:now-1000}),
+  leg('CXMT',true,{...price(100),sourceTime:now-7000}),
+ ]);
+ const scoped=monitorScope({...raw,at:now,fx:{bid:1,ask:1,receivedAt:now,sourceTime:now,source:'fixture'}});
+ assert.deepEqual(scoped.markets.map(m=>m.venue),['Bitget','trade.xyz']);
+ const pairs=calculateCrossVenuePairs(scoped,DEFAULT_SETTINGS,now,'visible50');
+ assert.equal(pairs.length,2);
+ for(const pair of pairs){
+  assert.ok(Math.abs(pair.indicativeGap!-2)<1e-8);
+  assert.ok(pair.reasons.includes('两所报价相差超过5秒'));
+ }
+ assert.ok(calculateCrossVenuePairs(scoped,DEFAULT_SETTINGS,now+151000,'visible50').every(p=>p.indicativeGap===null));
+});

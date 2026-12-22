@@ -12,12 +12,20 @@ import {unitreeBinanceMarket} from './unitree-market';
 import {hkCashReference} from './hk-reference';
 import {loadExtraVenues} from './extra-venues';
 import {DATA_POLICY} from '../scripts/data-policy.mjs';
+import {bitgetBase} from '../scripts/us-universe.mjs';
 import {xyzTradingFee} from '../scripts/trading-fees.mjs';
 import {loadKrakenUsdcReference} from './usdc-reference';
 
 export async function loadUsdcReference(){
   try{return await loadBinanceSpotFx();}
-  catch{return loadKrakenUsdcReference();}
+  catch{
+   const bitget=(await loadExtraVenues().catch(()=>null))?.bitget?.spotFx;
+   const now=Date.now();
+   if(bitget?.source==='Bitget USDC/USDT'&&bitget.bid>0&&bitget.ask>=bitget.bid&&
+     Number.isSafeInteger(bitget.sourceTime)&&bitget.sourceTime<=now&&now-bitget.sourceTime<=DATA_POLICY.fxTtlMs&&
+     Number.isSafeInteger(bitget.receivedAt)&&bitget.receivedAt<=now)return bitget;
+   return loadKrakenUsdcReference();
+  }
 }
 
 // Public market data only. Each request has a deadline; failed feeds remain missing.
@@ -61,6 +69,24 @@ export function safeBook(m:Market):Market {
 export function shell(asset:string,venue:Venue,symbol:string,quote:'USDT'|'USDC',evidence:string,mapping:'verified'|'pending'='verified'):Market {
   return {id:`${venue}:${symbol}`,asset,venue,symbol,quote,evidence,mapping,bids:[],asks:[],status:'unavailable',sourceTime:null,receivedAt:Date.now(),fee:null,funding:null,fundingHours:null,mark:null,index:null,quantityStep:null};
 }
+export function bitgetMarket(asset:string,symbol:string,data:Json):Market|null{
+ const spec=data.specs.find((s:Json)=>s.symbol===symbol);
+ if(!spec||spec.baseCoin!==bitgetBase(asset)||spec.quoteCoin!=='USDT'||spec.isRwa!=='YES'||spec.symbolType!=='perpetual')return null;
+ const quote=data.tickers.find((s:Json)=>s.symbol===symbol);
+ const rate=data.funding.find((s:Json)=>s.symbol===symbol);
+ const m=shell(asset,'Bitget',symbol,'USDT',SOURCES.bitget);
+ if(spec.symbolStatus!=='normal')return {...m,status:'restricted',error:'Bitget 合约暂停开仓'};
+ if(!quote)return {...m,error:'已上市，但本轮缺少盘口'};
+ return safeBook({...m,status:'trading',bids:levels([[quote.bidPr,quote.bidSz]],1,true),asks:levels([[quote.askPr,quote.askSz]]),
+  sourceTime:timestamp(quote.ts),mark:positive(quote.markPrice),index:positive(quote.indexPrice),fundingBase:'mark',
+  fee:numberOrNull(spec.takerFeeRate),makerFee:numberOrNull(spec.makerFeeRate),fundingKind:'predicted',
+  funding:numberOrNull(rate?.fundingRate),fundingHours:positive(rate?.fundingRateInterval),
+  fundingObservedAt:timestamp(data.fundingAt),fundingNext:timestamp(rate?.nextUpdate),
+  quantityStep:positive(spec.sizeMultiplier),minShares:positive(spec.minTradeNum),minNotional:positive(spec.minTradeUSDT),
+  maxShares:numberOrNull(spec.maxMarketOrderQty),limitMaxShares:positive(spec.maxOrderQty),
+  error:'Bitget 买一/卖一可见深度'});
+}
+
 async function buildSnapshot():Promise<Snapshot>{
   const health:Health[]=[],markets:Market[]=[];let aquotes:Record<string,AQuote>={};let fx:Snapshot['fx']=null;let hkdFx:Snapshot['hkdFx']=null;
   async function run(source:string,fn:()=>Promise<void>){const start=Date.now();try{await fn();health.push({source,ok:true,elapsedMs:Date.now()-start,detail:'本轮请求完成',at:Date.now()});}catch(e){health.push({source,ok:false,elapsedMs:Date.now()-start,detail:e instanceof Error?e.message:'数据不可用',at:Date.now()});}}
@@ -99,6 +125,14 @@ async function buildSnapshot():Promise<Snapshot>{
       m={...m,fee:fee?.taker??null,makerFee:fee?.maker??null,feeNote:fee?.note,feeEvidence:fee?.evidence,feeObservedAt:data.observedAt,status:'trading',funding:numberOrNull(c.funding),fundingHours:1,fundingBase:'index',fundingObservedAt:timestamp(data.observedAt),fundingNext:(Math.floor(data.observedAt/3600000)+1)*3600000,fundingKind:'predicted',mark:positive(c.markPx),index:positive(c.oraclePx),quantityStep:10**-Number(spec.szDecimals),minNotional:10,bids:levels(b?.levels?.[0],1,true),asks:levels(b?.levels?.[1]),sourceTime:timestamp(b?.time),receivedAt:Date.now()};
       if(m.bids.length&&m.asks.length)ready++;markets.push(safeBook(m));
     }if(data.error||!ready)throw Error(data.error??'trade.xyz中国标的共享WS尚未获得盘口');
+  }));
+  jobs.push(run('Bitget',async()=>{
+    const data=(await loadExtraVenues()).bitget;
+    if(!data.observedAt||Date.now()-data.observedAt>DATA_POLICY.collectorTtlMs)throw Error('Bitget盘口采集过期');
+    for(const asset of ['CXMT','UNITREE']){
+      const market=bitgetMarket(asset,asset+'USDT',data);
+      if(market)markets.push(market);
+    }
   }));
   jobs.push(run('Binance',async()=>{
     let m=shell('CXMT','Binance','CXMTUSDT','USDT',SOURCES.binance);
