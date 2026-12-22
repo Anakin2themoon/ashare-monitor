@@ -18,6 +18,12 @@ async function seedPreviousBooks(){
   const {xyz,collectedAt}=await response.json();
   const now=Date.now();
   if(!(collectedAt<=now&&now-collectedAt<=DATA_POLICY.collectorTtlMs))return;
+  if(Array.isArray(xyz?.specs)&&xyz.specs.length&&xyz.contexts&&
+    Number.isSafeInteger(xyz.observedAt)&&xyz.observedAt<=now&&now-xyz.observedAt<=DATA_POLICY.fundingTtlMs){
+   expanded.xyz.specs=xyz.specs;
+   expanded.xyz.contexts=xyz.contexts;
+   expanded.xyz.observedAt=xyz.observedAt;
+  }
   for(const [coin,quote] of Object.entries(xyz?.quotes??{})){
    if(Number.isSafeInteger(quote?.time)&&now-quote.time<=DATA_POLICY.quoteTtlMs)
     acceptXyzBook(expanded.xyz.quotes,coin,{...quote,coin},now);

@@ -46,3 +46,13 @@ test('Hyperliquid copies upstream cooldown across roles and honors Retry-After',
   assert.equal(calls,2);
  }finally{rmSync(directory,{recursive:true,force:true});}
 });
+
+test('book REST fallback leaves weight for the next metadata request',async()=>{
+ let calls=0;
+ const {read}=createHyperliquidReader('books',{directory:null,fetcher:async()=>{calls++;return Response.json({});}});
+ await read({type:'metaAndAssetCtxs'});
+ for(let i=0;i<50;i++)await read({type:'l2Book'});
+ await assert.rejects(read({type:'l2Book'}),/本地权重预算/);
+ await read({type:'metaAndAssetCtxs'});
+ assert.equal(calls,52);
+});

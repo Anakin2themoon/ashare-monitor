@@ -74,6 +74,9 @@ export function createHyperliquidReader(role,{
  const read=async(body,{signal,waitMs=0,timeoutMs=5000}={})=>{
   if(!types[role].includes(body?.type))throw Error('Unsupported Hyperliquid info request');
   const reserved=reservation(body),deadline=clock()+waitMs;
+  // Keep enough headroom for the next directory read, including a restart
+  // inside the same minute and before earlier depth reservations expire.
+  const budget=role==='books'&&body.type==='l2Book'?ceiling-20:ceiling;
   let event;
   for(;;){
    signal?.throwIfAborted();
@@ -81,7 +84,7 @@ export function createHyperliquidReader(role,{
    if(until>now)throw Error('Hyperliquid 冷却至 '+new Date(until).toISOString());
    trim(now);
    let total=used();
-   if(total+reserved<=ceiling){
+   if(total+reserved<=budget){
     event={at:now,weight:reserved};
     state.events.push(event);
     state.requests++;
@@ -91,9 +94,9 @@ export function createHyperliquidReader(role,{
    let release=now+MINUTE;
    for(const row of state.events){
     total-=row.weight;
-    if(total+reserved<=ceiling){release=row.at+MINUTE;break;}
+    if(total+reserved<=budget){release=row.at+MINUTE;break;}
    }
-   if(reserved>ceiling||release>deadline||signal)throw Error('Hyperliquid '+role+' 本地权重预算');
+   if(reserved>budget||release>deadline||signal)throw Error('Hyperliquid '+role+' 本地权重预算');
    await sleep(Math.max(1,release-now));
   }
   const timeout=AbortSignal.timeout(timeoutMs);
