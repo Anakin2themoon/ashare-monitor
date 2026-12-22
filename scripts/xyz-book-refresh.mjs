@@ -1,4 +1,5 @@
 import {US_MARKETS} from './us-universe.mjs';
+import {waitForSourceTime} from './source-time.mjs';
 import {createHyperliquidReader} from './hyperliquid-requests.mjs';
 
 const dual=coin=>['xyz:CXMT','xyz:UNITREE'].includes(coin)||
@@ -18,7 +19,7 @@ export function acceptXyzBook(quotes,coin,book,now=Date.now()){
 export function createXyzBookRefresh({clock=Date.now,read=createHyperliquidReader('books',{clock}).read}={}){
  let lastSlot=-1;
  return async xyz=>{
-  const start=clock(),slot=Math.floor(start/60000),deadline=slot*60000+4800;
+  const start=clock(),slot=Math.floor(start/60000),deadline=Math.min(start+4000,(slot+1)*60000-500);
   if(slot===lastSlot||start>=deadline)return;
   lastSlot=slot;
   const age=coin=>clock()-(xyz.quotes[coin]?.time??0);
@@ -33,6 +34,7 @@ export function createXyzBookRefresh({clock=Date.now,read=createHyperliquidReade
     if(!stale(coin))continue;
     try{
      const book=await read({type:'l2Book',coin},{signal});
+     await waitForSourceTime([book?.time],{clock});
      acceptXyzBook(xyz.quotes,coin,book,clock());
     }catch{ return; } // Preserve the websocket timestamp and let normal freshness checks apply.
    }

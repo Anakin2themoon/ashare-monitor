@@ -79,6 +79,8 @@ export class MarketRequestGovernor {
   const s=this.state[provider]??={lastStart:0,until:0,status:0,reason:'',failures:0,events:[],requests:0,weightLimit:BINANCE.bootstrapWeightLimit};
   // A host-wide circuit takes precedence over cached values: never serve old
   // prices as recovery after an upstream refusal.
+  const upstreamBan=provider==='binance'?binanceBanUntil(s.status,s.detail,now):0;
+  if(upstreamBan>s.until){s.until=upstreamBan;await this.save(this.state);}
   if(s.until>now)return this.blocked(provider,s,now);
   const cached=this.cache.get(url)??await this.loadCache(url);if(cached&&cached.at<=now&&now-cached.at<policy.ttl){this.cache.set(url,cached);s.cacheHits=(s.cacheHits??0)+1;return {...cached.result,headers:{...cached.result.headers,'X-Market-Cache':'HIT','X-Market-Observed-At':String(cached.at)}};}
   await this.sleep(Math.max(0,s.lastStart+policy.interval-now));now=this.clock();
