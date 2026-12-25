@@ -63,6 +63,7 @@ export default function Study({tab,pool,show}:Props){
   <div className="mr-heading"><h2>固定策略验证 · {audit.source}</h2><div className="mr-switch">{([10,30] as const).map(n=>
    <button key={n} aria-pressed={cost===n} onClick={()=>change(n)}>单边 {n} bp</button>)}</div></div>
   <small>{audit.from} 至 {audit.through} · {audit.candidates.length} 个配置 · 独立历史样本，不随下方回测参数变化</small>
+  <p className="mr-caution">本诊断按 V0010 的旧数据口径计算，退市持仓曾按归零处理，标普结果受影响较大。新口径重算前不宜据此取舍策略。</p>
   <div className="mr-study">
    <div><h2>训练冠军在验证集的排名</h2>
     <div className="mr-ranks">{a.ranks.map((n,i)=><i key={i} title={"从低到高第 "+(i+1)+" 位 · "+n+" 次"} style={{height:pct(n/Math.max(...a.ranks))}}/>)}</div>

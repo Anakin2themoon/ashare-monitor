@@ -41,6 +41,7 @@
 .mr-empty{background:#f6f7f3;color:#7c8678}
 .mr-year small{display:none}
 .mr-end{margin-top:10px}
+.mr-caution{margin:10px 0 0;padding:10px 12px;border-left:3px solid #b4751c;background:#fbf6ea;font-size:13px;line-height:1.6}
 .mr-study{display:grid;grid-template-columns:1.25fr 1fr;margin:16px 0;gap:18px;align-items:start}
 .mr-study>div{min-width:0;background:#f6f8f4;padding:18px;border-radius:7px}
 .mr-ranks{display:flex;gap:4px;height:125px;align-items:end;margin:18px 0 6px}
