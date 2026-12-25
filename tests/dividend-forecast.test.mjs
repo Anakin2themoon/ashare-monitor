@@ -65,3 +65,16 @@ test('conservative entry thresholds yield the requested net in adverse dividend 
   assert.ok(Math.abs(v.worst-o.threshold)<1e-9);
  }
 });
+
+test('a raised fixed dividend is projected at the new level, a variable one at its median',()=>{
+ const at=Date.parse('2026-12-25T04:00Z');
+ const quarters=['2026-12-21','2026-09-21','2026-06-22','2026-03-23','2025-12-22','2025-09-22'];
+ const next=values=>nextDividend('AVGO',{at,events:quarters.map((ex,i)=>[ex,values[i],false])},at);
+ const raised=next([.72,.65,.65,.65,.65,.59]);
+ assert.equal(raised.ex,'2027-03-22');
+ assert.equal(raised.stepped,true);
+ assert.deepEqual(raised.amounts,[.65,.72,.72]);
+ const variable=next([1.2,.9,1.1,1,1.3,.8]);
+ assert.equal(variable.stepped,false);
+ assert.deepEqual(variable.amounts,[1,1.1,1.2]);
+});

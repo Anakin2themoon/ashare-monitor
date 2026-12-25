@@ -67,7 +67,7 @@ export default function DividendForecast({feed,now,o}:Props){
  <div className="dd-row"><h2>{k}　{selected.ex} <small>{selected.kind} · {selected.known?'正股 / 基金金额':'金额估算'}</small></h2>
  <small>{selected.source&&<a href={selected.source}>核对来源 ↗　</a>}币安特殊费待核</small></div>
  <div className="df-headline"><div><small>每份分红 · USD</small><strong>{num(selected.amounts?.[1])}</strong>
- <small>{selected.known?'按已收录派息记录':selected.amounts?'历史中间 50%　'+num(selected.amounts[0])+' – '+num(selected.amounts[2]):selected.reason}</small></div>
+ <small>{selected.known?'按已收录派息记录':selected.amounts?(selected.stepped?'沿用最近一次 · 近五次区间　':'历史中间 50%　')+num(selected.amounts[0])+' – '+num(selected.amounts[2]):selected.reason}</small></div>
  <div><small>参考结算时间 T</small><strong>{time(T)}</strong><small>{T>now+DAY?'约 '+Math.ceil((T-now)/DAY)+' 天后':'距结算 '+Math.ceil((T-now)/MIN)+' 分钟'}</small></div>
  <div><small>双边数据</small><strong>{best?time(Math.min(book.b.at,book.x.at),11,19):'—'}</strong><small>{best?o.qty+' 份 · 深度加权':result.reason}</small></div></div>
  <div className="df-clock">{['观察','入场试算','只减仓','结算','复查','退出试算'].map((l,i)=><div key={l}><strong>{time(T+[-46,-45,-30,0,1,5][i]*MIN)}</strong><small>{l}</small></div>)}</div>
