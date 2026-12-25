@@ -1,3 +1,4 @@
+import {xyzOrderLimits} from '../scripts/xyz-limits.mjs';
 import {mainlandQuotes} from './longbridge-reference.ts';
 import {enrichFundingResearch} from './funding-research-feed.ts';
 import {marketActivity} from './market-activity.ts';
@@ -126,7 +127,7 @@ async function buildSnapshot():Promise<Snapshot>{
       const spec=data.specs.find((x:Json)=>x.name===m.symbol),c=data.contexts[m.symbol],b=data.quotes[m.symbol];
       if(!spec||!c||spec.isDelisted){markets.push({...m,status:'unavailable',error:'共享目录缺失或下架'});continue;}
       const fee=xyzTradingFee(spec);
-      m={...m,fee:fee?.taker??null,makerFee:fee?.maker??null,feeNote:fee?.note,feeEvidence:fee?.evidence,feeObservedAt:data.observedAt,status:'trading',funding:numberOrNull(c.funding),fundingHours:1,fundingBase:'index',fundingObservedAt:timestamp(data.observedAt),fundingNext:(Math.floor(data.observedAt/3600000)+1)*3600000,fundingKind:'predicted',mark:positive(c.markPx),index:positive(c.oraclePx),quantityStep:10**-Number(spec.szDecimals),minNotional:10,bids:levels(b?.levels?.[0],1,true),asks:levels(b?.levels?.[1]),sourceTime:timestamp(b?.time),receivedAt:Date.now()};
+      m={...m,fee:fee?.taker??null,makerFee:fee?.maker??null,feeNote:fee?.note,feeEvidence:fee?.evidence,feeObservedAt:data.observedAt,status:'trading',funding:numberOrNull(c.funding),fundingHours:1,fundingBase:'index',fundingObservedAt:timestamp(data.observedAt),fundingNext:(Math.floor(data.observedAt/3600000)+1)*3600000,fundingKind:'predicted',mark:positive(c.markPx),index:positive(c.oraclePx),quantityStep:10**-Number(spec.szDecimals),...xyzOrderLimits(spec,Number(c.markPx)),minNotional:10,bids:levels(b?.levels?.[0],1,true),asks:levels(b?.levels?.[1]),sourceTime:timestamp(b?.time),receivedAt:Date.now()};
       if(m.bids.length&&m.asks.length)ready++;markets.push(safeBook(m));
     }if(data.error||!ready)throw Error(data.error??'trade.xyz中国标的共享WS尚未获得盘口');
   }));
