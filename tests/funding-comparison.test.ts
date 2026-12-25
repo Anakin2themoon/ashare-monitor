@@ -1,7 +1,7 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import type {Market} from '../lib/market-types.ts';
-import {lastSettlement,liveRate,archiveEnd,archivePair,comparisonSeries,type Series} from '../lib/funding-comparison.ts';
+import {lastSettlement,liveRate,archiveEnd,archivePair,comparisonSeries,type Series,comparable} from '../lib/funding-comparison.ts';
 import {DAY} from '../scripts/funding-history/core.mjs';
 
 const end=100*DAY,start=end-30*DAY;
@@ -82,4 +82,10 @@ test('latest settlement cannot include future samples or special cash adjustment
  series.events.push({at:end,rate:1},{at:end-1,rate:1,kind:'Special'});
  assert.equal(lastSettlement(series,end),null);
  assert.equal(lastSettlement(series,end+1000)?.at,end-DAY);
+});
+
+test('the default list holds securities with settled records on both venues',()=>{
+ const catalog={AAPL:{Binance:{count:90},'trade.xyz':{count:720}},ABBV:{Binance:{count:90}},NEW:{Binance:{count:90},'trade.xyz':{count:0}}};
+ assert.deepEqual(['AAPL','ABBV','NEW','NONE'].map(id=>comparable(catalog,id)),[true,false,false,false]);
+ assert.equal(comparable(undefined,'AAPL'),false);
 });

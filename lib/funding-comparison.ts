@@ -35,6 +35,12 @@ export function archivePair(catalog:Catalog,id:string,days:number,end:number,rev
   return {sampleApr:sign*p.sampleApr,validationDifference:sign*p.validationDifference};
 }
 
+// A spread needs settled records from both venues. Everything else can only be a blank row.
+export function comparable(catalog:Record<string,unknown>|undefined,id:string){
+  const entry=catalog?.[id] as Record<string,{count?:number}|undefined>|undefined;
+  return venues.every(venue=>(entry?.[venue]?.count??0)>0);
+}
+
 export function liveRate(m:Market|undefined,now:number){
   if(!m||m.status!=='trading'||m.mapping!=='verified'||m.fundingKind!=='predicted'||
      m.funding==null||!Number.isFinite(m.funding)||Math.abs(m.funding)>1||

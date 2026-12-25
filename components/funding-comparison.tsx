@@ -1,7 +1,7 @@
 'use client';
 import {memo,useEffect,useMemo,useState} from 'react';
 import {Search,ChartNoAxesCombined,ArrowDown,ArrowUp,CalendarDays} from 'lucide-react';
-import {liveRate,lastSettlement,archiveEnd,archivePair,comparisonSeries,type Catalog,type Series} from '../lib/funding-comparison';
+import {liveRate,lastSettlement,archiveEnd,archivePair,comparable,comparisonSeries,type Catalog,type Series} from '../lib/funding-comparison';
 import {fundingAssets,inFundingScope,type FundingScope} from '../lib/funding-snapshot';
 import type {Snapshot,Settings} from '../lib/market-types';
 import {DAY} from '../scripts/funding-history/core.mjs';
@@ -63,7 +63,10 @@ const Board=memo(function Board({scope,asset,days,setDays,setAsset,today,updated
     return (a.p[sort.key]-b.p[sort.key])*(sort.asc?1:-1);
   }),[index?.value,days,end,scope,sort,reverse]);
   const selected=rows.find(r=>r.id===asset);
-  const filtered=rows.filter(a=>(a.id+' '+a.name+' '+a.code).toLowerCase().includes(query.trim().toLowerCase()));
+  const search=query.trim().toLowerCase();
+  // Searching still reaches every security. The default list keeps those with two venues.
+  const listed=index?.value?rows.filter(a=>a.id===asset||comparable(index.value,a.id)):rows;
+  const filtered=search?rows.filter(a=>(a.id+' '+a.name+' '+a.code).toLowerCase().includes(search)):listed;
   useEffect(()=>{setQuery('');},[scope]);
   const result=useMemo(()=>{
     if(!history?.value||!end)return;
@@ -134,7 +137,7 @@ const Board=memo(function Board({scope,asset,days,setDays,setAsset,today,updated
         </div>
       </article>
       <aside className="fc-card fc-rank">
-        <div className="fc-row"><h3><ChartNoAxesCombined size={17}/>标的对比</h3><span>完整 {rows.filter(a=>a.p).length} / {rows.length}</span></div>
+        <div className="fc-row"><h3><ChartNoAxesCombined size={17}/>标的对比</h3><span>完整 {rows.filter(a=>a.p).length} / {listed.length}</span></div>
         <label className="fc-search"><Search size={15}/><input aria-label="搜索标的" type="search" placeholder="代码 / 名称" value={query} onChange={e=>setQuery(e.target.value)}/></label>
         <div className="fc-columns"><span>标的</span>
           {(['sampleApr','validationDifference'] as const).map(k=><button key={k} onClick={()=>setSort({key:k,asc:k===sort.key&&!sort.asc})}>
@@ -146,6 +149,7 @@ const Board=memo(function Board({scope,asset,days,setDays,setAsset,today,updated
             <b className={tone(a.p?.sampleApr)}>{display(a.p?.sampleApr)}</b>
             <span className={tone(a.p?.validationDifference)}>{display(a.p?.validationDifference,false,3)}</span>
           </button>)}
+          {!search&&listed.length<rows.length&&<div className="fc-empty">另有 {rows.length-listed.length} 只缺少双平台结算记录，可搜索查看</div>}
           {!filtered.length&&<div className="fc-empty">未找到标的</div>}
         </div>
       </aside>
