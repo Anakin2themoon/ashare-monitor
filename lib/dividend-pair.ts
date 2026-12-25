@@ -108,9 +108,11 @@ export function livePair(a:PairQuote|undefined,b:PairQuote|undefined,now:number)
 }
 
 // December 2026 only. US cash close and ex-date opening auction in UTC.
+export const decemberEx=(k:string)=>k==='SQQQ'||k==='TQQQ'?'2026-12-23':'2026-12-29'
+export const decemberEnded=(k:string,now:number)=>now>=Date.parse(decemberEx(k)+'T14:30Z')
 export function decemberWindow(k:string,now:number){
   const pro=k==='SQQQ'
-  const ex=pro?'2026-12-23':'2026-12-29'
+  const ex=decemberEx(k)
   const end=Date.parse(ex+'T14:30Z')
   const times=(pro?[21,22]:[21,22,23,24,28]).map(day=>Date.UTC(2026,11,day,day===24?18:21))
   const remaining=times.filter(t=>t>now)

@@ -1,6 +1,6 @@
 import {useState,useEffect} from 'react'
 import {startVisiblePolling} from '../lib/visible-polling'
-import {simulatePair, livePair, decemberWindow, type PairFeed, type Leg} from '../lib/dividend-pair'
+import {simulatePair, livePair, decemberWindow, type PairFeed, type Leg,decemberEx,decemberEnded} from '../lib/dividend-pair'
 
 const pairs = [['SQQQ','TQQQ','ProShares','纳斯达克 100'],['SOXS','SOXL','Direxion','NYSE 半导体']]
 const fields = {nav:'昨收 NAV · U',dividend:'预估派息 · U/份',premium:'入场溢价 · bp',compensation:'空头补偿比例 %',funding:'资金费 bp/h'}
@@ -42,7 +42,7 @@ function PairForm({pair,quotes,now}:{pair:string[]}&Market) {
         if(!q||now-q.at>=90000||q.at>now||q.next<=now)return <tr key={k}><td>{k}</td><td colSpan={7}>等待有效报价</td></tr>
         return <tr key={k}><td>{k}</td><td>{q.bid} / {q.size}</td><td>{fmt(q.index)}</td><td>{fmt(q.rate)} / {q.interval}h</td><td>{time(q.next)}</td><td>{l?(f?.record?f.record.ex+' 长桥记录':f?.sample.length+' 次历史中位数'):'—'}</td><td>{l?fmt(l.dividend)+' / '+fmt(l.dividend/q.index*10000):'—'}</td><td>{time(q.at)}</td></tr>
       })}</tbody></table></div>
-      <small>{pair[2]} · {pair[3]}　{pair[0]==='SQQQ'?'2026-12-23 除息，Bitget 预计北京时间 09:00 扣款':'2026-12-29 为发行商候选日，须确认基金名单与平台安排'}。长桥普通派息与 Yahoo 拆股、前收交叉核对，取最近至多四次非零派息率中位数，可能高估或漏掉特别分配。<br/>
+      <small>{pair[2]} · {pair[3]}　{decemberEnded(pair[0],now)?decemberEx(pair[0])+' 除息已过，实时试算停止，可改用手动情景':pair[0]==='SQQQ'?'2026-12-23 除息，Bitget 预计北京时间 09:00 扣款':'2026-12-29 为发行商候选日，须确认基金名单与平台安排'}。长桥普通派息与 Yahoo 拆股、前收交叉核对，取最近至多四次非零派息率中位数，可能高估或漏掉特别分配。<br/>
       以两腿指数价相对美股前收的变化推算指数涨跌，按买一开空。假设按实际股息全额扣回，普通费率按当前周期延续，仅计持仓内结算。默认指数从现在持平至除息日美股开盘，清空涨跌路径可恢复默认。<br/>北京时间配平点　{calendar?.remaining.map(time).join(' · ')??'已过期'}</small>
       {keys.map(k=>{const f=quotes?.[k]?.forecast;return f&&<div key={k}><small>{k} · {time(f.at)} 更新 · {f.date} 收盘 {fmt(f.close)} · 历史 bp　{f.sample.map(r=>r.ex+' / '+fmt(r.bp)).join('　')}</small></div>})}
     </>:<><p><small>手动示例独立于实时数据，需自行核对净值、基差及股息扣回比例。</small></p>
@@ -95,9 +95,11 @@ export default function DividendPair({now,standalone=false}:{now:number,standalo
     const stop=startVisiblePolling(document,update,15000)
     return ()=>{active=false;stop()}
   },[])
-  const [index,setIndex]=useState(0)
+  // Open on a pair whose ex-date is still ahead.
+  const [picked,setIndex]=useState<number>()
+  const index=picked??Math.max(0,pairs.findIndex(pair=>!decemberEnded(pair[0],now)))
   return <details open={standalone}><summary>杠杆 ETF 双空试算　SQQQ / TQQQ · SOXS / SOXL</summary>
-    <div className="dd-fields">{pairs.map((pair,i)=><button className="dd-lite" key={pair[0]} aria-pressed={index===i} onClick={()=>setIndex(i)}>{index===i?'✓ ':''}{pair[0]} / {pair[1]}</button>)}</div>
+    <div className="dd-fields">{pairs.map((pair,i)=><button className="dd-lite" key={pair[0]} aria-pressed={index===i} onClick={()=>setIndex(i)}>{index===i?'✓ ':''}{pair[0]} / {pair[1]}{decemberEnded(pair[0],now)?' · 已除息':''}</button>)}</div>
     {pairs.map((pair,i)=><div hidden={index!==i} key={pair[0]}><PairForm pair={pair} quotes={quotes} now={now}/></div>)}
   </details>
 }

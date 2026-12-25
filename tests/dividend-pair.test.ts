@@ -29,7 +29,7 @@ test('reject incomplete intervals and impossible NAV',()=>{
     assert.equal(simulatePair({...s,...patch},true),null)
 })
 
-import {livePair,decemberWindow} from '../lib/dividend-pair.ts'
+import {livePair,decemberWindow,decemberEnded} from '../lib/dividend-pair.ts'
 test('December reset schedule accounts for holiday and early close',()=>{
  const now=Date.parse('2026-12-21T01:00Z')
  assert.deepEqual(decemberWindow('SQQQ',now)?.hours,[20,24,17.5])
@@ -50,3 +50,10 @@ test('live bids, compensation, discrete funding and stale protection',()=>{
  assert.ok(livePair(q,{...q,normal:false},now).error)
  assert.ok(livePair(q,{...q,forecast:null},now).error)
 })
+
+test('a pair is marked ended from the ex-date opening auction',()=>{
+ assert.equal(decemberEnded('SQQQ',Date.parse('2026-12-23T14:29Z')),false);
+ assert.equal(decemberEnded('SQQQ',Date.parse('2026-12-23T14:30Z')),true);
+ assert.equal(decemberEnded('SOXS',Date.parse('2026-12-25T04:00Z')),false);
+ assert.equal(decemberEnded('SOXS',Date.parse('2026-12-29T14:30Z')),true);
+});
