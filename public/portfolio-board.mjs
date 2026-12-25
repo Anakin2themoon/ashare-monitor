@@ -58,7 +58,7 @@ async function refresh(reset=false){
   if(token!==sequence)return;
   for(const ticker of tickers){const q=fresh[ticker];if(q&&(!quotes.has(ticker)||q.asOf>=quotes.get(ticker).asOf))quotes.set(ticker,q);}
   paint();
-  el('portfolio-status').textContent='腾讯行情 · '+Object.keys(fresh).length+'/'+tickers.length+' · '+new Date().toLocaleTimeString('zh-CN')+' 检查 · 缺报沿用上次时间与价格';
+  el('portfolio-status').textContent='腾讯行情 · '+Object.keys(fresh).length+'/'+tickers.length+' · '+'北京时间 '+new Date().toLocaleTimeString('zh-CN',{timeZone:'Asia/Shanghai',hour12:false})+' 检查 · 缺报沿用上次时间与价格';
  }catch(error){
   if(token===sequence)el('portfolio-status').textContent='刷新失败 · '+error.message+'。已载入数据保留原日期。';
  }finally{if(token===sequence){pending=false;el('refresh-portfolio').disabled=false;}}
