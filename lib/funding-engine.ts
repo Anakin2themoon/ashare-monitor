@@ -1,7 +1,7 @@
 import {liveRate} from './funding-comparison.ts';
 import {DATA_POLICY} from '../scripts/data-policy.mjs';
 import type {Market,Settings,Snapshot} from './market-types';
-import {calculatePairs,vwap,pairLevels,type LiquidityPolicy} from './spread-engine.ts';
+import {calculatePairs,latestCrossBook,vwap,pairLevels,type LiquidityPolicy} from './spread-engine.ts';
 import {tradingFee} from '../scripts/trading-fees.mjs';
 import {marketCapacity,capacityLevels} from './market-capacity.ts';
 export const FUNDING_CAPITAL=10000;
@@ -17,6 +17,7 @@ export function annualFunding(hourly:number|null,capital:number|null,costs:numbe
  return {annualIncome,apr,costRate,netApr,annualNet:annualIncome!==null&&costs!==null?annualIncome-costs:null};
 }
 export function calculateAnnualFundingPairs(snap:Snapshot,s:Settings,now=Date.now()){
+ snap={...snap,markets:snap.markets.map(m=>latestCrossBook(m,now))};
  return calculateFundingPairs(snap,{...s,budget:FUNDING_LEG_BUDGET,holdHours:365*24},now).map(p=>{
   // Recheck sizes independently: equal U budgets need not imply equal share quantities.
   const sizingReasons=new Set(['不支持的数量步长','目标规模深度不足','小于最小下单量','市价单限额为0，IOC路径待核','超过单笔数量限制','小于最小名义金额','当前反向平仓深度不足']);

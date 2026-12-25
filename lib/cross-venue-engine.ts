@@ -3,18 +3,8 @@ import {pairLevels,type LiquidityPolicy} from './spread-engine.ts';
 import {DATA_POLICY} from '../scripts/data-policy.mjs';
 import type {Market,Settings,Snapshot} from './market-types';
 import {calculateFundingPairs,settlementCount} from './funding-engine.ts';
-import {vwap, marketMid} from './spread-engine.ts';
-
-// Use one whole book per leg for both VWAP and capacity. A newer top of book
-// cannot be spliced onto old depth. If it is too thin, report insufficient depth.
-export function latestCrossBook(m:Market,now:number):Market {
- const b=m.researchBook;
- if(!b)return m;
- if(m.sourceTime&&m.sourceTime<=now&&m.sourceTime>b.sourceAt&&m.bids.length&&m.asks.length){
-  return {...m,researchBook:undefined};
- }
- return {...m,bids:b.bids,asks:b.asks,sourceTime:b.sourceAt};
-}
+import {latestCrossBook, vwap, marketMid} from './spread-engine.ts';
+export {latestCrossBook};
 
 // Equal share exposure on both legs. These are conditional exit scenarios,
 // not an assertion that an opening basis is an immediately realizable profit.

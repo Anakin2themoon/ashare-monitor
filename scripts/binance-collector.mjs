@@ -9,6 +9,9 @@ import {waitForSourceTime} from './source-time.mjs';
 import {binancePublicUrl} from './binance-public-route.mjs';
 import {BINANCE_SYMBOLS,binanceUnderlyingType} from './binance-symbols.mjs';
 import {pick} from './expanded-venues.mjs';
+import {createDepthStream,researchQueue} from './binance-depth-stream.mjs';
+import {US_MARKETS} from './us-universe.mjs';
+import {CN_XYZ_IDS} from './public-market-route.mjs';
 const root=fileURLToPath(new URL('../',import.meta.url)),runtime=path.join(root,'.sites-runtime');
 const config=JSON.parse(fs.readFileSync(path.join(runtime,'binance-collector.json'),'utf8'));
 if(config.endpoint!=='https://ashare.date/api/binance/snapshot'||typeof config.ingestKey!=='string'||config.ingestKey.length<32)throw Error('Invalid Binance collector configuration');
@@ -49,7 +52,9 @@ async function readObserved(target,provider='binance'){
 }
 const read=async target=>(await readObserved(target)).value;
 const refreshDue=(at,interval)=>!at||Date.now()-at>=interval-5000;
-let researchCursor=0;
+// Contracts compared with trade.xyz need a multi-level book from the same moment.
+const paired=new Set([...CN_XYZ_IDS,...Object.keys(US_MARKETS).filter(id=>US_MARKETS[id]['trade.xyz'])].map(id=>id+'USDT'));
+const depthStream=createDepthStream();
 let dividendSpecs=[],cryptoMarket={};
 let meta=null,stopping=false,researchTask=null,researchAt=0;
 let fundingDirectory=[],fundingDirectoryAt=0;
@@ -91,6 +96,7 @@ async function sample(){
  cryptoMarket.funding=Date.now()-fundingDirectoryAt<=180_000?fundingDirectory:[];
  const funding=cryptoMarket.funding.filter(s=>known.has(s.symbol));
  const book=(await read('/fapi/v1/ticker/bookTicker')).filter(s=>known.has(s.symbol));
+ const streamed=depthStream.capture([...known].filter(symbol=>paired.has(symbol)));
  cryptoMarket.marks=await read('/fapi/v1/premiumIndex');
  const premium=cryptoMarket.marks.filter(s=>known.has(s.symbol)).map(s=>pick(s,['symbol','time','markPrice','indexPrice','lastFundingRate','nextFundingTime']));
  const depth=await read('/fapi/v1/depth?symbol=CXMTUSDT&limit=100');
@@ -111,6 +117,7 @@ async function sample(){
    }catch(e){console.warn('Binance spot FX '+e.message);}
   }
  }
+ Object.assign(research.depths,await streamed);
  const diagnostics=governor.diagnostics('binance');
  if(diagnostics.cooling&&diagnostics.status===451)throw Error('Binance HTTP 451 地区或资格限制');
  const data={...meta,funding,...supplemental,spotFx,book,tickers24h,premium,depth,depths:research.depths,openInterests:research.openInterests,usdIndex,collectedAt:Date.now(),transport:'local-official-public',diagnostics};
@@ -120,7 +127,6 @@ async function sample(){
  // The primary snapshot is already acknowledged before any optional reads.
  if(!researchTask&&sampleDue(researchAt,DATA_POLICY.collectorMs)){
   researchAt=Date.now();
-  const symbols=[...known];
   const interval=DATA_POLICY.collectorMs,stopAt=(Math.floor(researchAt/interval)+1)*interval-BINANCE.researchStopBeforeMs;
   let usedWeight=0;
   const available=()=>!stopping&&Date.now()<stopAt&&usedWeight<BINANCE.researchWeight&&researchBudgetAvailable(governor.diagnostics('binance'));
@@ -140,12 +146,13 @@ async function sample(){
     dividendFeed(getResearch,dividendSpecs,available,config.ingestKey).catch(e=>console.warn('Dividend feed '+e.message)),
     cryptoFeed(getResearch,{...cryptoMarket,fx:spotFx},available,config.ingestKey).catch(e=>console.warn('Crypto feed '+e.message)),
    ]);
-   for(let i=0;i<symbols.length&&available();i++){
-    const symbol=symbols[researchCursor++%symbols.length];
+   const queue=researchQueue([...known],research.depths,research.openInterests,Date.now(),
+    {depthMs:DATA_POLICY.collectorMs,openInterestMs:BINANCE.openInterestMs-5000});
+   for(const {symbol,depth,openInterest} of queue){
+    if(!available())break;
     try{
-     research.depths[symbol]=await getResearch('/fapi/v1/depth?symbol='+symbol+'&limit=50');
-     if(available()&&refreshDue(research.openInterests[symbol]?.time,BINANCE.openInterestMs))
-      research.openInterests[symbol]=await getResearch('/fapi/v1/openInterest?symbol='+symbol);
+     if(depth)research.depths[symbol]=await getResearch('/fapi/v1/depth?symbol='+symbol+'&limit=50');
+     if(openInterest&&available())research.openInterests[symbol]=await getResearch('/fapi/v1/openInterest?symbol='+symbol);
     }catch(e){console.error('Research depth '+symbol+': '+e.message);}
    }
   })().finally(()=>{researchTask=null;});

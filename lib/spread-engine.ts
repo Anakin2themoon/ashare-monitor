@@ -43,6 +43,16 @@ export function marketMid(m: Market, snap: Snapshot, now=Date.now()): number | n
   const factor=buy!==null&&sell!==null?(buy+sell)/2:observedMid;
   return factor ? (m.bids[0].price+m.asks[0].price)/2*factor : null;
 }
+// Use one whole book per leg for both VWAP and capacity. A newer top of book
+// cannot be spliced onto old depth. If it is too thin, report insufficient depth.
+export function latestCrossBook(m:Market,now:number):Market {
+ const b=m.researchBook;
+ if(!b)return m;
+ if(m.sourceTime&&m.sourceTime<=now&&m.sourceTime>b.sourceAt&&m.bids.length&&m.asks.length){
+  return {...m,researchBook:undefined};
+ }
+ return {...m,bids:b.bids,asks:b.asks,sourceTime:b.sourceAt};
+}
 export type LiquidityPolicy='legacy'|'visible50';
 export function pairLevels(m:Market,buy:boolean,policy:LiquidityPolicy='legacy'){return policy==='legacy'?capacityLevels(m,buy):(buy?m.asks:m.bids);}
 export function calculatePairs(snap: Snapshot, s: Settings, now=Date.now(),liquidity:LiquidityPolicy='legacy'): Pair[] {
