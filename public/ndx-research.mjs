@@ -20,6 +20,7 @@ export const factors = {
  acceleration: {label:'12−1 动量加速度',start:12,skip:1,acceleration:true,researchOnly:true},
  returnContinuity: {label:'12−1 日收益方向连续性',start:12,skip:1,returnContinuity:true,researchOnly:true},
  downsideScaled: {label:'12−1 动量／下行均方根',start:12,skip:1,downsideScaled:true,researchOnly:true},
+ intermediate: {label:'12−7 中期动量',start:12,skip:6,researchOnly:true},
  drawdownPenalty: {label:'12−1 动量扣除形成期最大回撤',start:12,skip:1,drawdownPenalty:true,researchOnly:true},
  marketAdjusted: {label:'12−1 动量 · 扣除市场 beta',start:12,skip:1,marketAdjusted:true},
  ma225gap: {label:'价格偏离 MA225',start:12,skip:0,slow:225,fast:1},

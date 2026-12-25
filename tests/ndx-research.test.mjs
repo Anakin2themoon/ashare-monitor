@@ -260,3 +260,28 @@ test('valuation never depends on later closes',()=>{
  assert.equal(quoteAt([100,90,30,...Array(11).fill(NaN)],13).state,'writeoff');
  assert.equal(quoteAt([NaN,NaN],1).state,'none');
 });
+
+test('12-7 momentum scores only the earlier half year and needs 95% of closes up to the signal',()=>{
+ const {start,skip,researchOnly}=factors.intermediate;
+ assert.deepEqual([start,skip,researchOnly],[12,6,true]);
+ // Thirteen month ends, ten sessions apart. The signal is the last one.
+ const ends=Array.from({length:13},(_,i)=>i*10),signal=ends.at(-1);
+ const from=ends.at(-1-start),to=ends.at(-1-skip);
+ assert.deepEqual([from,to],[0,60]);
+ const path=(middle,last)=>Array.from({length:signal+1},(_,i)=>i<=to?100+(middle-100)*i/to:middle+(last-middle)*(i-to)/(signal-to));
+ const score=(prices,members=[...prices.keys()])=>Object.fromEntries(rank({prices,membership:Array(signal+1).fill(new Set(members))},
+  signal,from,to,10,new Set(),factors.intermediate).picks.map(p=>[p.ticker,p.score]));
+ // A rose early and then halved, B did all its rising in the last six months.
+ const prices=new Map([['A',path(150,75)],['B',path(110,400)]]);
+ const scores=score(prices);
+ assert.deepEqual(Object.keys(scores),['A','B']);
+ assert.ok(Math.abs(scores.A-.5)<1e-12&&Math.abs(scores.B-.1)<1e-12);
+ // Later closes never change the score.
+ prices.set('A',prices.get('A').map((p,i)=>i>to?p*3:p));
+ assert.deepEqual(score(prices),scores);
+ const without=(...days)=>new Map([['A',path(150,75).map((p,i)=>days.includes(i)?NaN:p)]]);
+ for(const day of [from,to,signal])assert.deepEqual(score(without(day)),{},'endpoint '+day);
+ const recent=n=>Array.from({length:n},(_,i)=>to+1+i);
+ assert.deepEqual(Object.keys(score(without(...recent(6)))),['A']);
+ assert.deepEqual(score(without(...recent(7))),{});
+});
