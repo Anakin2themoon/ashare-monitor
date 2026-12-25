@@ -39,7 +39,7 @@ export default memo(function MomentumWorkspace() {
       <label htmlFor="local" className="local">导入本地快照</label>
       <input id="local" type="file" multiple accept=".csv,text/csv" aria-describedby="file-note" />
       <small id="file-note">公开快照接续长桥日线。离线导入仅使用所选的四个 CSV。</small>
-      <a id="snapshot" href="https://github.com/James1424/nasdaq100-pit-momentum-grid-vs-qqq/tree/882297b9528f2b72297a0312fb633ceae807ee38/data">查看数据快照</a>
+      <a id="snapshot" href="https://github.com/James1424/nasdaq100-pit-momentum-grid-vs-qqq/tree/c5e025614018a639cdcb7fdd8c64c75242ef1189/data">查看数据快照</a>
     </aside>
     <div className="analysis">
       <p className="status" id="status" role="status">正在载入历史日线…</p>
@@ -83,9 +83,9 @@ export default memo(function MomentumWorkspace() {
   <details className="section-details">
     <summary>数据和执行口径</summary>
     <p>行情来自长桥，页面可见时每分钟检查一次。盘前、盘中、盘后与夜盘按北京时间显示成交时刻，均不计入日线回测。收盘价与涨跌幅按美东交易日显示。日线在收盘 15 分钟后开始核对，全池完整后更新。</p>
-    <p>快照之后用共同交易日的前复权价格衔接收益，沿用快照末日成分及已核实的变更。2026 年 12 月 2 日 AES、TECH 分别按每股 15、73 美元现金结算。标普 500 于 12 月 2 日以 SN 替换 AES，12 月 4 日以 RKT 替换 TECH。未核实的成分变化不回填。每周因子报告有独立的数据截止日。</p>
-    <p>公开快照用成分变更记录重建月末股票池，按代码关联复权收盘价。12−1 窗口从 12 个月前的月末到上一个月末。12 月窗口用同一起点到当月末。股票须具备端点价格和至少 95% 的窗口日线。Nasdaq-100 快照中身份有歧义的 ANSS、SNDK 排除。标普 500 使用逐日成分区间与 SPY 复权价。</p>
-    <p>每只目标持股分配扣费后净值的 1/N，空余权重留现金。执行日缺价不成交、不递补。已持股缺价时全额减记并停止该代码的后续交易，作为保守情景。历史成分、复权和退市结算以公开资料为限。</p>
+    <p>快照之后用共同交易日的前复权价格衔接收益，沿用快照末日成分及已核实的变更。2026 年 12 月 2 日 AES、TECH 分别按每股 15、73 美元现金结算。标普 500 于 12 月 2 日以 SN 替换 AES，12 月 4 日以 RKT 替换 TECH，12 月 21 日以 LNG、ROIV 替换 ARE、MOS。Nasdaq-100 于 12 月 21 日加入 ANT、GM、HLT、KMB、MDLN，移出 ALNY、CRWV、DXCM、MCHP、ODFL。新成分附有历史复权价，上市不足一年的不参与 12 月排名。未核实的成分变化不回填。每周因子报告有独立的数据截止日。</p>
+    <p>公开快照用成分变更记录重建月末股票池，按代码关联复权收盘价。12−1 窗口从 12 个月前的月末到上一个月末。12 月窗口用同一起点到当月末。股票须具备端点价格和至少 95% 的窗口日线。同一公司的多类股份只占一个持仓名额。Nasdaq-100 在 2026 年 7 月以来的成分变更与并购按周报核实的记录修正。标普 500 使用逐日成分区间与 SPY 复权价。</p>
+    <p>每只目标持股分配扣费后净值的 1/N，空余权重留现金。执行日缺价不成交、不递补。已持股缺价时先沿用末价，期间不交易。10 个交易日内恢复报价即按新价重估，仍无报价则按末价转为现金。若缺价前一个月内已跌去一半以上，按归零减记。已核实的现金并购按公告对价结算。历史成分、复权和退市结算以公开资料为限。</p>
     <p>月收益按上月末至本月最后可用收盘的扣费净值计算，首月从初始净值 1 起算。月内最大回撤以上月末为起点，逐日更新峰值。因子库月报采用独立的历史股票池和单边 10 bp 成本。</p>
     <p>基准 ETF 从首次执行日收盘归一为 1。夏普以零无风险利率和每年 252 个交易日计算。累计换手按每次买卖成交额除以成交前净值加总。成本与账本金额以初始净值 1 为单位。现金收益为零。</p>
   </details>

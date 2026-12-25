@@ -1,5 +1,7 @@
 // Quotes are on the replay's adjusted basis. One shared tape per pool, even when
 // several strategies trade the same stock. Execution NAV and fees are account-specific.
+import {quoteAt,eventNames} from './price-conventions.mjs';
+
 const near=(a,b)=>Math.abs(a-b)<1e-8*Math.max(1,Math.abs(b));
 const positive=x=>Number.isFinite(x)&&x>0;
 function check(ok,why){if(!ok)throw Error(why);}
@@ -26,18 +28,17 @@ export function stockTape(data,accounts){
     if(ticker==='CASH'||Object.hasOwn(row.quotes,ticker))continue;
     const series=data.prices.get(ticker);
     check(series,'价格序列缺失 '+ticker);
-    // Signal close, execution close, last available mark. A terminated position
-    // never receives quotes from a later recovery of the same symbol.
-    const quotes=[positive(series[start-1])?series[start-1]:null,series[start],series[end]];
+    // Signal close, execution close, last available mark, valued as in the replay.
+    // A settled position never receives quotes from a later use of the same symbol.
+    const quotes=[quoteAt(series,start-1).mark||null,quoteAt(series,start).mark,quoteAt(series,end).mark];
     for(let j=start;j<=end;j++){
      const cash=data.cashExits?.get(j)?.get(ticker);
-     if(cash!=null||!positive(series[j])){
-      const mark=cash??0;
-      if(j===start)quotes[1]=mark;
-      quotes[2]=mark;
-      quotes.push(data.dates[j],cash==null?'缺价减记':'现金结算');
-      break;
-     }
+     const {state,mark}=cash!=null?{state:'cash',mark:cash}:quoteAt(series,j);
+     if(state==='price'||state==='suspended')continue;
+     if(j===start)quotes[1]=mark??0;
+     quotes[2]=mark??0;
+     quotes.push(data.dates[j],state==='cash'?'现金结算':eventNames[state]??eventNames.writeoff);
+     break;
     }
     row.quotes[ticker]=quotes;
    }

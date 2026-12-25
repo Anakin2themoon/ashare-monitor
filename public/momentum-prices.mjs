@@ -1,13 +1,14 @@
+import {calendars,dayStatus} from './market-calendars.mjs';
+import {applyChange,changesFor} from './index-changes.mjs';
 const ny = new Intl.DateTimeFormat('sv-SE', {
  timeZone:'America/New_York', year:'numeric', month:'2-digit', day:'2-digit',
  hour:'2-digit',minute:'2-digit',hourCycle:'h23',
 });
-// NYSE cash calendar. The collector also checks Longbridge's trading-day list.
-const holidays = new Set(('2026-01-01 2026-01-19 2026-02-16 2026-04-03 2026-05-25 2026-06-19 2026-07-03 2026-09-07 2026-11-26 2026-12-25 '+
- '2027-01-01 2027-01-18 2027-02-15 2027-03-26 2027-05-31 2027-06-18 2027-07-05 2027-09-06 2027-11-25 2027-12-24').split(' '));
-const early = new Set(['2026-11-27','2026-12-24','2027-11-26']);
+// The collector also checks Longbridge's trading-day list.
 const shift=(date,n)=>new Date(Date.parse(date+'T12:00Z')+86400000*n).toISOString().slice(0,10);
-const trading=date=>![0,6].includes(new Date(date+'T12:00Z').getUTCDay())&&!holidays.has(date);
+const early=calendars.US.half;
+// Research months reach back before the calendar, so an unreviewed weekday counts as open here.
+const trading=date=>!['weekend','holiday'].includes(dayStatus('US',date));
 export function isPartialMonth(date){
  let next=shift(date,1);
  while(!trading(next))next=shift(next,1);
@@ -21,11 +22,10 @@ export function closedDay(now=Date.now()){
 }
 
 export const anchor='2026-11-27';
-// S&P 20261123-1485689 and 20261201-1485892. Cash effective dates per
-// SEC 0000876661-26-000979 and Nasdaq Trader ECA2026-890.
+// Cash effective dates per SEC 0000876661-26-000979 and Nasdaq Trader ECA2026-890.
 export const mergers=[
- {ticker:'AES',cash:15,exit:'2026-12-02',added:'SN',effective:'2026-12-02'},
- {ticker:'TECH',cash:73,exit:'2026-12-02',added:'RKT',effective:'2026-12-04'},
+ {ticker:'AES',cash:15,exit:'2026-12-02'},
+ {ticker:'TECH',cash:73,exit:'2026-12-02'},
 ];
 export function validateCloses(data, now=Date.now(), symbols=[]){
  const {dates,prices,observedAt}=data;
@@ -48,7 +48,8 @@ export function validateCloses(data, now=Date.now(), symbols=[]){
 
 // Chain forward-adjusted returns at the common close. Never rewrite history,
 // add delisted securities back, or apply a later membership list retrospectively.
-export function extendCloses(base, daily, now=Date.now()){
+// history holds earlier closes of index additions the snapshot does not price.
+export function extendCloses(base, daily, now=Date.now(), history={}){
  const end=validateCloses(daily,now);
  const last=base.dates.at(-1), start=daily.dates.indexOf(last);
  if(end<=last)return base;
@@ -72,22 +73,30 @@ export function extendCloses(base, daily, now=Date.now()){
  const benchmark=base.universe==='SP500'?'SPY':'QQQ';
  const qqq=chain(benchmark,base.qqq);
  const membership=base.membership.concat(dates.map(()=>members));
- const cashExits=new Map();
- for(const {ticker,cash,exit,added,effective} of mergers){
-  if(base.universe!=='SP500'||!members.has(ticker))continue;
-  if(dates.includes(exit)){
-   const day=base.dates.length+dates.indexOf(exit);
-   if(!cashExits.has(day))cashExits.set(day,new Map());
-   cashExits.get(day).set(ticker,cash*base.prices.get(ticker).at(-1)/daily.prices[ticker][start]);
+ const cashExits=new Map(base.cashExits??[]);
+ for(const {ticker,cash,exit} of mergers){
+  if(base.universe!=='SP500'||!members.has(ticker)||!dates.includes(exit))continue;
+  const day=base.dates.length+dates.indexOf(exit);
+  if(!cashExits.has(day))cashExits.set(day,new Map());
+  cashExits.get(day).set(ticker,cash*base.prices.get(ticker).at(-1)/daily.prices[ticker][start]);
+ }
+ // Changes up to the snapshot date are already in the snapshot.
+ for(const change of changesFor(base.universe==='SP500'?'SP500':'NDX100')){
+  if(change.effective<=last)continue;
+  const offset=dates.findIndex(date=>date>=change.effective);
+  if(offset<0)continue;
+  const index=base.dates.length+offset;
+  membership.fill(applyChange(membership[index],change),index);
+  for(const ticker of change.added){
+   if(prices.get(ticker)?.length===membership.length)continue;
+   const earlier=history[ticker];
+   const known=prices.get(ticker)?.at(-1)>0?prices.get(ticker):Float64Array.from(base.dates,date=>earlier?.get(date)??NaN);
+   if(known.at(-1)>0){prices.set(ticker,chain(ticker,known));continue;}
+   if(!daily.prices[ticker])throw Error('缺少续接价格 · '+ticker);
+   const column=new Float64Array(membership.length).fill(NaN);
+   column.set(daily.prices[ticker].slice(start+1),base.dates.length);
+   prices.set(ticker,column);
   }
-  if(!dates.includes(effective))continue;
-  const index=base.dates.length+dates.indexOf(effective);
-  const next=new Set(membership[index]);
-  next.delete(ticker);next.add(added);
-  membership.fill(next,index);
-  const column=new Float64Array(membership.length).fill(NaN);
-  column.set(daily.prices[added].slice(start+1),base.dates.length);
-  prices.set(added,column);
  }
  return {...base,prices,qqq,dates:base.dates.concat(dates),membership,cashExits};
 }

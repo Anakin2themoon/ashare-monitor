@@ -13,7 +13,7 @@
 
 正股价差以正股为分母。A 股用 6.66 CNY/USDT，中际旭创合约使用港股 3308.HK 和港元换算，美股使用 USD/USDT 报价。正股作为价差参考价。
 
-美股动量工作台位于首页的「美股动量研究」栏目，可直接打开 `/#momentum`。默认读取固定 GitHub 快照，在浏览器对照 Nasdaq-100 的 12−1 动量、12 月动量和 QQQ。离线使用时可同时选择 `outputs/momentum-data` 中缓存的四个 CSV，或从页面上的数据快照链接下载。旧版 `/momentum-v36.html` 接受历史 SecurityID 数据，格式见 [V36 输入说明](public/t1-input.txt)。
+美股动量工作台位于首页的「美股动量研究」栏目，可直接打开 `/#momentum`。默认读取固定 GitHub 快照，在浏览器对照 Nasdaq-100 的 12−1 动量、12 月动量和 QQQ。缺价、退市、并购、成分修正和证券身份的处理见[数据口径](docs/2026-12-25-数据口径统一.md)，网页与每周研究共用同一套规则。离线使用时可同时选择 `outputs/momentum-data` 中缓存的四个 CSV，或从页面上的数据快照链接下载。旧版 `/momentum-v36.html` 接受历史 SecurityID 数据，格式见 [V36 输入说明](public/t1-input.txt)。
 
 ## 运行与验证
 

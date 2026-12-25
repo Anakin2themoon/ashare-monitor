@@ -1,15 +1,12 @@
-import {reviewedMembers,reviewedPrices} from './weekly-actions.mjs';
+import {loadPanel} from './research-panel.mjs';
 import {readFile,writeFile} from 'node:fs/promises';
-import {gunzipSync} from 'node:zlib';
 import {factors,percentiles,rank,runResearch} from '../public/ndx-research.mjs';
 import {summarize} from '../public/t1-replay.mjs';
-import {files,parseDataset} from '../public/ndx-data.mjs';
 import {publishMonthlyLedger} from './monthly-ledger.mjs';
 import {replayStrategies} from './weekly-strategies.mjs';
 import {runCoreComparison} from './run-core-comparison.mjs';
 
 const directory=new URL('../outputs/long-horizon/',import.meta.url);
-const native=new URL('../outputs/momentum-data/',import.meta.url);
 const load=async name=>readFile(new URL(name,directory));
 const keys=Object.keys(factors);
 const mean=values=>values.reduce((a,b)=>a+b,0)/values.length;
@@ -25,6 +22,8 @@ function correlation(x,y){
 function study(data){
  const monthEnds=[], monthly=[];
  const {dates,prices,membership}=data;
+ // Share classes of one issuer compete for a single slot, so count issuers.
+ const issuers=members=>new Set([...members].map(t=>data.issuers?.[t]??t)).size;
  for(let i=0;i<dates.length-1;i++){
   if(dates[i].slice(0,7)!==dates[i+1].slice(0,7))monthEnds.push(i);
  }
@@ -43,7 +42,7 @@ function study(data){
    const quintile=Math.floor(observed.length/5);
    rows[key]={ic:correlation(percentiles(observed.map(x=>x.score),observed.map(x=>x.tieBreak)),percentiles(observed.map(x=>x.ret))),
     spread:mean(observed.slice(0,quintile).map(x=>x.ret))-mean(observed.slice(-quintile).map(x=>x.ret)),
-    labelCoverage:observed.length/membership[signal].size};
+    labelCoverage:observed.length/issuers(membership[signal])};
   }
   monthly.push({signal:dates[signal],entry:dates[entry],exit:dates[exit],rows});
  }
@@ -66,6 +65,8 @@ function accountMetrics(account){
   meanRankCoverage:mean(account.signals.map(s=>s.coverage/s.members)),
   annualTurnover:account.turnover*252/account.history.length,
   missingEvents:account.events.filter(event=>['缺价减记','末价现金代理'].includes(event.type)).length,
+  settledEvents:account.events.filter(event=>event.type==='退市末价结算').length,
+  suspendedEvents:account.events.filter(event=>event.type==='停牌沿用末价').length,
   periods:Object.fromEntries([['2010','2015'],['2016','2020'],['2021',account.history.at(-1).date.slice(0,4)]].map(([from,to])=>{
    const first=account.history.findIndex(day=>day.date>=from);
    const initial=account.history[first-1]?.nav??1;
@@ -74,21 +75,13 @@ function accountMetrics(account){
   }))};
 }
 
-const nativeNdx=parseDataset(Object.fromEntries(await Promise.all(Object.entries(files).map(async ([key,name])=>
- [key,await readFile(new URL(name,native),'utf8')]))));
-const latestNdx=new Map(nativeNdx.dates.map((date,index)=>[date,nativeNdx.membership[index]]));
 const {records:workflowStates}=JSON.parse(await load('stone-states.json'));
 const trials=await readFile(new URL('../outputs/strategy-plan.json',import.meta.url),'utf8')
  .then(JSON.parse).catch(e=>{if(e.code!=='ENOENT')throw e;return null});
 const results={};
 for(const name of ['sp500','ndx100']){
- const bundle=JSON.parse(gunzipSync(await load(name+'.json.gz')));
- const dates=bundle.dates;
- const data={dates,universe:name.toUpperCase(),issuers:bundle.issuers,qqq:bundle.benchmark,
-  membership:bundle.membership.map((row,index)=>name==='ndx100'&&latestNdx.has(dates[index])
-   ? reviewedMembers(dates[index],latestNdx.get(dates[index])):new Set(row)),
-  prices:new Map(Object.entries(bundle.prices).map(([key,series])=>[key,Float64Array.from(series,x=>x??NaN)]))};
- reviewedPrices(data);
+ const data=await loadPanel(name);
+ const {dates}=data;
  if(trials){
   const replay=replayStrategies(data,Object.keys(trials));
   await writeFile(new URL(name+'-trials.json',directory),JSON.stringify(replay));

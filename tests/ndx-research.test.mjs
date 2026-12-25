@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import {parseDataset} from '../public/ndx-data.mjs';
 import {runResearch,rank,factors,percentiles} from '../public/ndx-research.mjs';
 import {stockCash} from '../public/stock-cash.mjs';
+import {quoteAt} from '../public/price-conventions.mjs';
 import {workflowObservation,workflowSizing} from '../scripts/workflow-allocation.mjs';
 
 test('market-adjusted momentum removes a beta estimated before the formation window',()=>{
@@ -164,11 +165,14 @@ test('membership applies on its effective date, selection waits until the next c
  assert.deepEqual(momentum.history.map(day=>day.date),classic.history.map(day=>day.date));
 });
 
-test('execution gap leaves cash and held gap records a loss without a fabricated sale',()=>{
+test('execution gap leaves cash, a short held gap keeps the last mark and the stress case writes it off',()=>{
  const missingFill = runResearch(parseDataset(fixture({missFill:true})),config).momentum;
  assert.equal(missingFill.events[0].type,'未成交');
  assert.equal(missingFill.history[0].nav,1);
- const gap = runResearch(parseDataset(fixture({missHold:true})),config).momentum;
+ const held = runResearch(parseDataset(fixture({missHold:true})),config).momentum;
+ assert.equal(held.events[1].type,'停牌沿用末价');
+ assert.equal(held.history[1].nav,held.history[0].nav);
+ const gap = runResearch(parseDataset(fixture({missHold:true})),{...config,missingMark:'zero'}).momentum;
  assert.equal(gap.events[1].type,'缺价减记');
  assert.equal(gap.events[1].ticker,'A');
  assert.equal(gap.history[1].nav,0);
@@ -202,4 +206,57 @@ test('walk-forward audit is unchanged when prices after its signal are replaced'
  for(let i=dates.indexOf(audit.date)+1;i<dates.length;i++)data.prices.get('A')[i]*=1.2;
  assert.deepEqual(runResearch(data,parameters).mining.audit[0],audit);
  assert.equal(baseline.account.history[0].date,audit.execution);
+});
+
+// Daily panel: A leads, B is flat. Trading starts in 2021 after a year of history.
+function daily(change=()=>{}){
+ const dates=[];
+ for(let d=Date.UTC(2020,0,1);d<Date.UTC(2021,4,1);d+=86400000)
+  if(![0,6].includes(new Date(d).getUTCDay()))dates.push(new Date(d).toISOString().slice(0,10));
+ const A=dates.map((_,i)=>100+i),B=dates.map((_,i)=>100+i/100),C=dates.map((_,i)=>100+i/200);
+ const data={dates,qqq:dates.map(()=>100),prices:new Map([['A',A],['B',B],['C',C]]),membership:dates.map(()=>new Set(['A','B','C']))};
+ change(data,date=>dates.findIndex(d=>d>=date));
+ return data;
+}
+const span={count:2,costBps:0,from:'2021-01-01',to:'2021-04-30',monthlyLedger:true};
+
+test('a series that ends is settled once at its last close after ten sessions',()=>{
+ let stop;
+ const data=daily(({prices},at)=>{stop=at('2021-02-10');prices.get('A').fill(NaN,stop);});
+ const {events,history}=runResearch(data,span).momentum;
+ const ended=events.filter(e=>e.ticker==='A'&&e.date>=data.dates[stop]);
+ assert.deepEqual(ended.map(e=>[e.date,e.type]),[[data.dates[stop],'停牌沿用末价'],[data.dates[stop+10],'退市末价结算']]);
+ const nav=date=>history.find(d=>d.date===date).nav;
+ assert.ok(nav(data.dates[stop+10])>=nav(data.dates[stop-1]));
+ assert.ok(!('A' in history.at(-1).weights));
+});
+
+test('a resumed quote replaces the carried mark, including a collapse',()=>{
+ let stop;
+ const data=daily(({prices},at)=>{stop=at('2021-02-10');prices.get('A').fill(NaN,stop,stop+7);prices.get('A').fill(.4,stop+7);});
+ const {history,events}=runResearch(data,span).momentum;
+ const day=i=>history.find(d=>d.date===data.dates[i]);
+ assert.ok(Math.abs(day(stop+6).nav/day(stop-1).nav-1)<.01);
+ assert.ok(day(stop+7).nav<.55*day(stop-1).nav);
+ assert.ok(!events.some(e=>e.type==='缺价减记'||e.type==='退市末价结算'));
+});
+
+test('a suspended holding is not traded at a rebalance and later picks share the rest',()=>{
+ let rebalance;
+ const data=daily(({prices},at)=>{rebalance=at('2021-03-01');prices.get('A').fill(NaN,rebalance-3,rebalance+3);});
+ const {events,history}=runResearch(data,span).momentum;
+ assert.ok(!events.some(e=>e.date===data.dates[rebalance]&&e.ticker==='A'&&['买入','卖出'].includes(e.type)));
+ for(const day of history.filter(d=>d.weights)){
+  assert.ok(Math.abs(Object.values(day.weights).reduce((a,b)=>a+b,0)-1)<1e-9);
+  assert.ok(day.weights.CASH>-1e-12);
+ }
+});
+
+test('valuation never depends on later closes',()=>{
+ const series=[100,101,...Array(12).fill(NaN),300];
+ for(let i=0;i<series.length-1;i++)assert.deepEqual(quoteAt(series,i),quoteAt(series.slice(0,i+1),i));
+ assert.equal(quoteAt(series,11).state,'suspended');
+ assert.equal(quoteAt(series,12).state,'settled');
+ assert.equal(quoteAt([100,90,30,...Array(11).fill(NaN)],13).state,'writeoff');
+ assert.equal(quoteAt([NaN,NaN],1).state,'none');
 });

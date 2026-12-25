@@ -1,29 +1,18 @@
-import {reviewedMembers,reviewedPrices} from './weekly-actions.mjs';
+import {loadNative,loadPanel} from './research-panel.mjs';
 import {readFile,writeFile,rename} from 'node:fs/promises';
-import {gunzipSync} from 'node:zlib';
 import {rank,factors} from '../public/ndx-research.mjs';
-import {files,parseDataset} from '../public/ndx-data.mjs';
 import {monthlyWindows} from '../public/monthly-calendar.mjs';
 import {portfolioQuotes} from '../lib/portfolio-quotes.mjs';
 import {stockCash,allocationLabel} from '../public/stock-cash.mjs';
 
-const native=parseDataset(Object.fromEntries(await Promise.all(Object.entries(files).map(async([k,file])=>
- [k,await readFile('outputs/momentum-data/'+file,'utf8')]))));
+const native=await loadNative();
 const windows=monthlyWindows(), pools={};
 const nativeDate=new Map(native.dates.map((d,i)=>[d,i]));
 const rule=factors.momentum;
 for(const pool of ['sp500','ndx100']){
- const bundle=JSON.parse(gunzipSync(await readFile('outputs/long-horizon/'+pool+'.json.gz')));
- const {dates,issuers}=bundle;
+ const data=await loadPanel(pool);
+ const {dates,membership,prices}=data;
  const last=dates.at(-1), membersAsOf=pool==='ndx100'&&native.dates.at(-1)<last?native.dates.at(-1):last;
- const membership=bundle.membership.map((row,i)=>{
-  if(pool==='ndx100'&&dates[i]>=native.dates[0]){
-   const j=nativeDate.get(dates[i])??(dates[i]>native.dates.at(-1)?native.dates.length-1:null);
-   if(j!=null)return reviewedMembers(dates[i],native.membership[j]);
-  }
-  return new Set(row);
- });
- const prices=new Map(Object.entries(bundle.prices));
  // Recent Nasdaq members can have native history missing from the longer panel.
  // Extend only eligibility marks after the native cutoff. The skipped month
  // means these marks are never used as score endpoints for this signal.
@@ -57,8 +46,6 @@ for(const pool of ['sp500','ndx100']){
    }));
   }
  }
- const data={dates,issuers,membership,prices,qqq:bundle.benchmark,universe:pool.toUpperCase()};
- reviewedPrices(data);
  const months=windows.filter(w=>w.signal<=last).slice(-12).map(w=>{
   const signal=dates.indexOf(w.signal);
   if(signal<0)throw Error(pool+' 缺少月末 '+w.signal);

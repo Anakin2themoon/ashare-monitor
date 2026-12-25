@@ -1,23 +1,15 @@
-import {reviewedMembers,reviewedPrices} from './weekly-actions.mjs';
+import {loadPanel} from './research-panel.mjs';
 import {readFile,writeFile,rename} from 'node:fs/promises';
-import {gunzipSync} from 'node:zlib';
 import {runResearch} from '../public/ndx-research.mjs';
 import {summarize} from '../public/t1-replay.mjs';
-import {files,parseDataset} from '../public/ndx-data.mjs';
 
 const dir='outputs/long-horizon/';
 const {records,standalone,peaks}=JSON.parse(await readFile(dir+'stone-states.json'));
 const studies=JSON.parse(await readFile(dir+'results.json'));
-const native=parseDataset(Object.fromEntries(await Promise.all(Object.entries(files).map(async([k,v])=>[k,await readFile('outputs/momentum-data/'+v,'utf8')]))));
-const members=new Map(native.dates.map((d,i)=>[d,native.membership[i]]));
 const pct=n=>(n*100).toFixed(2)+'%';
 const text=['# STONED TRADER 动量实验明细','','每池持有 12−1 动量前十名。逐日计算环境状态，月末读取，下一交易日收盘调仓，关闭状态持有现金。价格采用复权 ETF 代理。所有横向比较共用同池股票、费用及月度执行器。',''];
 for(const [pool,bench] of [['sp500','SPY'],['ndx100','QQQ']]){
- const b=JSON.parse(gunzipSync(await readFile(dir+pool+'.json.gz')));
- const data={dates:b.dates,qqq:b.benchmark,universe:pool.toUpperCase(),issuers:b.issuers,
-  membership:b.membership.map((row,i)=>pool==='ndx100'&&members.has(b.dates[i])?reviewedMembers(b.dates[i],members.get(b.dates[i])):new Set(row)),
-  prices:new Map(Object.entries(b.prices))};
- reviewedPrices(data);
+ const data=await loadPanel(pool);
  const states=records[bench];
  const names=Object.keys(Object.values(states).at(-1));
  const breadthNames=['宽度 MA50 ≥50%','宽度 MA200 ≥50%'];
@@ -42,14 +34,14 @@ for(const [pool,bench] of [['sp500','SPY'],['ndx100','QQQ']]){
  }
  const lastSignal=Object.values(states).at(-1);
  const currentState=names.slice(0,3).map(n=>n+' '+(lastSignal[n]===1?'持有':lastSignal[n]===0?'现金':'缺失')).join('，');
- text.push('## '+pool.toUpperCase()+' / '+bench,'','回放 2010-01-04 至 '+b.dates.at(-1)+'。最近收盘状态：'+currentState+'。最后一期可计算宽度为 '+latestBreadth.join('，')+'。','',
+ text.push('## '+pool.toUpperCase()+' / '+bench,'','回放 2010-01-04 至 '+data.dates.at(-1)+'。最近收盘状态：'+currentState+'。最后一期可计算宽度为 '+latestBreadth.join('，')+'。','',
  '| 月末持仓条件 | 10 bp 净年化 | 30 bp 净年化 | 日频最大回撤 | 月末最大回撤 | 持股信号月 / 总月 |','|---|---:|---:|---:|---:|---:|');
  for(const name of ['固定动量',...names,...breadthNames]){
   const gate=name==='固定动量'?undefined:new Map(Object.entries(states).filter(([,s])=>s[name]!=null).map(([d,s])=>[d,s[name]===1]));
   const metrics=[];
   let account;
   for(const costBps of [10,30]){
-   const result=runResearch(data,{count:10,from:'2010-01-01',to:b.dates.at(-1),costBps,marketStates:gate});
+   const result=runResearch(data,{count:10,from:'2010-01-01',to:data.dates.at(-1),costBps,marketStates:gate});
    metrics.push(result.momentum.stats.annualReturn);
    if(costBps===10)account=result.momentum;
   }

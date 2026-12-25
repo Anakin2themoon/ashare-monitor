@@ -60,3 +60,26 @@ test('merger cash is available only on the effective day, with no missing price 
  assert.equal(a.cash,18/16);
  assert.equal(a.history[0].nav,1);
 });
+
+test('December index changes apply before the open on the effective date in both pools',()=>{
+ const days=['2026-11-27','2026-11-30',...Array.from({length:18},(_,i)=>'2026-12-'+String(i+1).padStart(2,'0'))
+  .filter(d=>![0,6].includes(new Date(d+'T12:00Z').getUTCDay())),'2026-12-21','2026-12-22'];
+ const flat=days.map(()=>10),names=['QQQ','SPY','A','SN','RKT','LNG','ROIV','ARE','MOS','ANT','GM','HLT','KMB','MDLN','ALNY'];
+ const feed={dates:days,prices:Object.fromEntries(names.map(t=>[t,flat])),observedAt:Date.parse('2026-12-23T01:00Z')};
+ const at=(data,date)=>data.membership[data.dates.indexOf(date)];
+ const base=(universe,members)=>({universe,dates:days.slice(0,2),qqq:[1,1],membership:[members,members],
+  prices:new Map([...members].map(t=>[t,[5,5]]))});
+ const history={LNG:new Map([['2026-11-27',19],['2026-11-30',20]])};
+ const sp=extendCloses(base('SP500',new Set(['A','ARE','MOS'])),feed,feed.observedAt,history);
+ assert.ok(at(sp,'2026-12-18').has('ARE')&&!at(sp,'2026-12-18').has('LNG'));
+ assert.deepEqual([...at(sp,'2026-12-21')].sort(),['A','LNG','RKT','ROIV','SN']);
+ // History is rescaled at the common close and never altered by the feed.
+ assert.deepEqual([...sp.prices.get('LNG').slice(0,3)],[19,20,20]);
+ assert.ok(Number.isNaN(sp.prices.get('ROIV')[0])&&sp.prices.get('ROIV').at(-1)===10);
+ assert.ok(sp.prices.get('ARE').at(-1)>0);
+ const ndx=extendCloses(base(undefined,new Set(['A','ALNY'])),feed,feed.observedAt);
+ assert.ok(at(ndx,'2026-12-18').has('ALNY'));
+ assert.deepEqual([...at(ndx,'2026-12-21')].sort(),['A','ANT','GM','HLT','KMB','MDLN']);
+ const {LNG,...partial}=feed.prices;
+ assert.throws(()=>extendCloses(base('SP500',new Set(['A'])),{...feed,prices:partial},feed.observedAt,history),/缺少续接价格 · LNG/);
+});

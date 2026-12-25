@@ -2,6 +2,7 @@ import {stockTape} from './monthly-stocks.mjs';
 import {loadDataset, loadSp500, revision} from './ndx-data.mjs';
 import {runResearch, factors} from './ndx-research.mjs';
 import {closedDay,extendCloses} from './momentum-prices.mjs';
+import {additionHistory} from './index-additions.mjs';
 
 const cache = new Map();
 self.onmessage = async ({data: {config, localFiles, daily}}) => {
@@ -17,7 +18,7 @@ self.onmessage = async ({data: {config, localFiles, daily}}) => {
   const {dataset:base,source,local}=cache.get(universe);
   let dataset=base,warning='';
   if(!local&&daily){
-   try{dataset=extendCloses(base,daily);}
+   try{dataset=extendCloses(base,daily,Date.now(),additionHistory);}
    catch(error){warning=error.message;}
   }
   const asOf=dataset.dates.at(-1);

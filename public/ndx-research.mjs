@@ -1,9 +1,8 @@
 import {summarize} from './t1-replay.mjs';
 import {stockCash} from './stock-cash.mjs';
+import {quoteAt,eventNames} from './price-conventions.mjs';
 
 const sum = values => values.reduce((total, value) => total + value, 0);
-// These ticker-only series have ambiguous company identity in the public snapshot.
-const ambiguous = new Set(['ANSS', 'SNDK']);
 
 export const factors = {
  momentum: {label:'12−1 动量', start:12, skip:1},
@@ -78,7 +77,7 @@ export function rank(data, signal, start, end, breadth, writtenOff, rule, previo
  if(rule.highLookback)start=end-rule.highLookback+1;
  for (const ticker of members) {
   const prices = data.prices.get(ticker);
-  if (!prices || (data.universe!=='SP500'&&ambiguous.has(ticker)) || writtenOff.has(ticker) || !prices[start] || !prices[end] || !prices[signal]) continue;
+  if (!prices || writtenOff.has(ticker) || !prices[start] || !prices[end] || !prices[signal]) continue;
   let observed = 0;
   for (let day = start; day <= signal; day++) if (prices[day]) observed++;
   if (observed < .95 * (signal-start+1)) continue;
@@ -207,7 +206,13 @@ function rebalance(data, index, signals, count, fee, account) {
  const targets = new Set(picks.map(pick => pick.ticker));
  const ids = new Set([...account.positions.keys(), ...targets]);
  const previous = ticker => account.positions.get(ticker)?.value ?? 0;
- const target = (ticker, nav) => targets.has(ticker) ? nav*(signals.allocation ? signals.allocation.weights[ticker]??0 : 1/count) : 0;
+ // A suspended holding cannot be traded. New targets share what is left.
+ const locked = new Set([...account.positions.keys()].filter(t => !(prices.get(t)?.[index] > 0)));
+ const lockedValue = sum([...locked].map(previous));
+ const weight = ticker => signals.allocation ? signals.allocation.weights[ticker]??0 : 1/count;
+ const wanted = lockedValue ? sum([...targets].map(weight)) : 0;
+ const target = (ticker, nav) => locked.has(ticker) ? previous(ticker) : !targets.has(ticker) ? 0
+  : lockedValue ? weight(ticker)*Math.min(nav, Math.max(0,nav-lockedValue)/(wanted||1)) : nav*weight(ticker);
  const turnover = nav => sum([...ids].map(t => Math.abs(target(t,nav) - previous(t))));
  let after = before;
  for (let i = 0; i < 10; i++) after = before - fee * turnover(after);
@@ -219,7 +224,7 @@ function rebalance(data, index, signals, count, fee, account) {
   if (Math.abs(change) > 1e-12) {
    account.events.push({date, ticker, type: change > 0 ? '买入' : '卖出', amount: Math.abs(change), fee: fee*Math.abs(change)});
   }
-  if (value > 0) next.set(ticker, {value, mark: prices.get(ticker)[index]});
+  if (value > 0) next.set(ticker, locked.has(ticker) ? account.positions.get(ticker) : {value, mark: prices.get(ticker)[index]});
  }
  account.turnover += before ? traded / before : 0;
  account.totalCost += fee * traded;
@@ -239,13 +244,26 @@ function simulate(data, decisions, from, through, config, chooseFactor) {
   const exclusionsAtSignal = decision ? new Set(writtenOff) : writtenOff;
   for (const [ticker, pos] of account.positions) {
    const settlement=data.cashExits?.get(i)?.get(ticker);
-   const mark = settlement??prices.get(ticker)[i];
+   // Stress scenarios treat any missing close as final. The base case follows quoteAt.
+   const quote=config.missingMark?null:quoteAt(prices.get(ticker),i);
+   const ended=settlement==null&&(quote?.state==='settled'||quote?.state==='writeoff');
+   const mark = settlement??(quote?quote.mark:prices.get(ticker)[i]);
    if(attribution){
     attribution.stocks[ticker]=pos.value*((mark?mark/pos.mark-1:0)-marketReturn);
    }
-   if (mark) {
+   if(ended){
+    const loss=pos.value*(1-quote.mark/pos.mark);
+    if(attribution&&loss)attribution.missing.push({ticker,loss:-loss});
+    if(attribution)attribution.stocks[ticker]=pos.value*-marketReturn;
+    account.cash+=pos.value-loss;
+    account.events.push({date:dates[i],ticker,type:eventNames[quote.state],amount:pos.value,fee:0});
+    account.positions.delete(ticker);
+    writtenOff.add(ticker);
+   } else if (mark) {
     pos.value *= mark / pos.mark;
     pos.mark = mark;
+    if(quote?.state==='suspended'&&!settlement&&prices.get(ticker)[i-1]>0)
+     account.events.push({date:dates[i],ticker,type:eventNames.suspended,amount:pos.value,fee:0});
     if(settlement){
      account.cash+=pos.value;
      account.positions.delete(ticker);

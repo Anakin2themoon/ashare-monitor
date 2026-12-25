@@ -109,7 +109,7 @@ export function mountMomentum(root, update) {
   const account = key==='walkForward'?result.mining.account:result[key];
   const latest = account.signals.at(-1);
   const min = Math.min(...account.signals.map(s => s.coverage/s.members));
-  const writeOffs = account.events.filter(event => event.type === '缺价减记');
+  const count = type => account.events.filter(event => event.type === type).length;
   const misses = account.events.filter(event => event.type === '未成交').length;
   const nav = account.history.at(-1).nav;
   get('coverage').textContent = '最近信号 '+latest.signalDate+' · 执行 '+latest.executionDate+
@@ -117,7 +117,7 @@ export function mountMomentum(root, update) {
   get('selection').textContent='最近信号排名 · '+(latest.picks.length
    ? latest.picks.map(({ticker})=>ticker).join('、') : '现金');
   get('exposure').textContent = (nav > 0 ? '期末现金 '+percent(account.cash/nav) : '组合净值归零')+
-   ' · '+misses+' 笔未成交 · '+writeOffs.length+' 笔缺价减记';
+   ' · '+misses+' 笔未成交 · '+count('退市末价结算')+' 笔退市按末价结算 · '+count('停牌沿用末价')+' 次停牌沿用末价 · '+count('缺价减记')+' 笔缺价减记';
   const weights=nav>0?[...account.holdings,{ticker:'现金',weight:account.cash/nav}]:[];
   const max=Math.max(...weights.map(h=>h.weight),.00001);
   get('weight-bars').replaceChildren(...weights.map(({ticker,weight})=>{
@@ -238,7 +238,7 @@ export function mountMomentum(root, update) {
   get('local').accept=sp?'.gz':'.csv,text/csv';
   get('local').multiple=!sp;
   get('file-note').textContent=sp?'离线可导入 sp500-research.json.gz。':'离线导入请选择同一快照的四个 CSV。';
-  get('snapshot').href=sp?'https://github.com/Johnbrick123/sp500-data/releases/tag/snapshot-2026-12':'https://github.com/James1424/nasdaq100-pit-momentum-grid-vs-qqq/tree/882297b9528f2b72297a0312fb633ceae807ee38/data';
+  get('snapshot').href=sp?'https://github.com/Johnbrick123/sp500-data/releases/tag/snapshot-2026-12':'https://github.com/James1424/nasdaq100-pit-momentum-grid-vs-qqq/tree/c5e025614018a639cdcb7fdd8c64c75242ef1189/data';
   run();
  };
  get('local').onchange = event => {

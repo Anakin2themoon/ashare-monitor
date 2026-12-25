@@ -1,4 +1,7 @@
-export const revision = '882297b9528f2b72297a0312fb633ceae807ee38';
+import {issuers,reviewedMembers,reviewedPrices} from './research-corrections.mjs';
+
+// Same commit as the published weekly report V0011.
+export const revision = 'c5e025614018a639cdcb7fdd8c64c75242ef1189';
 export const source = 'https://github.com/James1424/nasdaq100-pit-momentum-grid-vs-qqq';
 export const files = {
  prices: 'nasdaq100_prices.csv', benchmark: 'qqq_prices.csv',
@@ -80,7 +83,10 @@ export async function loadDataset(localFiles = []) {
   if (!response.ok) throw Error('下载失败 · ' + name + ' · HTTP ' + response.status);
   return [key, await response.text()];
  }));
- return parseDataset(Object.fromEntries(entries));
+ const data = parseDataset(Object.fromEntries(entries));
+ data.issuers = issuers;
+ data.membership = data.membership.map((row,i) => reviewedMembers(data.dates[i],row));
+ return reviewedPrices(data);
 }
 
 export async function loadSp500(file) {
@@ -95,7 +101,7 @@ export async function loadSp500(file) {
    || Object.entries(prices).some(([ticker,column])=>!tickerPattern.test(ticker)||column.length!==dates.length)) {
   throw Error('标普 500 快照格式、交易日或成分覆盖异常');
  }
- return {dates, prices:new Map(Object.entries(prices).map(([ticker,column])=>
+ return reviewedPrices({dates, prices:new Map(Object.entries(prices).map(([ticker,column])=>
   [ticker, Float64Array.from(column,x=>Number.isFinite(x)&&x>0?x:NaN)])),
-  qqq:benchmark, membership:membership.map(row=>new Set(row)), universe:'SP500'};
+  qqq:benchmark, membership:membership.map(row=>new Set(row)), universe:'SP500', issuers});
 }
