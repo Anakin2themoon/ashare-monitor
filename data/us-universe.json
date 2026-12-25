@@ -1,7 +1,7 @@
 {
   "asOf": {
-    "QQQ": "2026-10-21",
-    "SPY": "21-Oct-2026"
+    "SPY": "23-Dec-2026",
+    "NDX100": "2026-12-24"
   },
   "sources": {
     "QQQ": "https://dng-api.invesco.com/cache/v1/accounts/en_US/shareclasses/QQQ/holdings/fund?idType=ticker&interval=monthly&productType=ETF",
@@ -9,15 +9,6 @@
   },
   "method": "QQQ/SPY issuer holdings as index constituent proxies; equities/ADRs only",
   "constituents": [
-    {
-      "id": "NVDA",
-      "cashTicker": "NVDA",
-      "name": "NVIDIA CORP",
-      "indices": [
-        "SP500",
-        "NDX100"
-      ]
-    },
     {
       "id": "AAPL",
       "cashTicker": "AAPL",
@@ -37,18 +28,18 @@
       ]
     },
     {
-      "id": "AMZN",
-      "cashTicker": "AMZN",
-      "name": "AMAZON.COM INC",
+      "id": "NVDA",
+      "cashTicker": "NVDA",
+      "name": "NVIDIA CORP",
       "indices": [
         "SP500",
         "NDX100"
       ]
     },
     {
-      "id": "GOOGL",
-      "cashTicker": "GOOGL",
-      "name": "ALPHABET INC CL A",
+      "id": "AMZN",
+      "cashTicker": "AMZN",
+      "name": "AMAZON.COM INC",
       "indices": [
         "SP500",
         "NDX100"
@@ -64,9 +55,9 @@
       ]
     },
     {
-      "id": "GOOG",
-      "cashTicker": "GOOG",
-      "name": "ALPHABET INC CL C",
+      "id": "GOOGL",
+      "cashTicker": "GOOGL",
+      "name": "ALPHABET INC CL A",
       "indices": [
         "SP500",
         "NDX100"
@@ -82,29 +73,21 @@
       ]
     },
     {
+      "id": "GOOG",
+      "cashTicker": "GOOG",
+      "name": "ALPHABET INC CL C",
+      "indices": [
+        "SP500",
+        "NDX100"
+      ]
+    },
+    {
       "id": "TSLA",
       "cashTicker": "TSLA",
       "name": "TESLA INC",
       "indices": [
         "SP500",
         "NDX100"
-      ]
-    },
-    {
-      "id": "MU",
-      "cashTicker": "MU",
-      "name": "MICRON TECHNOLOGY INC",
-      "indices": [
-        "SP500",
-        "NDX100"
-      ]
-    },
-    {
-      "id": "LLY",
-      "cashTicker": "LLY",
-      "name": "ELI LILLY + CO",
-      "indices": [
-        "SP500"
       ]
     },
     {
@@ -116,9 +99,17 @@
       ]
     },
     {
-      "id": "AMD",
-      "cashTicker": "AMD",
-      "name": "ADVANCED MICRO DEVICES",
+      "id": "LLY",
+      "cashTicker": "LLY",
+      "name": "ELI LILLY + CO",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "MU",
+      "cashTicker": "MU",
+      "name": "MICRON TECHNOLOGY INC",
       "indices": [
         "SP500",
         "NDX100"
@@ -133,17 +124,26 @@
       ]
     },
     {
-      "id": "XOM",
-      "cashTicker": "XOM",
-      "name": "EXXONMOBIL HOLDINGS CORP",
+      "id": "AMD",
+      "cashTicker": "AMD",
+      "name": "ADVANCED MICRO DEVICES",
       "indices": [
-        "SP500"
+        "SP500",
+        "NDX100"
       ]
     },
     {
       "id": "V",
       "cashTicker": "V",
       "name": "VISA INC CLASS A SHARES",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "XOM",
+      "cashTicker": "XOM",
+      "name": "EXXONMOBIL HOLDINGS CORP",
       "indices": [
         "SP500"
       ]
@@ -174,6 +174,15 @@
       ]
     },
     {
+      "id": "CSCO",
+      "cashTicker": "CSCO",
+      "name": "CISCO SYSTEMS INC",
+      "indices": [
+        "SP500",
+        "NDX100"
+      ]
+    },
+    {
       "id": "ABBV",
       "cashTicker": "ABBV",
       "name": "ABBVIE INC",
@@ -191,9 +200,9 @@
       ]
     },
     {
-      "id": "INTC",
-      "cashTicker": "INTC",
-      "name": "INTEL CORP",
+      "id": "COST",
+      "cashTicker": "COST",
+      "name": "COSTCO WHOLESALE CORP",
       "indices": [
         "SP500",
         "NDX100"
@@ -208,101 +217,18 @@
       ]
     },
     {
-      "id": "COST",
-      "cashTicker": "COST",
-      "name": "COSTCO WHOLESALE CORP",
+      "id": "PANW",
+      "cashTicker": "PANW",
+      "name": "PALO ALTO NETWORKS INC",
       "indices": [
         "SP500",
         "NDX100"
-      ]
-    },
-    {
-      "id": "CSCO",
-      "cashTicker": "CSCO",
-      "name": "CISCO SYSTEMS INC",
-      "indices": [
-        "SP500",
-        "NDX100"
-      ]
-    },
-    {
-      "id": "UNH",
-      "cashTicker": "UNH",
-      "name": "UNITEDHEALTH GROUP INC",
-      "indices": [
-        "SP500"
-      ]
-    },
-    {
-      "id": "MRK",
-      "cashTicker": "MRK",
-      "name": "MERCK + CO. INC.",
-      "indices": [
-        "SP500"
       ]
     },
     {
       "id": "PG",
       "cashTicker": "PG",
       "name": "PROCTER + GAMBLE CO/THE",
-      "indices": [
-        "SP500"
-      ]
-    },
-    {
-      "id": "KO",
-      "cashTicker": "KO",
-      "name": "COCA COLA CO/THE",
-      "indices": [
-        "SP500"
-      ]
-    },
-    {
-      "id": "CAT",
-      "cashTicker": "CAT",
-      "name": "CATERPILLAR INC",
-      "indices": [
-        "SP500"
-      ]
-    },
-    {
-      "id": "BAC",
-      "cashTicker": "BAC",
-      "name": "BANK OF AMERICA CORP",
-      "indices": [
-        "SP500"
-      ]
-    },
-    {
-      "id": "LRCX",
-      "cashTicker": "LRCX",
-      "name": "LAM RESEARCH CORP",
-      "indices": [
-        "SP500",
-        "NDX100"
-      ]
-    },
-    {
-      "id": "AMAT",
-      "cashTicker": "AMAT",
-      "name": "APPLIED MATERIALS INC",
-      "indices": [
-        "SP500",
-        "NDX100"
-      ]
-    },
-    {
-      "id": "HD",
-      "cashTicker": "HD",
-      "name": "HOME DEPOT INC",
-      "indices": [
-        "SP500"
-      ]
-    },
-    {
-      "id": "PM",
-      "cashTicker": "PM",
-      "name": "PHILIP MORRIS INTERNATIONAL",
       "indices": [
         "SP500"
       ]
@@ -316,27 +242,74 @@
       ]
     },
     {
-      "id": "PANW",
-      "cashTicker": "PANW",
-      "name": "PALO ALTO NETWORKS INC",
+      "id": "KO",
+      "cashTicker": "KO",
+      "name": "COCA COLA CO/THE",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "MRK",
+      "cashTicker": "MRK",
+      "name": "MERCK + CO. INC.",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "HD",
+      "cashTicker": "HD",
+      "name": "HOME DEPOT INC",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "UNH",
+      "cashTicker": "UNH",
+      "name": "UNITEDHEALTH GROUP INC",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "BAC",
+      "cashTicker": "BAC",
+      "name": "BANK OF AMERICA CORP",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "INTC",
+      "cashTicker": "INTC",
+      "name": "INTEL CORP",
       "indices": [
         "SP500",
         "NDX100"
       ]
     },
     {
-      "id": "NFLX",
-      "cashTicker": "NFLX",
-      "name": "NETFLIX INC",
+      "id": "PM",
+      "cashTicker": "PM",
+      "name": "PHILIP MORRIS INTERNATIONAL",
       "indices": [
-        "SP500",
-        "NDX100"
+        "SP500"
       ]
     },
     {
-      "id": "GS",
-      "cashTicker": "GS",
-      "name": "GOLDMAN SACHS GROUP INC",
+      "id": "RTX",
+      "cashTicker": "RTX",
+      "name": "RTX CORP",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "CAT",
+      "cashTicker": "CAT",
+      "name": "CATERPILLAR INC",
       "indices": [
         "SP500"
       ]
@@ -351,14 +324,6 @@
       ]
     },
     {
-      "id": "RTX",
-      "cashTicker": "RTX",
-      "name": "RTX CORP",
-      "indices": [
-        "SP500"
-      ]
-    },
-    {
       "id": "TMO",
       "cashTicker": "TMO",
       "name": "THERMO FISHER SCIENTIFIC INC",
@@ -367,17 +332,18 @@
       ]
     },
     {
-      "id": "WFC",
-      "cashTicker": "WFC",
-      "name": "WELLS FARGO + CO",
+      "id": "NFLX",
+      "cashTicker": "NFLX",
+      "name": "NETFLIX INC",
       "indices": [
-        "SP500"
+        "SP500",
+        "NDX100"
       ]
     },
     {
-      "id": "GEV",
-      "cashTicker": "GEV",
-      "name": "GE VERNOVA INC",
+      "id": "IBM",
+      "cashTicker": "IBM",
+      "name": "INTL BUSINESS MACHINES CORP",
       "indices": [
         "SP500"
       ]
@@ -401,9 +367,42 @@
       ]
     },
     {
-      "id": "IBM",
-      "cashTicker": "IBM",
-      "name": "INTL BUSINESS MACHINES CORP",
+      "id": "ANET",
+      "cashTicker": "ANET",
+      "name": "ARISTA NETWORKS INC",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "AMAT",
+      "cashTicker": "AMAT",
+      "name": "APPLIED MATERIALS INC",
+      "indices": [
+        "SP500",
+        "NDX100"
+      ]
+    },
+    {
+      "id": "WFC",
+      "cashTicker": "WFC",
+      "name": "WELLS FARGO + CO",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "GS",
+      "cashTicker": "GS",
+      "name": "GOLDMAN SACHS GROUP INC",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "DIS",
+      "cashTicker": "DIS",
+      "name": "WALT DISNEY CO/THE",
       "indices": [
         "SP500"
       ]
@@ -418,14 +417,6 @@
       ]
     },
     {
-      "id": "MS",
-      "cashTicker": "MS",
-      "name": "MORGAN STANLEY",
-      "indices": [
-        "SP500"
-      ]
-    },
-    {
       "id": "ORCL",
       "cashTicker": "ORCL",
       "name": "ORACLE CORP",
@@ -434,12 +425,94 @@
       ]
     },
     {
-      "id": "MRVL",
-      "cashTicker": "MRVL",
-      "name": "MARVELL TECHNOLOGY INC",
+      "id": "LRCX",
+      "cashTicker": "LRCX",
+      "name": "LAM RESEARCH CORP",
       "indices": [
         "SP500",
         "NDX100"
+      ]
+    },
+    {
+      "id": "GEV",
+      "cashTicker": "GEV",
+      "name": "GE VERNOVA INC",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "VZ",
+      "cashTicker": "VZ",
+      "name": "VERIZON COMMUNICATIONS INC",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "MCD",
+      "cashTicker": "MCD",
+      "name": "MCDONALD S CORP",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "GILD",
+      "cashTicker": "GILD",
+      "name": "GILEAD SCIENCES INC",
+      "indices": [
+        "SP500",
+        "NDX100"
+      ]
+    },
+    {
+      "id": "MS",
+      "cashTicker": "MS",
+      "name": "MORGAN STANLEY",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "APH",
+      "cashTicker": "APH",
+      "name": "AMPHENOL CORP CL A",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "WELL",
+      "cashTicker": "WELL",
+      "name": "WELLTOWER INC",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "PEP",
+      "cashTicker": "PEP",
+      "name": "PEPSICO INC",
+      "indices": [
+        "SP500",
+        "NDX100"
+      ]
+    },
+    {
+      "id": "ABT",
+      "cashTicker": "ABT",
+      "name": "ABBOTT LABORATORIES",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "C",
+      "cashTicker": "C",
+      "name": "CITIGROUP INC",
+      "indices": [
+        "SP500"
       ]
     },
     {
@@ -452,67 +525,9 @@
       ]
     },
     {
-      "id": "C",
-      "cashTicker": "C",
-      "name": "CITIGROUP INC",
-      "indices": [
-        "SP500"
-      ]
-    },
-    {
-      "id": "SNDK",
-      "cashTicker": "SNDK",
-      "name": "SANDISK CORP",
-      "indices": [
-        "SP500",
-        "NDX100"
-      ]
-    },
-    {
-      "id": "CRM",
-      "cashTicker": "CRM",
-      "name": "SALESFORCE INC",
-      "indices": [
-        "SP500"
-      ]
-    },
-    {
       "id": "ADI",
       "cashTicker": "ADI",
       "name": "ANALOG DEVICES INC",
-      "indices": [
-        "SP500",
-        "NDX100"
-      ]
-    },
-    {
-      "id": "APH",
-      "cashTicker": "APH",
-      "name": "AMPHENOL CORP CL A",
-      "indices": [
-        "SP500"
-      ]
-    },
-    {
-      "id": "DIS",
-      "cashTicker": "DIS",
-      "name": "WALT DISNEY CO/THE",
-      "indices": [
-        "SP500"
-      ]
-    },
-    {
-      "id": "ANET",
-      "cashTicker": "ANET",
-      "name": "ARISTA NETWORKS INC",
-      "indices": [
-        "SP500"
-      ]
-    },
-    {
-      "id": "GILD",
-      "cashTicker": "GILD",
-      "name": "GILEAD SCIENCES INC",
       "indices": [
         "SP500",
         "NDX100"
@@ -528,42 +543,9 @@
       ]
     },
     {
-      "id": "PEP",
-      "cashTicker": "PEP",
-      "name": "PEPSICO INC",
-      "indices": [
-        "SP500",
-        "NDX100"
-      ]
-    },
-    {
-      "id": "VZ",
-      "cashTicker": "VZ",
-      "name": "VERIZON COMMUNICATIONS INC",
-      "indices": [
-        "SP500"
-      ]
-    },
-    {
-      "id": "COP",
-      "cashTicker": "COP",
-      "name": "CONOCOPHILLIPS",
-      "indices": [
-        "SP500"
-      ]
-    },
-    {
-      "id": "MCD",
-      "cashTicker": "MCD",
-      "name": "MCDONALD S CORP",
-      "indices": [
-        "SP500"
-      ]
-    },
-    {
-      "id": "ABT",
-      "cashTicker": "ABT",
-      "name": "ABBOTT LABORATORIES",
+      "id": "NEE",
+      "cashTicker": "NEE",
+      "name": "NEXTERA ENERGY INC",
       "indices": [
         "SP500"
       ]
@@ -577,25 +559,9 @@
       ]
     },
     {
-      "id": "AXP",
-      "cashTicker": "AXP",
-      "name": "AMERICAN EXPRESS CO",
-      "indices": [
-        "SP500"
-      ]
-    },
-    {
-      "id": "PFE",
-      "cashTicker": "PFE",
-      "name": "PFIZER INC",
-      "indices": [
-        "SP500"
-      ]
-    },
-    {
-      "id": "WELL",
-      "cashTicker": "WELL",
-      "name": "WELLTOWER INC",
+      "id": "T",
+      "cashTicker": "T",
+      "name": "AT+T INC",
       "indices": [
         "SP500"
       ]
@@ -609,17 +575,9 @@
       ]
     },
     {
-      "id": "NEE",
-      "cashTicker": "NEE",
-      "name": "NEXTERA ENERGY INC",
-      "indices": [
-        "SP500"
-      ]
-    },
-    {
-      "id": "TJX",
-      "cashTicker": "TJX",
-      "name": "TJX COMPANIES INC",
+      "id": "COP",
+      "cashTicker": "COP",
+      "name": "CONOCOPHILLIPS",
       "indices": [
         "SP500"
       ]
@@ -633,34 +591,25 @@
       ]
     },
     {
-      "id": "NOW",
-      "cashTicker": "NOW",
-      "name": "SERVICENOW INC",
+      "id": "AXP",
+      "cashTicker": "AXP",
+      "name": "AMERICAN EXPRESS CO",
       "indices": [
         "SP500"
       ]
     },
     {
-      "id": "STX",
-      "cashTicker": "STX",
-      "name": "SEAGATE TECHNOLOGY HOLDINGS",
-      "indices": [
-        "SP500",
-        "NDX100"
-      ]
-    },
-    {
-      "id": "ETN",
-      "cashTicker": "ETN",
-      "name": "EATON CORP PLC",
+      "id": "SCHW",
+      "cashTicker": "SCHW",
+      "name": "SCHWAB (CHARLES) CORP",
       "indices": [
         "SP500"
       ]
     },
     {
-      "id": "BA",
-      "cashTicker": "BA",
-      "name": "BOEING CO/THE",
+      "id": "TJX",
+      "cashTicker": "TJX",
+      "name": "TJX COMPANIES INC",
       "indices": [
         "SP500"
       ]
@@ -675,33 +624,9 @@
       ]
     },
     {
-      "id": "T",
-      "cashTicker": "T",
-      "name": "AT+T INC",
-      "indices": [
-        "SP500"
-      ]
-    },
-    {
-      "id": "SCHW",
-      "cashTicker": "SCHW",
-      "name": "SCHWAB (CHARLES) CORP",
-      "indices": [
-        "SP500"
-      ]
-    },
-    {
-      "id": "ACN",
-      "cashTicker": "ACN",
-      "name": "ACCENTURE PLC CL A",
-      "indices": [
-        "SP500"
-      ]
-    },
-    {
-      "id": "DELL",
-      "cashTicker": "DELL",
-      "name": "DELL TECHNOLOGIES  C",
+      "id": "PFE",
+      "cashTicker": "PFE",
+      "name": "PFIZER INC",
       "indices": [
         "SP500"
       ]
@@ -715,17 +640,9 @@
       ]
     },
     {
-      "id": "UBER",
-      "cashTicker": "UBER",
-      "name": "UBER TECHNOLOGIES INC",
-      "indices": [
-        "SP500"
-      ]
-    },
-    {
-      "id": "WDC",
-      "cashTicker": "WDC",
-      "name": "WESTERN DIGITAL CORP",
+      "id": "MRVL",
+      "cashTicker": "MRVL",
+      "name": "MARVELL TECHNOLOGY INC",
       "indices": [
         "SP500",
         "NDX100"
@@ -740,6 +657,33 @@
       ]
     },
     {
+      "id": "STX",
+      "cashTicker": "STX",
+      "name": "SEAGATE TECHNOLOGY HOLDINGS",
+      "indices": [
+        "SP500",
+        "NDX100"
+      ]
+    },
+    {
+      "id": "WDC",
+      "cashTicker": "WDC",
+      "name": "WESTERN DIGITAL CORP",
+      "indices": [
+        "SP500",
+        "NDX100"
+      ]
+    },
+    {
+      "id": "APP",
+      "cashTicker": "APP",
+      "name": "APPLOVIN CORP CLASS A",
+      "indices": [
+        "SP500",
+        "NDX100"
+      ]
+    },
+    {
       "id": "VRTX",
       "cashTicker": "VRTX",
       "name": "VERTEX PHARMACEUTICALS INC",
@@ -749,9 +693,9 @@
       ]
     },
     {
-      "id": "MPC",
-      "cashTicker": "MPC",
-      "name": "MARATHON PETROLEUM CORP",
+      "id": "ACN",
+      "cashTicker": "ACN",
+      "name": "ACCENTURE PLC CL A",
       "indices": [
         "SP500"
       ]
@@ -762,6 +706,195 @@
       "name": "PROGRESSIVE CORP",
       "indices": [
         "SP500"
+      ]
+    },
+    {
+      "id": "ETN",
+      "cashTicker": "ETN",
+      "name": "EATON CORP PLC",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "MO",
+      "cashTicker": "MO",
+      "name": "ALTRIA GROUP INC",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "BA",
+      "cashTicker": "BA",
+      "name": "BOEING CO/THE",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "CRM",
+      "cashTicker": "CRM",
+      "name": "SALESFORCE INC",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "LMT",
+      "cashTicker": "LMT",
+      "name": "LOCKHEED MARTIN CORP",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "MCK",
+      "cashTicker": "MCK",
+      "name": "MCKESSON CORP",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "CB",
+      "cashTicker": "CB",
+      "name": "CHUBB LTD",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "PLD",
+      "cashTicker": "PLD",
+      "name": "PROLOGIS INC",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "UBER",
+      "cashTicker": "UBER",
+      "name": "UBER TECHNOLOGIES INC",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "ADP",
+      "cashTicker": "ADP",
+      "name": "AUTOMATIC DATA PROCESSING",
+      "indices": [
+        "SP500",
+        "NDX100"
+      ]
+    },
+    {
+      "id": "FTNT",
+      "cashTicker": "FTNT",
+      "name": "FORTINET INC",
+      "indices": [
+        "SP500",
+        "NDX100"
+      ]
+    },
+    {
+      "id": "LOW",
+      "cashTicker": "LOW",
+      "name": "LOWE S COS INC",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "PH",
+      "cashTicker": "PH",
+      "name": "PARKER HANNIFIN CORP",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "SBUX",
+      "cashTicker": "SBUX",
+      "name": "STARBUCKS CORP",
+      "indices": [
+        "SP500",
+        "NDX100"
+      ]
+    },
+    {
+      "id": "BMY",
+      "cashTicker": "BMY",
+      "name": "BRISTOL MYERS SQUIBB CO",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "CME",
+      "cashTicker": "CME",
+      "name": "CME GROUP INC",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "MDT",
+      "cashTicker": "MDT",
+      "name": "MEDTRONIC PLC",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "BKNG",
+      "cashTicker": "BKNG",
+      "name": "BOOKING HOLDINGS INC",
+      "indices": [
+        "SP500",
+        "NDX100"
+      ]
+    },
+    {
+      "id": "NEM",
+      "cashTicker": "NEM",
+      "name": "NEWMONT CORP",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "SO",
+      "cashTicker": "SO",
+      "name": "SOUTHERN CO/THE",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "DELL",
+      "cashTicker": "DELL",
+      "name": "DELL TECHNOLOGIES  C",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "EQIX",
+      "cashTicker": "EQIX",
+      "name": "EQUINIX INC",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "REGN",
+      "cashTicker": "REGN",
+      "name": "REGENERON PHARMACEUTICALS",
+      "indices": [
+        "SP500",
+        "NDX100"
       ]
     },
     {
@@ -781,60 +914,11 @@
       ]
     },
     {
-      "id": "BMY",
-      "cashTicker": "BMY",
-      "name": "BRISTOL MYERS SQUIBB CO",
+      "id": "SYK",
+      "cashTicker": "SYK",
+      "name": "STRYKER CORP",
       "indices": [
         "SP500"
-      ]
-    },
-    {
-      "id": "CB",
-      "cashTicker": "CB",
-      "name": "CHUBB LTD",
-      "indices": [
-        "SP500"
-      ]
-    },
-    {
-      "id": "MO",
-      "cashTicker": "MO",
-      "name": "ALTRIA GROUP INC",
-      "indices": [
-        "SP500"
-      ]
-    },
-    {
-      "id": "NEM",
-      "cashTicker": "NEM",
-      "name": "NEWMONT CORP",
-      "indices": [
-        "SP500"
-      ]
-    },
-    {
-      "id": "PLD",
-      "cashTicker": "PLD",
-      "name": "PROLOGIS INC",
-      "indices": [
-        "SP500"
-      ]
-    },
-    {
-      "id": "PH",
-      "cashTicker": "PH",
-      "name": "PARKER HANNIFIN CORP",
-      "indices": [
-        "SP500"
-      ]
-    },
-    {
-      "id": "BKNG",
-      "cashTicker": "BKNG",
-      "name": "BOOKING HOLDINGS INC",
-      "indices": [
-        "SP500",
-        "NDX100"
       ]
     },
     {
@@ -846,208 +930,9 @@
       ]
     },
     {
-      "id": "MCK",
-      "cashTicker": "MCK",
-      "name": "MCKESSON CORP",
-      "indices": [
-        "SP500"
-      ]
-    },
-    {
-      "id": "ADP",
-      "cashTicker": "ADP",
-      "name": "AUTOMATIC DATA PROCESSING",
-      "indices": [
-        "SP500",
-        "NDX100"
-      ]
-    },
-    {
-      "id": "PSX",
-      "cashTicker": "PSX",
-      "name": "PHILLIPS 66",
-      "indices": [
-        "SP500"
-      ]
-    },
-    {
-      "id": "MDT",
-      "cashTicker": "MDT",
-      "name": "MEDTRONIC PLC",
-      "indices": [
-        "SP500"
-      ]
-    },
-    {
-      "id": "SBUX",
-      "cashTicker": "SBUX",
-      "name": "STARBUCKS CORP",
-      "indices": [
-        "SP500",
-        "NDX100"
-      ]
-    },
-    {
-      "id": "LMT",
-      "cashTicker": "LMT",
-      "name": "LOCKHEED MARTIN CORP",
-      "indices": [
-        "SP500"
-      ]
-    },
-    {
-      "id": "LOW",
-      "cashTicker": "LOW",
-      "name": "LOWE S COS INC",
-      "indices": [
-        "SP500"
-      ]
-    },
-    {
-      "id": "FTNT",
-      "cashTicker": "FTNT",
-      "name": "FORTINET INC",
-      "indices": [
-        "SP500",
-        "NDX100"
-      ]
-    },
-    {
-      "id": "GLW",
-      "cashTicker": "GLW",
-      "name": "CORNING INC",
-      "indices": [
-        "SP500"
-      ]
-    },
-    {
-      "id": "CME",
-      "cashTicker": "CME",
-      "name": "CME GROUP INC",
-      "indices": [
-        "SP500"
-      ]
-    },
-    {
-      "id": "SO",
-      "cashTicker": "SO",
-      "name": "SOUTHERN CO/THE",
-      "indices": [
-        "SP500"
-      ]
-    },
-    {
-      "id": "TT",
-      "cashTicker": "TT",
-      "name": "TRANE TECHNOLOGIES PLC",
-      "indices": [
-        "SP500"
-      ]
-    },
-    {
-      "id": "SYK",
-      "cashTicker": "SYK",
-      "name": "STRYKER CORP",
-      "indices": [
-        "SP500"
-      ]
-    },
-    {
-      "id": "ADBE",
-      "cashTicker": "ADBE",
-      "name": "ADOBE INC",
-      "indices": [
-        "SP500",
-        "NDX100"
-      ]
-    },
-    {
-      "id": "BNY",
-      "cashTicker": "BNY",
-      "name": "BANK OF NEW YORK MELLON CORP",
-      "indices": [
-        "SP500"
-      ]
-    },
-    {
-      "id": "FCX",
-      "cashTicker": "FCX",
-      "name": "FREEPORT MCMORAN INC",
-      "indices": [
-        "SP500"
-      ]
-    },
-    {
-      "id": "EQIX",
-      "cashTicker": "EQIX",
-      "name": "EQUINIX INC",
-      "indices": [
-        "SP500"
-      ]
-    },
-    {
-      "id": "DUK",
-      "cashTicker": "DUK",
-      "name": "DUKE ENERGY CORP",
-      "indices": [
-        "SP500"
-      ]
-    },
-    {
-      "id": "ELV",
-      "cashTicker": "ELV",
-      "name": "ELEVANCE HEALTH INC",
-      "indices": [
-        "SP500"
-      ]
-    },
-    {
-      "id": "USB",
-      "cashTicker": "USB",
-      "name": "US BANCORP",
-      "indices": [
-        "SP500"
-      ]
-    },
-    {
-      "id": "INTU",
-      "cashTicker": "INTU",
-      "name": "INTUIT INC",
-      "indices": [
-        "SP500",
-        "NDX100"
-      ]
-    },
-    {
-      "id": "JCI",
-      "cashTicker": "JCI",
-      "name": "JOHNSON CONTROLS INTERNATION",
-      "indices": [
-        "SP500"
-      ]
-    },
-    {
-      "id": "DDOG",
-      "cashTicker": "DDOG",
-      "name": "DATADOG INC   CLASS A",
-      "indices": [
-        "SP500",
-        "NDX100"
-      ]
-    },
-    {
-      "id": "MRNA",
-      "cashTicker": "MRNA",
-      "name": "MODERNA INC",
-      "indices": [
-        "SP500",
-        "NDX100"
-      ]
-    },
-    {
-      "id": "EMR",
-      "cashTicker": "EMR",
-      "name": "EMERSON ELECTRIC CO",
+      "id": "ICE",
+      "cashTicker": "ICE",
+      "name": "INTERCONTINENTAL EXCHANGE IN",
       "indices": [
         "SP500"
       ]
@@ -1069,6 +954,64 @@
       ]
     },
     {
+      "id": "DUK",
+      "cashTicker": "DUK",
+      "name": "DUKE ENERGY CORP",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "SNDK",
+      "cashTicker": "SNDK",
+      "name": "SANDISK CORP",
+      "indices": [
+        "SP500",
+        "NDX100"
+      ]
+    },
+    {
+      "id": "MPC",
+      "cashTicker": "MPC",
+      "name": "MARATHON PETROLEUM CORP",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "HWM",
+      "cashTicker": "HWM",
+      "name": "HOWMET AEROSPACE INC",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "PSX",
+      "cashTicker": "PSX",
+      "name": "PHILLIPS 66",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "GD",
+      "cashTicker": "GD",
+      "name": "GENERAL DYNAMICS CORP",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "CMCSA",
+      "cashTicker": "CMCSA",
+      "name": "COMCAST CORP CLASS A",
+      "indices": [
+        "SP500",
+        "NDX100"
+      ]
+    },
+    {
       "id": "MMM",
       "cashTicker": "MMM",
       "name": "3M CO",
@@ -1077,9 +1020,50 @@
       ]
     },
     {
-      "id": "CDNS",
-      "cashTicker": "CDNS",
-      "name": "CADENCE DESIGN SYS INC",
+      "id": "BNY",
+      "cashTicker": "BNY",
+      "name": "BANK OF NEW YORK MELLON CORP",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "MRNA",
+      "cashTicker": "MRNA",
+      "name": "MODERNA INC",
+      "indices": [
+        "SP500",
+        "NDX100"
+      ]
+    },
+    {
+      "id": "MSI",
+      "cashTicker": "MSI",
+      "name": "MOTOROLA SOLUTIONS INC",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "AMT",
+      "cashTicker": "AMT",
+      "name": "AMERICAN TOWER CORP",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "WMB",
+      "cashTicker": "WMB",
+      "name": "WILLIAMS COS INC",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "CEG",
+      "cashTicker": "CEG",
+      "name": "CONSTELLATION ENERGY",
       "indices": [
         "SP500",
         "NDX100"
@@ -1095,42 +1079,90 @@
       ]
     },
     {
-      "id": "CEG",
-      "cashTicker": "CEG",
-      "name": "CONSTELLATION ENERGY",
+      "id": "EMR",
+      "cashTicker": "EMR",
+      "name": "EMERSON ELECTRIC CO",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "WM",
+      "cashTicker": "WM",
+      "name": "WASTE MANAGEMENT INC",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "TT",
+      "cashTicker": "TT",
+      "name": "TRANE TECHNOLOGIES PLC",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "GLW",
+      "cashTicker": "GLW",
+      "name": "CORNING INC",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "UPS",
+      "cashTicker": "UPS",
+      "name": "UNITED PARCEL SERVICE CL B",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "JCI",
+      "cashTicker": "JCI",
+      "name": "JOHNSON CONTROLS INTERNATION",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "BX",
+      "cashTicker": "BX",
+      "name": "BLACKSTONE INC",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "MAR",
+      "cashTicker": "MAR",
+      "name": "MARRIOTT INTERNATIONAL  CL A",
       "indices": [
         "SP500",
         "NDX100"
       ]
     },
     {
-      "id": "WMB",
-      "cashTicker": "WMB",
-      "name": "WILLIAMS COS INC",
+      "id": "ELV",
+      "cashTicker": "ELV",
+      "name": "ELEVANCE HEALTH INC",
       "indices": [
         "SP500"
       ]
     },
     {
-      "id": "PNC",
-      "cashTicker": "PNC",
-      "name": "PNC FINANCIAL SERVICES GROUP",
+      "id": "USB",
+      "cashTicker": "USB",
+      "name": "US BANCORP",
       "indices": [
         "SP500"
       ]
     },
     {
-      "id": "ICE",
-      "cashTicker": "ICE",
-      "name": "INTERCONTINENTAL EXCHANGE IN",
-      "indices": [
-        "SP500"
-      ]
-    },
-    {
-      "id": "GD",
-      "cashTicker": "GD",
-      "name": "GENERAL DYNAMICS CORP",
+      "id": "NOW",
+      "cashTicker": "NOW",
+      "name": "SERVICENOW INC",
       "indices": [
         "SP500"
       ]
@@ -1145,92 +1177,12 @@
       ]
     },
     {
-      "id": "MAR",
-      "cashTicker": "MAR",
-      "name": "MARRIOTT INTERNATIONAL  CL A",
+      "id": "TMUS",
+      "cashTicker": "TMUS",
+      "name": "T MOBILE US INC",
       "indices": [
         "SP500",
         "NDX100"
-      ]
-    },
-    {
-      "id": "WM",
-      "cashTicker": "WM",
-      "name": "WASTE MANAGEMENT INC",
-      "indices": [
-        "SP500"
-      ]
-    },
-    {
-      "id": "TRV",
-      "cashTicker": "TRV",
-      "name": "TRAVELERS COS INC/THE",
-      "indices": [
-        "SP500"
-      ]
-    },
-    {
-      "id": "AMT",
-      "cashTicker": "AMT",
-      "name": "AMERICAN TOWER CORP",
-      "indices": [
-        "SP500"
-      ]
-    },
-    {
-      "id": "HWM",
-      "cashTicker": "HWM",
-      "name": "HOWMET AEROSPACE INC",
-      "indices": [
-        "SP500"
-      ]
-    },
-    {
-      "id": "EOG",
-      "cashTicker": "EOG",
-      "name": "EOG RESOURCES INC",
-      "indices": [
-        "SP500"
-      ]
-    },
-    {
-      "id": "BX",
-      "cashTicker": "BX",
-      "name": "BLACKSTONE INC",
-      "indices": [
-        "SP500"
-      ]
-    },
-    {
-      "id": "VRT",
-      "cashTicker": "VRT",
-      "name": "VERTIV HOLDINGS CO A",
-      "indices": [
-        "SP500"
-      ]
-    },
-    {
-      "id": "HLT",
-      "cashTicker": "HLT",
-      "name": "HILTON WORLDWIDE HOLDINGS IN",
-      "indices": [
-        "SP500"
-      ]
-    },
-    {
-      "id": "HOOD",
-      "cashTicker": "HOOD",
-      "name": "ROBINHOOD MARKETS INC   A",
-      "indices": [
-        "SP500"
-      ]
-    },
-    {
-      "id": "CI",
-      "cashTicker": "CI",
-      "name": "THE CIGNA GROUP",
-      "indices": [
-        "SP500"
       ]
     },
     {
@@ -1243,119 +1195,43 @@
       ]
     },
     {
-      "id": "REGN",
-      "cashTicker": "REGN",
-      "name": "REGENERON PHARMACEUTICALS",
+      "id": "PNC",
+      "cashTicker": "PNC",
+      "name": "PNC FINANCIAL SERVICES GROUP",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "ADBE",
+      "cashTicker": "ADBE",
+      "name": "ADOBE INC",
       "indices": [
         "SP500",
         "NDX100"
       ]
     },
     {
-      "id": "CMCSA",
-      "cashTicker": "CMCSA",
-      "name": "COMCAST CORP CLASS A",
+      "id": "TRV",
+      "cashTicker": "TRV",
+      "name": "TRAVELERS COS INC/THE",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "HLT",
+      "cashTicker": "HLT",
+      "name": "HILTON WORLDWIDE HOLDINGS IN",
       "indices": [
         "SP500",
         "NDX100"
-      ]
-    },
-    {
-      "id": "MSI",
-      "cashTicker": "MSI",
-      "name": "MOTOROLA SOLUTIONS INC",
-      "indices": [
-        "SP500"
-      ]
-    },
-    {
-      "id": "HPE",
-      "cashTicker": "HPE",
-      "name": "HEWLETT PACKARD ENTERPRISE",
-      "indices": [
-        "SP500"
       ]
     },
     {
       "id": "SHW",
       "cashTicker": "SHW",
       "name": "SHERWIN WILLIAMS CO/THE",
-      "indices": [
-        "SP500"
-      ]
-    },
-    {
-      "id": "CTAS",
-      "cashTicker": "CTAS",
-      "name": "CINTAS CORP",
-      "indices": [
-        "SP500",
-        "NDX100"
-      ]
-    },
-    {
-      "id": "SLB",
-      "cashTicker": "SLB",
-      "name": "SLB LTD",
-      "indices": [
-        "SP500"
-      ]
-    },
-    {
-      "id": "LITE",
-      "cashTicker": "LITE",
-      "name": "LUMENTUM HOLDINGS INC",
-      "indices": [
-        "SP500",
-        "NDX100"
-      ]
-    },
-    {
-      "id": "ROST",
-      "cashTicker": "ROST",
-      "name": "ROSS STORES INC",
-      "indices": [
-        "SP500",
-        "NDX100"
-      ]
-    },
-    {
-      "id": "UPS",
-      "cashTicker": "UPS",
-      "name": "UNITED PARCEL SERVICE CL B",
-      "indices": [
-        "SP500"
-      ]
-    },
-    {
-      "id": "CMI",
-      "cashTicker": "CMI",
-      "name": "CUMMINS INC",
-      "indices": [
-        "SP500"
-      ]
-    },
-    {
-      "id": "CL",
-      "cashTicker": "CL",
-      "name": "COLGATE PALMOLIVE CO",
-      "indices": [
-        "SP500"
-      ]
-    },
-    {
-      "id": "TMUS",
-      "cashTicker": "TMUS",
-      "name": "T MOBILE US INC",
-      "indices": [
-        "SP500",
-        "NDX100"
-      ]
-    },
-    {
-      "id": "NSC",
-      "cashTicker": "NSC",
-      "name": "NORFOLK SOUTHERN CORP",
       "indices": [
         "SP500"
       ]
@@ -1370,12 +1246,11 @@
       ]
     },
     {
-      "id": "APP",
-      "cashTicker": "APP",
-      "name": "APPLOVIN CORP CLASS A",
+      "id": "NOC",
+      "cashTicker": "NOC",
+      "name": "NORTHROP GRUMMAN CORP",
       "indices": [
-        "SP500",
-        "NDX100"
+        "SP500"
       ]
     },
     {
@@ -1387,36 +1262,12 @@
       ]
     },
     {
-      "id": "NOC",
-      "cashTicker": "NOC",
-      "name": "NORTHROP GRUMMAN CORP",
-      "indices": [
-        "SP500"
-      ]
-    },
-    {
-      "id": "ORLY",
-      "cashTicker": "ORLY",
-      "name": "O REILLY AUTOMOTIVE INC",
+      "id": "CTAS",
+      "cashTicker": "CTAS",
+      "name": "CINTAS CORP",
       "indices": [
         "SP500",
         "NDX100"
-      ]
-    },
-    {
-      "id": "ITW",
-      "cashTicker": "ITW",
-      "name": "ILLINOIS TOOL WORKS",
-      "indices": [
-        "SP500"
-      ]
-    },
-    {
-      "id": "MCO",
-      "cashTicker": "MCO",
-      "name": "MOODY S CORP",
-      "indices": [
-        "SP500"
       ]
     },
     {
@@ -1428,35 +1279,60 @@
       ]
     },
     {
-      "id": "BE",
-      "cashTicker": "BE",
-      "name": "BLOOM ENERGY CORP  A",
+      "id": "CDNS",
+      "cashTicker": "CDNS",
+      "name": "CADENCE DESIGN SYS INC",
+      "indices": [
+        "SP500",
+        "NDX100"
+      ]
+    },
+    {
+      "id": "GM",
+      "cashTicker": "GM",
+      "name": "GENERAL MOTORS CO",
+      "indices": [
+        "SP500",
+        "NDX100"
+      ]
+    },
+    {
+      "id": "CL",
+      "cashTicker": "CL",
+      "name": "COLGATE PALMOLIVE CO",
       "indices": [
         "SP500"
       ]
     },
     {
-      "id": "AEP",
-      "cashTicker": "AEP",
-      "name": "AMERICAN ELECTRIC POWER",
+      "id": "EOG",
+      "cashTicker": "EOG",
+      "name": "EOG RESOURCES INC",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "INTU",
+      "cashTicker": "INTU",
+      "name": "INTUIT INC",
       "indices": [
         "SP500",
         "NDX100"
       ]
     },
     {
-      "id": "DASH",
-      "cashTicker": "DASH",
-      "name": "DOORDASH INC   A",
+      "id": "NSC",
+      "cashTicker": "NSC",
+      "name": "NORFOLK SOUTHERN CORP",
       "indices": [
-        "SP500",
-        "NDX100"
+        "SP500"
       ]
     },
     {
-      "id": "TGT",
-      "cashTicker": "TGT",
-      "name": "TARGET CORP",
+      "id": "FCX",
+      "cashTicker": "FCX",
+      "name": "FREEPORT MCMORAN INC",
       "indices": [
         "SP500"
       ]
@@ -1471,58 +1347,9 @@
       ]
     },
     {
-      "id": "HCA",
-      "cashTicker": "HCA",
-      "name": "HCA HEALTHCARE INC",
-      "indices": [
-        "SP500"
-      ]
-    },
-    {
-      "id": "APD",
-      "cashTicker": "APD",
-      "name": "AIR PRODUCTS + CHEMICALS INC",
-      "indices": [
-        "SP500"
-      ]
-    },
-    {
-      "id": "MNST",
-      "cashTicker": "MNST",
-      "name": "MONSTER BEVERAGE CORP",
-      "indices": [
-        "SP500",
-        "NDX100"
-      ]
-    },
-    {
-      "id": "KMI",
-      "cashTicker": "KMI",
-      "name": "KINDER MORGAN INC",
-      "indices": [
-        "SP500"
-      ]
-    },
-    {
-      "id": "GM",
-      "cashTicker": "GM",
-      "name": "GENERAL MOTORS CO",
-      "indices": [
-        "SP500"
-      ]
-    },
-    {
-      "id": "URI",
-      "cashTicker": "URI",
-      "name": "UNITED RENTALS INC",
-      "indices": [
-        "SP500"
-      ]
-    },
-    {
-      "id": "SPG",
-      "cashTicker": "SPG",
-      "name": "SIMON PROPERTY GROUP INC",
+      "id": "TGT",
+      "cashTicker": "TGT",
+      "name": "TARGET CORP",
       "indices": [
         "SP500"
       ]
@@ -1536,9 +1363,83 @@
       ]
     },
     {
-      "id": "FDX",
-      "cashTicker": "FDX",
-      "name": "FEDEX CORP",
+      "id": "HCA",
+      "cashTicker": "HCA",
+      "name": "HCA HEALTHCARE INC",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "ITW",
+      "cashTicker": "ITW",
+      "name": "ILLINOIS TOOL WORKS",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "VRT",
+      "cashTicker": "VRT",
+      "name": "VERTIV HOLDINGS CO A",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "SPG",
+      "cashTicker": "SPG",
+      "name": "SIMON PROPERTY GROUP INC",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "MCO",
+      "cashTicker": "MCO",
+      "name": "MOODY S CORP",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "ORLY",
+      "cashTicker": "ORLY",
+      "name": "O REILLY AUTOMOTIVE INC",
+      "indices": [
+        "SP500",
+        "NDX100"
+      ]
+    },
+    {
+      "id": "MPWR",
+      "cashTicker": "MPWR",
+      "name": "MONOLITHIC POWER SYSTEMS INC",
+      "indices": [
+        "SP500",
+        "NDX100"
+      ]
+    },
+    {
+      "id": "TDG",
+      "cashTicker": "TDG",
+      "name": "TRANSDIGM GROUP INC",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "URI",
+      "cashTicker": "URI",
+      "name": "UNITED RENTALS INC",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "CI",
+      "cashTicker": "CI",
+      "name": "THE CIGNA GROUP",
       "indices": [
         "SP500"
       ]
@@ -1547,6 +1448,48 @@
       "id": "COR",
       "cashTicker": "COR",
       "name": "CENCORA INC",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "AON",
+      "cashTicker": "AON",
+      "name": "AON PLC CLASS A",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "SLB",
+      "cashTicker": "SLB",
+      "name": "SLB LTD",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "AEP",
+      "cashTicker": "AEP",
+      "name": "AMERICAN ELECTRIC POWER",
+      "indices": [
+        "SP500",
+        "NDX100"
+      ]
+    },
+    {
+      "id": "NXPI",
+      "cashTicker": "NXPI",
+      "name": "NXP SEMICONDUCTORS NV",
+      "indices": [
+        "SP500",
+        "NDX100"
+      ]
+    },
+    {
+      "id": "FDX",
+      "cashTicker": "FDX",
+      "name": "FEDEX CORP",
       "indices": [
         "SP500"
       ]
@@ -1568,6 +1511,48 @@
       ]
     },
     {
+      "id": "HPE",
+      "cashTicker": "HPE",
+      "name": "HEWLETT PACKARD ENTERPRISE",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "DASH",
+      "cashTicker": "DASH",
+      "name": "DOORDASH INC   A",
+      "indices": [
+        "SP500",
+        "NDX100"
+      ]
+    },
+    {
+      "id": "KMI",
+      "cashTicker": "KMI",
+      "name": "KINDER MORGAN INC",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "DDOG",
+      "cashTicker": "DDOG",
+      "name": "DATADOG INC   CLASS A",
+      "indices": [
+        "SP500",
+        "NDX100"
+      ]
+    },
+    {
+      "id": "APD",
+      "cashTicker": "APD",
+      "name": "AIR PRODUCTS + CHEMICALS INC",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
       "id": "ALL",
       "cashTicker": "ALL",
       "name": "ALLSTATE CORP",
@@ -1576,18 +1561,17 @@
       ]
     },
     {
-      "id": "MPWR",
-      "cashTicker": "MPWR",
-      "name": "MONOLITHIC POWER SYSTEMS INC",
+      "id": "BE",
+      "cashTicker": "BE",
+      "name": "BLOOM ENERGY CORP  A",
       "indices": [
-        "SP500",
-        "NDX100"
+        "SP500"
       ]
     },
     {
-      "id": "AON",
-      "cashTicker": "AON",
-      "name": "AON PLC CLASS A",
+      "id": "CAH",
+      "cashTicker": "CAH",
+      "name": "CARDINAL HEALTH INC",
       "indices": [
         "SP500"
       ]
@@ -1601,11 +1585,29 @@
       ]
     },
     {
-      "id": "TDG",
-      "cashTicker": "TDG",
-      "name": "TRANSDIGM GROUP INC",
+      "id": "MNST",
+      "cashTicker": "MNST",
+      "name": "MONSTER BEVERAGE CORP",
+      "indices": [
+        "SP500",
+        "NDX100"
+      ]
+    },
+    {
+      "id": "LNG",
+      "cashTicker": "LNG",
+      "name": "CHENIERE ENERGY INC",
       "indices": [
         "SP500"
+      ]
+    },
+    {
+      "id": "ROST",
+      "cashTicker": "ROST",
+      "name": "ROSS STORES INC",
+      "indices": [
+        "SP500",
+        "NDX100"
       ]
     },
     {
@@ -1625,43 +1627,26 @@
       ]
     },
     {
-      "id": "NXPI",
-      "cashTicker": "NXPI",
-      "name": "NXP SEMICONDUCTORS NV",
+      "id": "KMB",
+      "cashTicker": "KMB",
+      "name": "KIMBERLY CLARK CORP",
       "indices": [
         "SP500",
         "NDX100"
       ]
     },
     {
-      "id": "FAST",
-      "cashTicker": "FAST",
-      "name": "FASTENAL CO",
+      "id": "CMI",
+      "cashTicker": "CMI",
+      "name": "CUMMINS INC",
       "indices": [
-        "SP500",
-        "NDX100"
+        "SP500"
       ]
     },
     {
       "id": "NUE",
       "cashTicker": "NUE",
       "name": "NUCOR CORP",
-      "indices": [
-        "SP500"
-      ]
-    },
-    {
-      "id": "CAH",
-      "cashTicker": "CAH",
-      "name": "CARDINAL HEALTH INC",
-      "indices": [
-        "SP500"
-      ]
-    },
-    {
-      "id": "OKE",
-      "cashTicker": "OKE",
-      "name": "ONEOK INC",
       "indices": [
         "SP500"
       ]
@@ -1675,17 +1660,92 @@
       ]
     },
     {
-      "id": "KEYS",
-      "cashTicker": "KEYS",
-      "name": "KEYSIGHT TECHNOLOGIES IN",
+      "id": "EW",
+      "cashTicker": "EW",
+      "name": "EDWARDS LIFESCIENCES CORP",
       "indices": [
         "SP500"
       ]
     },
     {
-      "id": "TFC",
-      "cashTicker": "TFC",
-      "name": "TRUIST FINANCIAL CORP",
+      "id": "HOOD",
+      "cashTicker": "HOOD",
+      "name": "ROBINHOOD MARKETS INC   A",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "FAST",
+      "cashTicker": "FAST",
+      "name": "FASTENAL CO",
+      "indices": [
+        "SP500",
+        "NDX100"
+      ]
+    },
+    {
+      "id": "CVNA",
+      "cashTicker": "CVNA",
+      "name": "CARVANA CO",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "OKE",
+      "cashTicker": "OKE",
+      "name": "ONEOK INC",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "D",
+      "cashTicker": "D",
+      "name": "DOMINION ENERGY INC",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "LITE",
+      "cashTicker": "LITE",
+      "name": "LUMENTUM HOLDINGS INC",
+      "indices": [
+        "SP500",
+        "NDX100"
+      ]
+    },
+    {
+      "id": "CRH",
+      "cashTicker": "CRH",
+      "name": "CRH PLC",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "BDX",
+      "cashTicker": "BDX",
+      "name": "BECTON DICKINSON AND CO",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "IDXX",
+      "cashTicker": "IDXX",
+      "name": "IDEXX LABORATORIES INC",
+      "indices": [
+        "SP500",
+        "NDX100"
+      ]
+    },
+    {
+      "id": "O",
+      "cashTicker": "O",
+      "name": "REALTY INCOME CORP",
       "indices": [
         "SP500"
       ]
@@ -1708,75 +1768,18 @@
       ]
     },
     {
-      "id": "CRH",
-      "cashTicker": "CRH",
-      "name": "CRH PLC",
-      "indices": [
-        "SP500"
-      ]
-    },
-    {
-      "id": "BKR",
-      "cashTicker": "BKR",
-      "name": "BAKER HUGHES CO",
+      "id": "HONA",
+      "cashTicker": "HONA",
+      "name": "HONEYWELL AEROSPACE INC",
       "indices": [
         "SP500",
         "NDX100"
       ]
     },
     {
-      "id": "D",
-      "cashTicker": "D",
-      "name": "DOMINION ENERGY INC",
-      "indices": [
-        "SP500"
-      ]
-    },
-    {
-      "id": "SRE",
-      "cashTicker": "SRE",
-      "name": "SEMPRA",
-      "indices": [
-        "SP500"
-      ]
-    },
-    {
-      "id": "DVN",
-      "cashTicker": "DVN",
-      "name": "DEVON ENERGY CORP",
-      "indices": [
-        "SP500"
-      ]
-    },
-    {
-      "id": "MET",
-      "cashTicker": "MET",
-      "name": "METLIFE INC",
-      "indices": [
-        "SP500"
-      ]
-    },
-    {
-      "id": "TER",
-      "cashTicker": "TER",
-      "name": "TERADYNE INC",
-      "indices": [
-        "SP500",
-        "NDX100"
-      ]
-    },
-    {
-      "id": "AFL",
-      "cashTicker": "AFL",
-      "name": "AFLAC INC",
-      "indices": [
-        "SP500"
-      ]
-    },
-    {
-      "id": "BDX",
-      "cashTicker": "BDX",
-      "name": "BECTON DICKINSON AND CO",
+      "id": "PSA",
+      "cashTicker": "PSA",
+      "name": "PUBLIC STORAGE",
       "indices": [
         "SP500"
       ]
@@ -1790,35 +1793,9 @@
       ]
     },
     {
-      "id": "O",
-      "cashTicker": "O",
-      "name": "REALTY INCOME CORP",
-      "indices": [
-        "SP500"
-      ]
-    },
-    {
-      "id": "ADSK",
-      "cashTicker": "ADSK",
-      "name": "AUTODESK INC",
-      "indices": [
-        "SP500",
-        "NDX100"
-      ]
-    },
-    {
-      "id": "HONA",
-      "cashTicker": "HONA",
-      "name": "HONEYWELL AEROSPACE INC",
-      "indices": [
-        "SP500",
-        "NDX100"
-      ]
-    },
-    {
-      "id": "AZO",
-      "cashTicker": "AZO",
-      "name": "AUTOZONE INC",
+      "id": "KEYS",
+      "cashTicker": "KEYS",
+      "name": "KEYSIGHT TECHNOLOGIES IN",
       "indices": [
         "SP500"
       ]
@@ -1832,22 +1809,6 @@
       ]
     },
     {
-      "id": "CIEN",
-      "cashTicker": "CIEN",
-      "name": "CIENA CORP",
-      "indices": [
-        "SP500"
-      ]
-    },
-    {
-      "id": "EW",
-      "cashTicker": "EW",
-      "name": "EDWARDS LIFESCIENCES CORP",
-      "indices": [
-        "SP500"
-      ]
-    },
-    {
       "id": "A",
       "cashTicker": "A",
       "name": "AGILENT TECHNOLOGIES INC",
@@ -1856,82 +1817,17 @@
       ]
     },
     {
-      "id": "VYLR",
-      "cashTicker": "VYLR",
-      "name": "VYLOR INC",
+      "id": "COHR",
+      "cashTicker": "COHR",
+      "name": "COHERENT CORP",
       "indices": [
         "SP500"
       ]
     },
     {
-      "id": "PSA",
-      "cashTicker": "PSA",
-      "name": "PUBLIC STORAGE",
-      "indices": [
-        "SP500"
-      ]
-    },
-    {
-      "id": "ETR",
-      "cashTicker": "ETR",
-      "name": "ENTERGY CORP",
-      "indices": [
-        "SP500"
-      ]
-    },
-    {
-      "id": "FIX",
-      "cashTicker": "FIX",
-      "name": "COMFORT SYSTEMS USA INC",
-      "indices": [
-        "SP500"
-      ]
-    },
-    {
-      "id": "VST",
-      "cashTicker": "VST",
-      "name": "VISTRA CORP",
-      "indices": [
-        "SP500"
-      ]
-    },
-    {
-      "id": "EBAY",
-      "cashTicker": "EBAY",
-      "name": "EBAY INC",
-      "indices": [
-        "SP500"
-      ]
-    },
-    {
-      "id": "ROK",
-      "cashTicker": "ROK",
-      "name": "ROCKWELL AUTOMATION INC",
-      "indices": [
-        "SP500"
-      ]
-    },
-    {
-      "id": "PYPL",
-      "cashTicker": "PYPL",
-      "name": "PAYPAL HOLDINGS INC",
-      "indices": [
-        "SP500",
-        "NDX100"
-      ]
-    },
-    {
-      "id": "WAB",
-      "cashTicker": "WAB",
-      "name": "WABTEC CORP",
-      "indices": [
-        "SP500"
-      ]
-    },
-    {
-      "id": "GRMN",
-      "cashTicker": "GRMN",
-      "name": "GARMIN LTD",
+      "id": "SRE",
+      "cashTicker": "SRE",
+      "name": "SEMPRA",
       "indices": [
         "SP500"
       ]
@@ -1946,17 +1842,138 @@
       ]
     },
     {
-      "id": "VEEV",
-      "cashTicker": "VEEV",
-      "name": "VEEVA SYSTEMS INC CLASS A",
+      "id": "LHX",
+      "cashTicker": "LHX",
+      "name": "L3HARRIS TECHNOLOGIES INC",
       "indices": [
         "SP500"
       ]
     },
     {
-      "id": "FITB",
-      "cashTicker": "FITB",
-      "name": "FIFTH THIRD BANCORP",
+      "id": "TFC",
+      "cashTicker": "TFC",
+      "name": "TRUIST FINANCIAL CORP",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "AFL",
+      "cashTicker": "AFL",
+      "name": "AFLAC INC",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "ETR",
+      "cashTicker": "ETR",
+      "name": "ENTERGY CORP",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "NDAQ",
+      "cashTicker": "NDAQ",
+      "name": "NASDAQ INC",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "DAL",
+      "cashTicker": "DAL",
+      "name": "DELTA AIR LINES INC",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "F",
+      "cashTicker": "F",
+      "name": "FORD MOTOR CO",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "DVN",
+      "cashTicker": "DVN",
+      "name": "DEVON ENERGY CORP",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "VMRK",
+      "cashTicker": "VMRK",
+      "name": "VIVMARK RESIDENTIAL",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "WAB",
+      "cashTicker": "WAB",
+      "name": "WABTEC CORP",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "VTR",
+      "cashTicker": "VTR",
+      "name": "VENTAS INC",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "MET",
+      "cashTicker": "MET",
+      "name": "METLIFE INC",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "RSG",
+      "cashTicker": "RSG",
+      "name": "REPUBLIC SERVICES INC",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "BKR",
+      "cashTicker": "BKR",
+      "name": "BAKER HUGHES CO",
+      "indices": [
+        "SP500",
+        "NDX100"
+      ]
+    },
+    {
+      "id": "AZO",
+      "cashTicker": "AZO",
+      "name": "AUTOZONE INC",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "WAT",
+      "cashTicker": "WAT",
+      "name": "WATERS CORP",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "VST",
+      "cashTicker": "VST",
+      "name": "VISTRA CORP",
       "indices": [
         "SP500"
       ]
@@ -1971,97 +1988,50 @@
       ]
     },
     {
-      "id": "F",
-      "cashTicker": "F",
-      "name": "FORD MOTOR CO",
+      "id": "PYPL",
+      "cashTicker": "PYPL",
+      "name": "PAYPAL HOLDINGS INC",
+      "indices": [
+        "SP500",
+        "NDX100"
+      ]
+    },
+    {
+      "id": "CMG",
+      "cashTicker": "CMG",
+      "name": "CHIPOTLE MEXICAN GRILL INC",
       "indices": [
         "SP500"
       ]
     },
     {
-      "id": "COHR",
-      "cashTicker": "COHR",
-      "name": "COHERENT CORP",
+      "id": "FERG",
+      "cashTicker": "FERG",
+      "name": "FERGUSON ENTERPRISES INC",
       "indices": [
         "SP500"
       ]
     },
     {
-      "id": "CARR",
-      "cashTicker": "CARR",
-      "name": "CARRIER GLOBAL CORP",
+      "id": "GRMN",
+      "cashTicker": "GRMN",
+      "name": "GARMIN LTD",
       "indices": [
         "SP500"
       ]
     },
     {
-      "id": "STT",
-      "cashTicker": "STT",
-      "name": "STATE STREET CORP",
+      "id": "P",
+      "cashTicker": "P",
+      "name": "EVERPURE INC A",
       "indices": [
         "SP500"
       ]
     },
     {
-      "id": "LHX",
-      "cashTicker": "LHX",
-      "name": "L3HARRIS TECHNOLOGIES INC",
-      "indices": [
-        "SP500"
-      ]
-    },
-    {
-      "id": "DAL",
-      "cashTicker": "DAL",
-      "name": "DELTA AIR LINES INC",
-      "indices": [
-        "SP500"
-      ]
-    },
-    {
-      "id": "OXY",
-      "cashTicker": "OXY",
-      "name": "OCCIDENTAL PETROLEUM CORP",
-      "indices": [
-        "SP500"
-      ]
-    },
-    {
-      "id": "IQV",
-      "cashTicker": "IQV",
-      "name": "IQVIA HOLDINGS INC",
-      "indices": [
-        "SP500"
-      ]
-    },
-    {
-      "id": "NKE",
-      "cashTicker": "NKE",
-      "name": "NIKE INC  CL B",
-      "indices": [
-        "SP500"
-      ]
-    },
-    {
-      "id": "RSG",
-      "cashTicker": "RSG",
-      "name": "REPUBLIC SERVICES INC",
-      "indices": [
-        "SP500"
-      ]
-    },
-    {
-      "id": "WAT",
-      "cashTicker": "WAT",
-      "name": "WATERS CORP",
-      "indices": [
-        "SP500"
-      ]
-    },
-    {
-      "id": "VMRK",
-      "cashTicker": "VMRK",
-      "name": "VIVMARK RESIDENTIAL",
+      "id": "MSCI",
+      "cashTicker": "MSCI",
+      "name": "MSCI INC",
       "indices": [
         "SP500"
       ]
@@ -2076,115 +2046,26 @@
       ]
     },
     {
-      "id": "MSCI",
-      "cashTicker": "MSCI",
-      "name": "MSCI INC",
-      "indices": [
-        "SP500"
-      ]
-    },
-    {
-      "id": "FERG",
-      "cashTicker": "FERG",
-      "name": "FERGUSON ENTERPRISES INC",
-      "indices": [
-        "SP500"
-      ]
-    },
-    {
-      "id": "VTR",
-      "cashTicker": "VTR",
-      "name": "VENTAS INC",
-      "indices": [
-        "SP500"
-      ]
-    },
-    {
-      "id": "IDXX",
-      "cashTicker": "IDXX",
-      "name": "IDEXX LABORATORIES INC",
+      "id": "ADSK",
+      "cashTicker": "ADSK",
+      "name": "AUTODESK INC",
       "indices": [
         "SP500",
         "NDX100"
       ]
     },
     {
-      "id": "P",
-      "cashTicker": "P",
-      "name": "EVERPURE INC A",
+      "id": "VYLR",
+      "cashTicker": "VYLR",
+      "name": "VYLOR INC",
       "indices": [
         "SP500"
       ]
     },
     {
-      "id": "AMP",
-      "cashTicker": "AMP",
-      "name": "AMERIPRISE FINANCIAL INC",
-      "indices": [
-        "SP500"
-      ]
-    },
-    {
-      "id": "AIG",
-      "cashTicker": "AIG",
-      "name": "AMERICAN INTERNATIONAL GROUP",
-      "indices": [
-        "SP500"
-      ]
-    },
-    {
-      "id": "ILMN",
-      "cashTicker": "ILMN",
-      "name": "ILLUMINA INC",
-      "indices": [
-        "SP500"
-      ]
-    },
-    {
-      "id": "NTAP",
-      "cashTicker": "NTAP",
-      "name": "NETAPP INC",
-      "indices": [
-        "SP500"
-      ]
-    },
-    {
-      "id": "CVNA",
-      "cashTicker": "CVNA",
-      "name": "CARVANA CO",
-      "indices": [
-        "SP500"
-      ]
-    },
-    {
-      "id": "NDAQ",
-      "cashTicker": "NDAQ",
-      "name": "NASDAQ INC",
-      "indices": [
-        "SP500"
-      ]
-    },
-    {
-      "id": "XYZ",
-      "cashTicker": "XYZ",
-      "name": "BLOCK INC",
-      "indices": [
-        "SP500"
-      ]
-    },
-    {
-      "id": "MCHP",
-      "cashTicker": "MCHP",
-      "name": "MICROCHIP TECHNOLOGY INC",
-      "indices": [
-        "SP500",
-        "NDX100"
-      ]
-    },
-    {
-      "id": "ED",
-      "cashTicker": "ED",
-      "name": "CONSOLIDATED EDISON INC",
+      "id": "IQV",
+      "cashTicker": "IQV",
+      "name": "IQVIA HOLDINGS INC",
       "indices": [
         "SP500"
       ]
@@ -2198,51 +2079,17 @@
       ]
     },
     {
-      "id": "TWLO",
-      "cashTicker": "TWLO",
-      "name": "TWILIO INC   A",
+      "id": "BIIB",
+      "cashTicker": "BIIB",
+      "name": "BIOGEN INC",
       "indices": [
         "SP500"
       ]
     },
     {
-      "id": "FANG",
-      "cashTicker": "FANG",
-      "name": "DIAMONDBACK ENERGY INC",
-      "indices": [
-        "SP500",
-        "NDX100"
-      ]
-    },
-    {
-      "id": "WDAY",
-      "cashTicker": "WDAY",
-      "name": "WORKDAY INC CLASS A",
-      "indices": [
-        "SP500",
-        "NDX100"
-      ]
-    },
-    {
-      "id": "COIN",
-      "cashTicker": "COIN",
-      "name": "COINBASE GLOBAL INC  CLASS A",
-      "indices": [
-        "SP500"
-      ]
-    },
-    {
-      "id": "PRU",
-      "cashTicker": "PRU",
-      "name": "PRUDENTIAL FINANCIAL INC",
-      "indices": [
-        "SP500"
-      ]
-    },
-    {
-      "id": "SYY",
-      "cashTicker": "SYY",
-      "name": "SYSCO CORP",
+      "id": "ROK",
+      "cashTicker": "ROK",
+      "name": "ROCKWELL AUTOMATION INC",
       "indices": [
         "SP500"
       ]
@@ -2257,17 +2104,89 @@
       ]
     },
     {
-      "id": "IBKR",
-      "cashTicker": "IBKR",
-      "name": "INTERACTIVE BROKERS GRO CL A",
+      "id": "ED",
+      "cashTicker": "ED",
+      "name": "CONSOLIDATED EDISON INC",
       "indices": [
         "SP500"
       ]
     },
     {
-      "id": "ADM",
-      "cashTicker": "ADM",
-      "name": "ARCHER DANIELS MIDLAND CO",
+      "id": "STT",
+      "cashTicker": "STT",
+      "name": "STATE STREET CORP",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "FITB",
+      "cashTicker": "FITB",
+      "name": "FIFTH THIRD BANCORP",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "FIX",
+      "cashTicker": "FIX",
+      "name": "COMFORT SYSTEMS USA INC",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "AMP",
+      "cashTicker": "AMP",
+      "name": "AMERIPRISE FINANCIAL INC",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "CARR",
+      "cashTicker": "CARR",
+      "name": "CARRIER GLOBAL CORP",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "VEEV",
+      "cashTicker": "VEEV",
+      "name": "VEEVA SYSTEMS INC CLASS A",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "XYZ",
+      "cashTicker": "XYZ",
+      "name": "BLOCK INC",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "NTAP",
+      "cashTicker": "NTAP",
+      "name": "NETAPP INC",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "NKE",
+      "cashTicker": "NKE",
+      "name": "NIKE INC  CL B",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "AIG",
+      "cashTicker": "AIG",
+      "name": "AMERICAN INTERNATIONAL GROUP",
       "indices": [
         "SP500"
       ]
@@ -2281,17 +2200,81 @@
       ]
     },
     {
-      "id": "HIG",
-      "cashTicker": "HIG",
-      "name": "HARTFORD INSURANCE GROUP INC",
+      "id": "CBOE",
+      "cashTicker": "CBOE",
+      "name": "CBOE GLOBAL MARKETS INC",
       "indices": [
         "SP500"
       ]
     },
     {
-      "id": "KVUE",
-      "cashTicker": "KVUE",
-      "name": "KENVUE INC",
+      "id": "EBAY",
+      "cashTicker": "EBAY",
+      "name": "EBAY INC",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "CIEN",
+      "cashTicker": "CIEN",
+      "name": "CIENA CORP",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "OKTA",
+      "cashTicker": "OKTA",
+      "name": "OKTA INC",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "SYY",
+      "cashTicker": "SYY",
+      "name": "SYSCO CORP",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "CCI",
+      "cashTicker": "CCI",
+      "name": "CROWN CASTLE INC",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "WEC",
+      "cashTicker": "WEC",
+      "name": "WEC ENERGY GROUP INC",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "CCL",
+      "cashTicker": "CCL",
+      "name": "CARNIVAL CORP LTD",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "PRU",
+      "cashTicker": "PRU",
+      "name": "PRUDENTIAL FINANCIAL INC",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "OXY",
+      "cashTicker": "OXY",
+      "name": "OCCIDENTAL PETROLEUM CORP",
       "indices": [
         "SP500"
       ]
@@ -2305,9 +2288,50 @@
       ]
     },
     {
+      "id": "PEG",
+      "cashTicker": "PEG",
+      "name": "PUBLIC SERVICE ENTERPRISE GP",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "IBKR",
+      "cashTicker": "IBKR",
+      "name": "INTERACTIVE BROKERS GRO CL A",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
       "id": "TTWO",
       "cashTicker": "TTWO",
       "name": "TAKE TWO INTERACTIVE SOFTWRE",
+      "indices": [
+        "SP500",
+        "NDX100"
+      ]
+    },
+    {
+      "id": "VMC",
+      "cashTicker": "VMC",
+      "name": "VULCAN MATERIALS CO",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "MCHP",
+      "cashTicker": "MCHP",
+      "name": "MICROCHIP TECHNOLOGY INC",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "GEHC",
+      "cashTicker": "GEHC",
+      "name": "GE HEALTHCARE TECHNOLOGY",
       "indices": [
         "SP500",
         "NDX100"
@@ -2323,146 +2347,27 @@
       ]
     },
     {
-      "id": "BIIB",
-      "cashTicker": "BIIB",
-      "name": "BIOGEN INC",
-      "indices": [
-        "SP500"
-      ]
-    },
-    {
-      "id": "RMD",
-      "cashTicker": "RMD",
-      "name": "RESMED INC",
-      "indices": [
-        "SP500"
-      ]
-    },
-    {
-      "id": "KMB",
-      "cashTicker": "KMB",
-      "name": "KIMBERLY CLARK CORP",
-      "indices": [
-        "SP500"
-      ]
-    },
-    {
-      "id": "PEG",
-      "cashTicker": "PEG",
-      "name": "PUBLIC SERVICE ENTERPRISE GP",
-      "indices": [
-        "SP500"
-      ]
-    },
-    {
-      "id": "CMG",
-      "cashTicker": "CMG",
-      "name": "CHIPOTLE MEXICAN GRILL INC",
-      "indices": [
-        "SP500"
-      ]
-    },
-    {
-      "id": "WEC",
-      "cashTicker": "WEC",
-      "name": "WEC ENERGY GROUP INC",
-      "indices": [
-        "SP500"
-      ]
-    },
-    {
-      "id": "ODFL",
-      "cashTicker": "ODFL",
-      "name": "OLD DOMINION FREIGHT LINE",
+      "id": "TER",
+      "cashTicker": "TER",
+      "name": "TERADYNE INC",
       "indices": [
         "SP500",
         "NDX100"
       ]
     },
     {
-      "id": "DHI",
-      "cashTicker": "DHI",
-      "name": "DR HORTON INC",
+      "id": "FANG",
+      "cashTicker": "FANG",
+      "name": "DIAMONDBACK ENERGY INC",
       "indices": [
-        "SP500"
+        "SP500",
+        "NDX100"
       ]
     },
     {
-      "id": "CCL",
-      "cashTicker": "CCL",
-      "name": "CARNIVAL CORP LTD",
-      "indices": [
-        "SP500"
-      ]
-    },
-    {
-      "id": "CNC",
-      "cashTicker": "CNC",
-      "name": "CENTENE CORP",
-      "indices": [
-        "SP500"
-      ]
-    },
-    {
-      "id": "VMC",
-      "cashTicker": "VMC",
-      "name": "VULCAN MATERIALS CO",
-      "indices": [
-        "SP500"
-      ]
-    },
-    {
-      "id": "IRM",
-      "cashTicker": "IRM",
-      "name": "IRON MOUNTAIN INC",
-      "indices": [
-        "SP500"
-      ]
-    },
-    {
-      "id": "ACGL",
-      "cashTicker": "ACGL",
-      "name": "ARCH CAPITAL GROUP LTD",
-      "indices": [
-        "SP500"
-      ]
-    },
-    {
-      "id": "EQT",
-      "cashTicker": "EQT",
-      "name": "EQT CORP",
-      "indices": [
-        "SP500"
-      ]
-    },
-    {
-      "id": "MTD",
-      "cashTicker": "MTD",
-      "name": "METTLER TOLEDO INTERNATIONAL",
-      "indices": [
-        "SP500"
-      ]
-    },
-    {
-      "id": "CBOE",
-      "cashTicker": "CBOE",
-      "name": "CBOE GLOBAL MARKETS INC",
-      "indices": [
-        "SP500"
-      ]
-    },
-    {
-      "id": "CCI",
-      "cashTicker": "CCI",
-      "name": "CROWN CASTLE INC",
-      "indices": [
-        "SP500"
-      ]
-    },
-    {
-      "id": "STLD",
-      "cashTicker": "STLD",
-      "name": "STEEL DYNAMICS INC",
+      "id": "ILMN",
+      "cashTicker": "ILMN",
+      "name": "ILLUMINA INC",
       "indices": [
         "SP500"
       ]
@@ -2471,22 +2376,6 @@
       "id": "UAL",
       "cashTicker": "UAL",
       "name": "UNITED AIRLINES HOLDINGS INC",
-      "indices": [
-        "SP500"
-      ]
-    },
-    {
-      "id": "ZTS",
-      "cashTicker": "ZTS",
-      "name": "ZOETIS INC",
-      "indices": [
-        "SP500"
-      ]
-    },
-    {
-      "id": "EXPE",
-      "cashTicker": "EXPE",
-      "name": "EXPEDIA GROUP INC",
       "indices": [
         "SP500"
       ]
@@ -2501,50 +2390,25 @@
       ]
     },
     {
-      "id": "HBAN",
-      "cashTicker": "HBAN",
-      "name": "HUNTINGTON BANCSHARES INC",
+      "id": "IRM",
+      "cashTicker": "IRM",
+      "name": "IRON MOUNTAIN INC",
       "indices": [
         "SP500"
       ]
     },
     {
-      "id": "FLEX",
-      "cashTicker": "FLEX",
-      "name": "FLEX LTD",
+      "id": "HIG",
+      "cashTicker": "HIG",
+      "name": "HARTFORD INSURANCE GROUP INC",
       "indices": [
         "SP500"
       ]
     },
     {
-      "id": "MTB",
-      "cashTicker": "MTB",
-      "name": "M + T BANK CORP",
-      "indices": [
-        "SP500"
-      ]
-    },
-    {
-      "id": "CTSH",
-      "cashTicker": "CTSH",
-      "name": "COGNIZANT TECH SOLUTIONS A",
-      "indices": [
-        "SP500"
-      ]
-    },
-    {
-      "id": "GEHC",
-      "cashTicker": "GEHC",
-      "name": "GE HEALTHCARE TECHNOLOGY",
-      "indices": [
-        "SP500",
-        "NDX100"
-      ]
-    },
-    {
-      "id": "EME",
-      "cashTicker": "EME",
-      "name": "EMCOR GROUP INC",
+      "id": "RMD",
+      "cashTicker": "RMD",
+      "name": "RESMED INC",
       "indices": [
         "SP500"
       ]
@@ -2558,34 +2422,25 @@
       ]
     },
     {
-      "id": "NTRS",
-      "cashTicker": "NTRS",
-      "name": "NORTHERN TRUST CORP",
+      "id": "ZTS",
+      "cashTicker": "ZTS",
+      "name": "ZOETIS INC",
       "indices": [
         "SP500"
       ]
     },
     {
-      "id": "DXCM",
-      "cashTicker": "DXCM",
-      "name": "DEXCOM INC",
-      "indices": [
-        "SP500",
-        "NDX100"
-      ]
-    },
-    {
-      "id": "ON",
-      "cashTicker": "ON",
-      "name": "ON SEMICONDUCTOR",
+      "id": "MTD",
+      "cashTicker": "MTD",
+      "name": "METTLER TOLEDO INTERNATIONAL",
       "indices": [
         "SP500"
       ]
     },
     {
-      "id": "WSM",
-      "cashTicker": "WSM",
-      "name": "WILLIAMS SONOMA INC",
+      "id": "ACGL",
+      "cashTicker": "ACGL",
+      "name": "ARCH CAPITAL GROUP LTD",
       "indices": [
         "SP500"
       ]
@@ -2599,9 +2454,17 @@
       ]
     },
     {
-      "id": "AEE",
-      "cashTicker": "AEE",
-      "name": "AMEREN CORPORATION",
+      "id": "PCG",
+      "cashTicker": "PCG",
+      "name": "P G + E CORP",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "DHI",
+      "cashTicker": "DHI",
+      "name": "DR HORTON INC",
       "indices": [
         "SP500"
       ]
@@ -2615,17 +2478,42 @@
       ]
     },
     {
-      "id": "JBL",
-      "cashTicker": "JBL",
-      "name": "JABIL INC",
+      "id": "WDAY",
+      "cashTicker": "WDAY",
+      "name": "WORKDAY INC CLASS A",
+      "indices": [
+        "SP500",
+        "NDX100"
+      ]
+    },
+    {
+      "id": "ODFL",
+      "cashTicker": "ODFL",
+      "name": "OLD DOMINION FREIGHT LINE",
       "indices": [
         "SP500"
       ]
     },
     {
-      "id": "TDY",
-      "cashTicker": "TDY",
-      "name": "TELEDYNE TECHNOLOGIES INC",
+      "id": "CNC",
+      "cashTicker": "CNC",
+      "name": "CENTENE CORP",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "FLEX",
+      "cashTicker": "FLEX",
+      "name": "FLEX LTD",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "JBL",
+      "cashTicker": "JBL",
+      "name": "JABIL INC",
       "indices": [
         "SP500"
       ]
@@ -2639,46 +2527,6 @@
       ]
     },
     {
-      "id": "PCG",
-      "cashTicker": "PCG",
-      "name": "P G + E CORP",
-      "indices": [
-        "SP500"
-      ]
-    },
-    {
-      "id": "HPQ",
-      "cashTicker": "HPQ",
-      "name": "HP INC",
-      "indices": [
-        "SP500"
-      ]
-    },
-    {
-      "id": "HAL",
-      "cashTicker": "HAL",
-      "name": "HALLIBURTON CO",
-      "indices": [
-        "SP500"
-      ]
-    },
-    {
-      "id": "ATO",
-      "cashTicker": "ATO",
-      "name": "ATMOS ENERGY CORP",
-      "indices": [
-        "SP500"
-      ]
-    },
-    {
-      "id": "WST",
-      "cashTicker": "WST",
-      "name": "WEST PHARMACEUTICAL SERVICES",
-      "indices": [
-        "SP500"
-      ]
-    },
-    {
       "id": "LYV",
       "cashTicker": "LYV",
       "name": "LIVE NATION ENTERTAINMENT IN",
@@ -2687,97 +2535,9 @@
       ]
     },
     {
-      "id": "OTIS",
-      "cashTicker": "OTIS",
-      "name": "OTIS WORLDWIDE CORP",
-      "indices": [
-        "SP500"
-      ]
-    },
-    {
-      "id": "CFG",
-      "cashTicker": "CFG",
-      "name": "CITIZENS FINANCIAL GROUP",
-      "indices": [
-        "SP500"
-      ]
-    },
-    {
-      "id": "IR",
-      "cashTicker": "IR",
-      "name": "INGERSOLL RAND INC",
-      "indices": [
-        "SP500"
-      ]
-    },
-    {
-      "id": "RJF",
-      "cashTicker": "RJF",
-      "name": "RAYMOND JAMES FINANCIAL INC",
-      "indices": [
-        "SP500"
-      ]
-    },
-    {
-      "id": "DTE",
-      "cashTicker": "DTE",
-      "name": "DTE ENERGY COMPANY",
-      "indices": [
-        "SP500"
-      ]
-    },
-    {
-      "id": "DOV",
-      "cashTicker": "DOV",
-      "name": "DOVER CORP",
-      "indices": [
-        "SP500"
-      ]
-    },
-    {
-      "id": "AWK",
-      "cashTicker": "AWK",
-      "name": "AMERICAN WATER WORKS CO INC",
-      "indices": [
-        "SP500"
-      ]
-    },
-    {
-      "id": "CPAY",
-      "cashTicker": "CPAY",
-      "name": "CORPAY INC",
-      "indices": [
-        "SP500"
-      ]
-    },
-    {
-      "id": "CINF",
-      "cashTicker": "CINF",
-      "name": "CINCINNATI FINANCIAL CORP",
-      "indices": [
-        "SP500"
-      ]
-    },
-    {
-      "id": "DGX",
-      "cashTicker": "DGX",
-      "name": "QUEST DIAGNOSTICS INC",
-      "indices": [
-        "SP500"
-      ]
-    },
-    {
-      "id": "CNP",
-      "cashTicker": "CNP",
-      "name": "CENTERPOINT ENERGY INC",
-      "indices": [
-        "SP500"
-      ]
-    },
-    {
-      "id": "ARES",
-      "cashTicker": "ARES",
-      "name": "ARES MANAGEMENT CORP   A",
+      "id": "TDY",
+      "cashTicker": "TDY",
+      "name": "TELEDYNE TECHNOLOGIES INC",
       "indices": [
         "SP500"
       ]
@@ -2791,33 +2551,65 @@
       ]
     },
     {
-      "id": "PPL",
-      "cashTicker": "PPL",
-      "name": "PPL CORP",
+      "id": "EME",
+      "cashTicker": "EME",
+      "name": "EMCOR GROUP INC",
       "indices": [
         "SP500"
       ]
     },
     {
-      "id": "ULTA",
-      "cashTicker": "ULTA",
-      "name": "ULTA BEAUTY INC",
+      "id": "AWK",
+      "cashTicker": "AWK",
+      "name": "AMERICAN WATER WORKS CO INC",
       "indices": [
         "SP500"
       ]
     },
     {
-      "id": "FFIV",
-      "cashTicker": "FFIV",
-      "name": "F5 INC",
+      "id": "EQT",
+      "cashTicker": "EQT",
+      "name": "EQT CORP",
       "indices": [
         "SP500"
       ]
     },
     {
-      "id": "EXPD",
-      "cashTicker": "EXPD",
-      "name": "EXPEDITORS INTL WASH INC",
+      "id": "AEE",
+      "cashTicker": "AEE",
+      "name": "AMEREN CORPORATION",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "DXCM",
+      "cashTicker": "DXCM",
+      "name": "DEXCOM INC",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "CPAY",
+      "cashTicker": "CPAY",
+      "name": "CORPAY INC",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "STLD",
+      "cashTicker": "STLD",
+      "name": "STEEL DYNAMICS INC",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "DGX",
+      "cashTicker": "DGX",
+      "name": "QUEST DIAGNOSTICS INC",
       "indices": [
         "SP500"
       ]
@@ -2831,153 +2623,33 @@
       ]
     },
     {
-      "id": "FISV",
-      "cashTicker": "FISV",
-      "name": "FISERV INC",
+      "id": "ARES",
+      "cashTicker": "ARES",
+      "name": "ARES MANAGEMENT CORP   A",
       "indices": [
         "SP500"
       ]
     },
     {
-      "id": "EL",
-      "cashTicker": "EL",
-      "name": "ESTEE LAUDER COMPANIES CL A",
+      "id": "IR",
+      "cashTicker": "IR",
+      "name": "INGERSOLL RAND INC",
       "indices": [
         "SP500"
       ]
     },
     {
-      "id": "VICI",
-      "cashTicker": "VICI",
-      "name": "VICI PROPERTIES INC",
+      "id": "ADM",
+      "cashTicker": "ADM",
+      "name": "ARCHER DANIELS MIDLAND CO",
       "indices": [
         "SP500"
       ]
     },
     {
-      "id": "VRSK",
-      "cashTicker": "VRSK",
-      "name": "VERISK ANALYTICS INC",
-      "indices": [
-        "SP500"
-      ]
-    },
-    {
-      "id": "Q",
-      "cashTicker": "Q",
-      "name": "QNITY ELECTRONICS INC",
-      "indices": [
-        "SP500"
-      ]
-    },
-    {
-      "id": "VRSN",
-      "cashTicker": "VRSN",
-      "name": "VERISIGN INC",
-      "indices": [
-        "SP500"
-      ]
-    },
-    {
-      "id": "CHD",
-      "cashTicker": "CHD",
-      "name": "CHURCH + DWIGHT CO INC",
-      "indices": [
-        "SP500"
-      ]
-    },
-    {
-      "id": "XYL",
-      "cashTicker": "XYL",
-      "name": "XYLEM INC",
-      "indices": [
-        "SP500"
-      ]
-    },
-    {
-      "id": "ES",
-      "cashTicker": "ES",
-      "name": "EVERSOURCE ENERGY",
-      "indices": [
-        "SP500"
-      ]
-    },
-    {
-      "id": "VLTO",
-      "cashTicker": "VLTO",
-      "name": "VERALTO CORP",
-      "indices": [
-        "SP500"
-      ]
-    },
-    {
-      "id": "PPG",
-      "cashTicker": "PPG",
-      "name": "PPG INDUSTRIES INC",
-      "indices": [
-        "SP500"
-      ]
-    },
-    {
-      "id": "HUBB",
-      "cashTicker": "HUBB",
-      "name": "HUBBELL INC",
-      "indices": [
-        "SP500"
-      ]
-    },
-    {
-      "id": "HSY",
-      "cashTicker": "HSY",
-      "name": "HERSHEY CO/THE",
-      "indices": [
-        "SP500"
-      ]
-    },
-    {
-      "id": "DRI",
-      "cashTicker": "DRI",
-      "name": "DARDEN RESTAURANTS INC",
-      "indices": [
-        "SP500"
-      ]
-    },
-    {
-      "id": "DLTR",
-      "cashTicker": "DLTR",
-      "name": "DOLLAR TREE INC",
-      "indices": [
-        "SP500"
-      ]
-    },
-    {
-      "id": "RF",
-      "cashTicker": "RF",
-      "name": "REGIONS FINANCIAL CORP",
-      "indices": [
-        "SP500"
-      ]
-    },
-    {
-      "id": "SYF",
-      "cashTicker": "SYF",
-      "name": "SYNCHRONY FINANCIAL",
-      "indices": [
-        "SP500"
-      ]
-    },
-    {
-      "id": "FE",
-      "cashTicker": "FE",
-      "name": "FIRSTENERGY CORP",
-      "indices": [
-        "SP500"
-      ]
-    },
-    {
-      "id": "IFF",
-      "cashTicker": "IFF",
-      "name": "INTL FLAVORS + FRAGRANCES",
+      "id": "HPQ",
+      "cashTicker": "HPQ",
+      "name": "HP INC",
       "indices": [
         "SP500"
       ]
@@ -2992,33 +2664,265 @@
       ]
     },
     {
-      "id": "TPR",
-      "cashTicker": "TPR",
-      "name": "TAPESTRY INC",
+      "id": "DTE",
+      "cashTicker": "DTE",
+      "name": "DTE ENERGY COMPANY",
       "indices": [
         "SP500"
       ]
     },
     {
-      "id": "RDDT",
-      "cashTicker": "RDDT",
-      "name": "REDDIT INC CL A",
+      "id": "VLTO",
+      "cashTicker": "VLTO",
+      "name": "VERALTO CORP",
       "indices": [
         "SP500"
       ]
     },
     {
-      "id": "TROW",
-      "cashTicker": "TROW",
-      "name": "T ROWE PRICE GROUP INC",
+      "id": "NTRS",
+      "cashTicker": "NTRS",
+      "name": "NORTHERN TRUST CORP",
       "indices": [
         "SP500"
       ]
     },
     {
-      "id": "OMC",
-      "cashTicker": "OMC",
-      "name": "OMNICOM GROUP",
+      "id": "ATO",
+      "cashTicker": "ATO",
+      "name": "ATMOS ENERGY CORP",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "DLTR",
+      "cashTicker": "DLTR",
+      "name": "DOLLAR TREE INC",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "DRI",
+      "cashTicker": "DRI",
+      "name": "DARDEN RESTAURANTS INC",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "CINF",
+      "cashTicker": "CINF",
+      "name": "CINCINNATI FINANCIAL CORP",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "MTB",
+      "cashTicker": "MTB",
+      "name": "M + T BANK CORP",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "VRSN",
+      "cashTicker": "VRSN",
+      "name": "VERISIGN INC",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "VRSK",
+      "cashTicker": "VRSK",
+      "name": "VERISK ANALYTICS INC",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "OTIS",
+      "cashTicker": "OTIS",
+      "name": "OTIS WORLDWIDE CORP",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "ON",
+      "cashTicker": "ON",
+      "name": "ON SEMICONDUCTOR",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "TWLO",
+      "cashTicker": "TWLO",
+      "name": "TWILIO INC   A",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "HBAN",
+      "cashTicker": "HBAN",
+      "name": "HUNTINGTON BANCSHARES INC",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "CNP",
+      "cashTicker": "CNP",
+      "name": "CENTERPOINT ENERGY INC",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "FISV",
+      "cashTicker": "FISV",
+      "name": "FISERV INC",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "CTSH",
+      "cashTicker": "CTSH",
+      "name": "COGNIZANT TECH SOLUTIONS A",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "WST",
+      "cashTicker": "WST",
+      "name": "WEST PHARMACEUTICAL SERVICES",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "RJF",
+      "cashTicker": "RJF",
+      "name": "RAYMOND JAMES FINANCIAL INC",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "EXPE",
+      "cashTicker": "EXPE",
+      "name": "EXPEDIA GROUP INC",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "ULTA",
+      "cashTicker": "ULTA",
+      "name": "ULTA BEAUTY INC",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "VICI",
+      "cashTicker": "VICI",
+      "name": "VICI PROPERTIES INC",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "CHD",
+      "cashTicker": "CHD",
+      "name": "CHURCH + DWIGHT CO INC",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "ES",
+      "cashTicker": "ES",
+      "name": "EVERSOURCE ENERGY",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "EXPD",
+      "cashTicker": "EXPD",
+      "name": "EXPEDITORS INTL WASH INC",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "DOV",
+      "cashTicker": "DOV",
+      "name": "DOVER CORP",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "EL",
+      "cashTicker": "EL",
+      "name": "ESTEE LAUDER COMPANIES CL A",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "PPG",
+      "cashTicker": "PPG",
+      "name": "PPG INDUSTRIES INC",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "FFIV",
+      "cashTicker": "FFIV",
+      "name": "F5 INC",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "FOXA",
+      "cashTicker": "FOXA",
+      "name": "FOX CORP   CLASS A",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "HAL",
+      "cashTicker": "HAL",
+      "name": "HALLIBURTON CO",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "PPL",
+      "cashTicker": "PPL",
+      "name": "PPL CORP",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "HSY",
+      "cashTicker": "HSY",
+      "name": "HERSHEY CO/THE",
       "indices": [
         "SP500"
       ]
@@ -3032,17 +2936,9 @@
       ]
     },
     {
-      "id": "DOW",
-      "cashTicker": "DOW",
-      "name": "DOW INC",
-      "indices": [
-        "SP500"
-      ]
-    },
-    {
-      "id": "SW",
-      "cashTicker": "SW",
-      "name": "SMURFIT WESTROCK PLC",
+      "id": "OMC",
+      "cashTicker": "OMC",
+      "name": "OMNICOM GROUP",
       "indices": [
         "SP500"
       ]
@@ -3056,49 +2952,57 @@
       ]
     },
     {
-      "id": "CMS",
-      "cashTicker": "CMS",
-      "name": "CMS ENERGY CORP",
+      "id": "TPR",
+      "cashTicker": "TPR",
+      "name": "TAPESTRY INC",
       "indices": [
         "SP500"
       ]
     },
     {
-      "id": "EXE",
-      "cashTicker": "EXE",
-      "name": "EXPAND ENERGY CORP",
+      "id": "FE",
+      "cashTicker": "FE",
+      "name": "FIRSTENERGY CORP",
       "indices": [
         "SP500"
       ]
     },
     {
-      "id": "PKG",
-      "cashTicker": "PKG",
-      "name": "PACKAGING CORP OF AMERICA",
+      "id": "ROIV",
+      "cashTicker": "ROIV",
+      "name": "ROIVANT SCIENCES LTD",
       "indices": [
         "SP500"
       ]
     },
     {
-      "id": "VTRS",
-      "cashTicker": "VTRS",
-      "name": "VIATRIS INC",
+      "id": "HUBB",
+      "cashTicker": "HUBB",
+      "name": "HUBBELL INC",
       "indices": [
         "SP500"
       ]
     },
     {
-      "id": "PHM",
-      "cashTicker": "PHM",
-      "name": "PULTEGROUP INC",
+      "id": "CFG",
+      "cashTicker": "CFG",
+      "name": "CITIZENS FINANCIAL GROUP",
       "indices": [
         "SP500"
       ]
     },
     {
-      "id": "PFG",
-      "cashTicker": "PFG",
-      "name": "PRINCIPAL FINANCIAL GROUP",
+      "id": "CDW",
+      "cashTicker": "CDW",
+      "name": "CDW CORP/DE",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "Q",
+      "cashTicker": "Q",
+      "name": "QNITY ELECTRONICS INC",
       "indices": [
         "SP500"
       ]
@@ -3112,6 +3016,46 @@
       ]
     },
     {
+      "id": "VTRS",
+      "cashTicker": "VTRS",
+      "name": "VIATRIS INC",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "XYL",
+      "cashTicker": "XYL",
+      "name": "XYLEM INC",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "BR",
+      "cashTicker": "BR",
+      "name": "BROADRIDGE FINANCIAL SOLUTIO",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "CMS",
+      "cashTicker": "CMS",
+      "name": "CMS ENERGY CORP",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "COIN",
+      "cashTicker": "COIN",
+      "name": "COINBASE GLOBAL INC  CLASS A",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
       "id": "PTC",
       "cashTicker": "PTC",
       "name": "PTC INC",
@@ -3120,17 +3064,33 @@
       ]
     },
     {
-      "id": "AMCR",
-      "cashTicker": "AMCR",
-      "name": "AMCOR PLC",
+      "id": "LUV",
+      "cashTicker": "LUV",
+      "name": "SOUTHWEST AIRLINES CO",
       "indices": [
         "SP500"
       ]
     },
     {
-      "id": "EFX",
-      "cashTicker": "EFX",
-      "name": "EQUIFAX INC",
+      "id": "WSM",
+      "cashTicker": "WSM",
+      "name": "WILLIAMS SONOMA INC",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "BRO",
+      "cashTicker": "BRO",
+      "name": "BROWN + BROWN INC",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "PHM",
+      "cashTicker": "PHM",
+      "name": "PULTEGROUP INC",
       "indices": [
         "SP500"
       ]
@@ -3152,617 +3112,9 @@
       ]
     },
     {
-      "id": "BR",
-      "cashTicker": "BR",
-      "name": "BROADRIDGE FINANCIAL SOLUTIO",
-      "indices": [
-        "SP500"
-      ]
-    },
-    {
-      "id": "BRO",
-      "cashTicker": "BRO",
-      "name": "BROWN + BROWN INC",
-      "indices": [
-        "SP500"
-      ]
-    },
-    {
-      "id": "TPL",
-      "cashTicker": "TPL",
-      "name": "TEXAS PACIFIC LAND CORP",
-      "indices": [
-        "SP500"
-      ]
-    },
-    {
-      "id": "SMCI",
-      "cashTicker": "SMCI",
-      "name": "SUPER MICRO COMPUTER INC",
-      "indices": [
-        "SP500"
-      ]
-    },
-    {
-      "id": "STZ",
-      "cashTicker": "STZ",
-      "name": "CONSTELLATION BRANDS INC A",
-      "indices": [
-        "SP500"
-      ]
-    },
-    {
-      "id": "CDW",
-      "cashTicker": "CDW",
-      "name": "CDW CORP/DE",
-      "indices": [
-        "SP500"
-      ]
-    },
-    {
-      "id": "LUV",
-      "cashTicker": "LUV",
-      "name": "SOUTHWEST AIRLINES CO",
-      "indices": [
-        "SP500"
-      ]
-    },
-    {
-      "id": "INCY",
-      "cashTicker": "INCY",
-      "name": "INCYTE CORP",
-      "indices": [
-        "SP500"
-      ]
-    },
-    {
-      "id": "EVRG",
-      "cashTicker": "EVRG",
-      "name": "EVERGY INC",
-      "indices": [
-        "SP500"
-      ]
-    },
-    {
-      "id": "SNA",
-      "cashTicker": "SNA",
-      "name": "SNAP ON INC",
-      "indices": [
-        "SP500"
-      ]
-    },
-    {
-      "id": "KEY",
-      "cashTicker": "KEY",
-      "name": "KEYCORP",
-      "indices": [
-        "SP500"
-      ]
-    },
-    {
-      "id": "FIS",
-      "cashTicker": "FIS",
-      "name": "FIDELITY NATIONAL INFO SERV",
-      "indices": [
-        "SP500"
-      ]
-    },
-    {
-      "id": "FSLR",
-      "cashTicker": "FSLR",
-      "name": "FIRST SOLAR INC",
-      "indices": [
-        "SP500"
-      ]
-    },
-    {
-      "id": "SWKS",
-      "cashTicker": "SWKS",
-      "name": "SKYWORKS SOLUTIONS INC",
-      "indices": [
-        "SP500"
-      ]
-    },
-    {
-      "id": "ZBRA",
-      "cashTicker": "ZBRA",
-      "name": "ZEBRA TECHNOLOGIES CORP CL A",
-      "indices": [
-        "SP500"
-      ]
-    },
-    {
-      "id": "GPN",
-      "cashTicker": "GPN",
-      "name": "GLOBAL PAYMENTS INC",
-      "indices": [
-        "SP500"
-      ]
-    },
-    {
-      "id": "BBY",
-      "cashTicker": "BBY",
-      "name": "BEST BUY CO INC",
-      "indices": [
-        "SP500"
-      ]
-    },
-    {
-      "id": "SBAC",
-      "cashTicker": "SBAC",
-      "name": "SBA COMMUNICATIONS CORP",
-      "indices": [
-        "SP500"
-      ]
-    },
-    {
-      "id": "L",
-      "cashTicker": "L",
-      "name": "LOEWS CORP",
-      "indices": [
-        "SP500"
-      ]
-    },
-    {
-      "id": "DD",
-      "cashTicker": "DD",
-      "name": "DUPONT DE NEMOURS INC",
-      "indices": [
-        "SP500"
-      ]
-    },
-    {
-      "id": "ZBH",
-      "cashTicker": "ZBH",
-      "name": "ZIMMER BIOMET HOLDINGS INC",
-      "indices": [
-        "SP500"
-      ]
-    },
-    {
-      "id": "FTV",
-      "cashTicker": "FTV",
-      "name": "FORTIVE CORP",
-      "indices": [
-        "SP500"
-      ]
-    },
-    {
-      "id": "IP",
-      "cashTicker": "IP",
-      "name": "INTERNATIONAL PAPER CO",
-      "indices": [
-        "SP500"
-      ]
-    },
-    {
-      "id": "ESS",
-      "cashTicker": "ESS",
-      "name": "ESSEX PROPERTY TRUST INC",
-      "indices": [
-        "SP500"
-      ]
-    },
-    {
-      "id": "NDSN",
-      "cashTicker": "NDSN",
-      "name": "NORDSON CORP",
-      "indices": [
-        "SP500"
-      ]
-    },
-    {
-      "id": "LNT",
-      "cashTicker": "LNT",
-      "name": "ALLIANT ENERGY CORP",
-      "indices": [
-        "SP500"
-      ]
-    },
-    {
-      "id": "CF",
-      "cashTicker": "CF",
-      "name": "CF INDUSTRIES HOLDINGS INC",
-      "indices": [
-        "SP500"
-      ]
-    },
-    {
-      "id": "RVTY",
-      "cashTicker": "RVTY",
-      "name": "REVVITY INC",
-      "indices": [
-        "SP500"
-      ]
-    },
-    {
-      "id": "APA",
-      "cashTicker": "APA",
-      "name": "APA CORP",
-      "indices": [
-        "SP500"
-      ]
-    },
-    {
-      "id": "IEX",
-      "cashTicker": "IEX",
-      "name": "IDEX CORP",
-      "indices": [
-        "SP500"
-      ]
-    },
-    {
-      "id": "GIS",
-      "cashTicker": "GIS",
-      "name": "GENERAL MILLS INC",
-      "indices": [
-        "SP500"
-      ]
-    },
-    {
-      "id": "GPC",
-      "cashTicker": "GPC",
-      "name": "GENUINE PARTS CO",
-      "indices": [
-        "SP500"
-      ]
-    },
-    {
-      "id": "HST",
-      "cashTicker": "HST",
-      "name": "HOST HOTELS + RESORTS INC",
-      "indices": [
-        "SP500"
-      ]
-    },
-    {
-      "id": "TSCO",
-      "cashTicker": "TSCO",
-      "name": "TRACTOR SUPPLY COMPANY",
-      "indices": [
-        "SP500"
-      ]
-    },
-    {
-      "id": "FICO",
-      "cashTicker": "FICO",
-      "name": "FAIR ISAAC CORP",
-      "indices": [
-        "SP500"
-      ]
-    },
-    {
-      "id": "BALL",
-      "cashTicker": "BALL",
-      "name": "BALL CORP",
-      "indices": [
-        "SP500"
-      ]
-    },
-    {
-      "id": "JBHT",
-      "cashTicker": "JBHT",
-      "name": "HUNT (JB) TRANSPRT SVCS INC",
-      "indices": [
-        "SP500"
-      ]
-    },
-    {
-      "id": "J",
-      "cashTicker": "J",
-      "name": "JACOBS SOLUTIONS INC",
-      "indices": [
-        "SP500"
-      ]
-    },
-    {
-      "id": "WRB",
-      "cashTicker": "WRB",
-      "name": "WR BERKLEY CORP",
-      "indices": [
-        "SP500"
-      ]
-    },
-    {
-      "id": "CRL",
-      "cashTicker": "CRL",
-      "name": "CHARLES RIVER LABORATORIES",
-      "indices": [
-        "SP500"
-      ]
-    },
-    {
-      "id": "CHRW",
-      "cashTicker": "CHRW",
-      "name": "C.H. ROBINSON WORLDWIDE INC",
-      "indices": [
-        "SP500"
-      ]
-    },
-    {
-      "id": "LYB",
-      "cashTicker": "LYB",
-      "name": "LYONDELLBASELL INDU CL A",
-      "indices": [
-        "SP500"
-      ]
-    },
-    {
-      "id": "LDOS",
-      "cashTicker": "LDOS",
-      "name": "LEIDOS HOLDINGS INC",
-      "indices": [
-        "SP500"
-      ]
-    },
-    {
-      "id": "BG",
-      "cashTicker": "BG",
-      "name": "BUNGE GLOBAL SA",
-      "indices": [
-        "SP500"
-      ]
-    },
-    {
-      "id": "HAS",
-      "cashTicker": "HAS",
-      "name": "HASBRO INC",
-      "indices": [
-        "SP500"
-      ]
-    },
-    {
-      "id": "TSN",
-      "cashTicker": "TSN",
-      "name": "TYSON FOODS INC CL A",
-      "indices": [
-        "SP500"
-      ]
-    },
-    {
-      "id": "KIM",
-      "cashTicker": "KIM",
-      "name": "KIMCO REALTY CORP",
-      "indices": [
-        "SP500"
-      ]
-    },
-    {
-      "id": "NVR",
-      "cashTicker": "NVR",
-      "name": "NVR INC",
-      "indices": [
-        "SP500"
-      ]
-    },
-    {
-      "id": "LEN",
-      "cashTicker": "LEN",
-      "name": "LENNAR CORP A",
-      "indices": [
-        "SP500"
-      ]
-    },
-    {
-      "id": "TRMB",
-      "cashTicker": "TRMB",
-      "name": "TRIMBLE INC",
-      "indices": [
-        "SP500"
-      ]
-    },
-    {
-      "id": "MAS",
-      "cashTicker": "MAS",
-      "name": "MASCO CORP",
-      "indices": [
-        "SP500"
-      ]
-    },
-    {
-      "id": "INVH",
-      "cashTicker": "INVH",
-      "name": "INVITATION HOMES INC",
-      "indices": [
-        "SP500"
-      ]
-    },
-    {
-      "id": "RL",
-      "cashTicker": "RL",
-      "name": "RALPH LAUREN CORP",
-      "indices": [
-        "SP500"
-      ]
-    },
-    {
-      "id": "TYL",
-      "cashTicker": "TYL",
-      "name": "TYLER TECHNOLOGIES INC",
-      "indices": [
-        "SP500"
-      ]
-    },
-    {
-      "id": "SWK",
-      "cashTicker": "SWK",
-      "name": "STANLEY BLACK + DECKER INC",
-      "indices": [
-        "SP500"
-      ]
-    },
-    {
-      "id": "AIZ",
-      "cashTicker": "AIZ",
-      "name": "ASSURANT INC",
-      "indices": [
-        "SP500"
-      ]
-    },
-    {
-      "id": "EG",
-      "cashTicker": "EG",
-      "name": "EVEREST GROUP LTD",
-      "indices": [
-        "SP500"
-      ]
-    },
-    {
-      "id": "MAA",
-      "cashTicker": "MAA",
-      "name": "MID AMERICA APARTMENT COMM",
-      "indices": [
-        "SP500"
-      ]
-    },
-    {
-      "id": "AVY",
-      "cashTicker": "AVY",
-      "name": "AVERY DENNISON CORP",
-      "indices": [
-        "SP500"
-      ]
-    },
-    {
-      "id": "IT",
-      "cashTicker": "IT",
-      "name": "GARTNER INC",
-      "indices": [
-        "SP500"
-      ]
-    },
-    {
-      "id": "GDDY",
-      "cashTicker": "GDDY",
-      "name": "GODADDY INC   CLASS A",
-      "indices": [
-        "SP500"
-      ]
-    },
-    {
-      "id": "SJM",
-      "cashTicker": "SJM",
-      "name": "JM SMUCKER CO/THE",
-      "indices": [
-        "SP500"
-      ]
-    },
-    {
-      "id": "WY",
-      "cashTicker": "WY",
-      "name": "WEYERHAEUSER CO",
-      "indices": [
-        "SP500"
-      ]
-    },
-    {
-      "id": "ALLE",
-      "cashTicker": "ALLE",
-      "name": "ALLEGION PLC",
-      "indices": [
-        "SP500"
-      ]
-    },
-    {
-      "id": "CSGP",
-      "cashTicker": "CSGP",
-      "name": "COSTAR GROUP INC",
-      "indices": [
-        "SP500"
-      ]
-    },
-    {
-      "id": "TXT",
-      "cashTicker": "TXT",
-      "name": "TEXTRON INC",
-      "indices": [
-        "SP500"
-      ]
-    },
-    {
-      "id": "GL",
-      "cashTicker": "GL",
-      "name": "GLOBE LIFE INC",
-      "indices": [
-        "SP500"
-      ]
-    },
-    {
-      "id": "FOXA",
-      "cashTicker": "FOXA",
-      "name": "FOX CORP   CLASS A",
-      "indices": [
-        "SP500"
-      ]
-    },
-    {
-      "id": "AKAM",
-      "cashTicker": "AKAM",
-      "name": "AKAMAI TECHNOLOGIES INC",
-      "indices": [
-        "SP500"
-      ]
-    },
-    {
-      "id": "IVZ",
-      "cashTicker": "IVZ",
-      "name": "INVESCO LTD",
-      "indices": [
-        "SP500"
-      ]
-    },
-    {
-      "id": "GEN",
-      "cashTicker": "GEN",
-      "name": "GEN DIGITAL INC",
-      "indices": [
-        "SP500"
-      ]
-    },
-    {
-      "id": "FDXF",
-      "cashTicker": "FDXF",
-      "name": "FEDEX FREIGHT HOLDING CO",
-      "indices": [
-        "SP500"
-      ]
-    },
-    {
-      "id": "BAX",
-      "cashTicker": "BAX",
-      "name": "BAXTER INTERNATIONAL INC",
-      "indices": [
-        "SP500"
-      ]
-    },
-    {
-      "id": "ECHO",
-      "cashTicker": "ECHO",
-      "name": "ECHOSTAR CORP A",
-      "indices": [
-        "SP500"
-      ]
-    },
-    {
-      "id": "DOC",
-      "cashTicker": "DOC",
-      "name": "HEALTHPEAK PROPERTIES INC",
-      "indices": [
-        "SP500"
-      ]
-    },
-    {
-      "id": "PNW",
-      "cashTicker": "PNW",
-      "name": "PINNACLE WEST CAPITAL",
-      "indices": [
-        "SP500"
-      ]
-    },
-    {
-      "id": "SOLV",
-      "cashTicker": "SOLV",
-      "name": "SOLVENTUM CORP",
+      "id": "RF",
+      "cashTicker": "RF",
+      "name": "REGIONS FINANCIAL CORP",
       "indices": [
         "SP500"
       ]
@@ -3776,105 +3128,577 @@
       ]
     },
     {
-      "id": "REG",
-      "cashTicker": "REG",
-      "name": "REGENCY CENTERS CORP",
+      "id": "PKG",
+      "cashTicker": "PKG",
+      "name": "PACKAGING CORP OF AMERICA",
       "indices": [
         "SP500"
       ]
     },
     {
-      "id": "GNRC",
-      "cashTicker": "GNRC",
-      "name": "GENERAC HOLDINGS INC",
+      "id": "SN",
+      "cashTicker": "SN",
+      "name": "SHARKNINJA INC",
       "indices": [
         "SP500"
       ]
     },
     {
-      "id": "MKC",
-      "cashTicker": "MKC",
-      "name": "MCCORMICK + CO NON VTG SHRS",
+      "id": "SW",
+      "cashTicker": "SW",
+      "name": "SMURFIT WESTROCK PLC",
       "indices": [
         "SP500"
       ]
     },
     {
-      "id": "LII",
-      "cashTicker": "LII",
-      "name": "LENNOX INTERNATIONAL INC",
+      "id": "ZBH",
+      "cashTicker": "ZBH",
+      "name": "ZIMMER BIOMET HOLDINGS INC",
       "indices": [
         "SP500"
       ]
     },
     {
-      "id": "COO",
-      "cashTicker": "COO",
-      "name": "COOPER COS INC/THE",
+      "id": "EFX",
+      "cashTicker": "EFX",
+      "name": "EQUIFAX INC",
       "indices": [
         "SP500"
       ]
     },
     {
-      "id": "DECK",
-      "cashTicker": "DECK",
-      "name": "DECKERS OUTDOOR CORP",
+      "id": "STZ",
+      "cashTicker": "STZ",
+      "name": "CONSTELLATION BRANDS INC A",
       "indices": [
         "SP500"
       ]
     },
     {
-      "id": "TECH",
-      "cashTicker": "TECH",
-      "name": "BIO TECHNE CORP",
+      "id": "DD",
+      "cashTicker": "DD",
+      "name": "DUPONT DE NEMOURS INC",
       "indices": [
         "SP500"
       ]
     },
     {
-      "id": "FDS",
-      "cashTicker": "FDS",
-      "name": "FACTSET RESEARCH SYSTEMS INC",
+      "id": "TROW",
+      "cashTicker": "TROW",
+      "name": "T ROWE PRICE GROUP INC",
       "indices": [
         "SP500"
       ]
     },
     {
-      "id": "ALB",
-      "cashTicker": "ALB",
-      "name": "ALBEMARLE CORP",
+      "id": "GPN",
+      "cashTicker": "GPN",
+      "name": "GLOBAL PAYMENTS INC",
       "indices": [
         "SP500"
       ]
     },
     {
-      "id": "NWSA",
-      "cashTicker": "NWSA",
-      "name": "NEWS CORP   CLASS A",
+      "id": "SYF",
+      "cashTicker": "SYF",
+      "name": "SYNCHRONY FINANCIAL",
       "indices": [
         "SP500"
       ]
     },
     {
-      "id": "JKHY",
-      "cashTicker": "JKHY",
-      "name": "JACK HENRY + ASSOCIATES INC",
+      "id": "SBAC",
+      "cashTicker": "SBAC",
+      "name": "SBA COMMUNICATIONS CORP",
       "indices": [
         "SP500"
       ]
     },
     {
-      "id": "HII",
-      "cashTicker": "HII",
-      "name": "HUNTINGTON INGALLS INDUSTRIE",
+      "id": "IFF",
+      "cashTicker": "IFF",
+      "name": "INTL FLAVORS + FRAGRANCES",
       "indices": [
         "SP500"
       ]
     },
     {
-      "id": "AES",
-      "cashTicker": "AES",
-      "name": "AES CORP",
+      "id": "EVRG",
+      "cashTicker": "EVRG",
+      "name": "EVERGY INC",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "EXE",
+      "cashTicker": "EXE",
+      "name": "EXPAND ENERGY CORP",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "INCY",
+      "cashTicker": "INCY",
+      "name": "INCYTE CORP",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "FTV",
+      "cashTicker": "FTV",
+      "name": "FORTIVE CORP",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "PFG",
+      "cashTicker": "PFG",
+      "name": "PRINCIPAL FINANCIAL GROUP",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "AMCR",
+      "cashTicker": "AMCR",
+      "name": "AMCOR PLC",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "DOW",
+      "cashTicker": "DOW",
+      "name": "DOW INC",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "TSCO",
+      "cashTicker": "TSCO",
+      "name": "TRACTOR SUPPLY COMPANY",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "BBY",
+      "cashTicker": "BBY",
+      "name": "BEST BUY CO INC",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "SNA",
+      "cashTicker": "SNA",
+      "name": "SNAP ON INC",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "LNT",
+      "cashTicker": "LNT",
+      "name": "ALLIANT ENERGY CORP",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "ESS",
+      "cashTicker": "ESS",
+      "name": "ESSEX PROPERTY TRUST INC",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "SWKS",
+      "cashTicker": "SWKS",
+      "name": "SKYWORKS SOLUTIONS INC",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "TSN",
+      "cashTicker": "TSN",
+      "name": "TYSON FOODS INC CL A",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "RVTY",
+      "cashTicker": "RVTY",
+      "name": "REVVITY INC",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "GEN",
+      "cashTicker": "GEN",
+      "name": "GEN DIGITAL INC",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "L",
+      "cashTicker": "L",
+      "name": "LOEWS CORP",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "NDSN",
+      "cashTicker": "NDSN",
+      "name": "NORDSON CORP",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "CHRW",
+      "cashTicker": "CHRW",
+      "name": "C.H. ROBINSON WORLDWIDE INC",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "LDOS",
+      "cashTicker": "LDOS",
+      "name": "LEIDOS HOLDINGS INC",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "J",
+      "cashTicker": "J",
+      "name": "JACOBS SOLUTIONS INC",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "AKAM",
+      "cashTicker": "AKAM",
+      "name": "AKAMAI TECHNOLOGIES INC",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "CRL",
+      "cashTicker": "CRL",
+      "name": "CHARLES RIVER LABORATORIES",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "IEX",
+      "cashTicker": "IEX",
+      "name": "IDEX CORP",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "RDDT",
+      "cashTicker": "RDDT",
+      "name": "REDDIT INC CL A",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "BALL",
+      "cashTicker": "BALL",
+      "name": "BALL CORP",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "WRB",
+      "cashTicker": "WRB",
+      "name": "WR BERKLEY CORP",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "JBHT",
+      "cashTicker": "JBHT",
+      "name": "HUNT (JB) TRANSPRT SVCS INC",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "KIM",
+      "cashTicker": "KIM",
+      "name": "KIMCO REALTY CORP",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "HST",
+      "cashTicker": "HST",
+      "name": "HOST HOTELS + RESORTS INC",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "GPC",
+      "cashTicker": "GPC",
+      "name": "GENUINE PARTS CO",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "FSLR",
+      "cashTicker": "FSLR",
+      "name": "FIRST SOLAR INC",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "KEY",
+      "cashTicker": "KEY",
+      "name": "KEYCORP",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "GIS",
+      "cashTicker": "GIS",
+      "name": "GENERAL MILLS INC",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "TPL",
+      "cashTicker": "TPL",
+      "name": "TEXAS PACIFIC LAND CORP",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "CF",
+      "cashTicker": "CF",
+      "name": "CF INDUSTRIES HOLDINGS INC",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "SMCI",
+      "cashTicker": "SMCI",
+      "name": "SUPER MICRO COMPUTER INC",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "IP",
+      "cashTicker": "IP",
+      "name": "INTERNATIONAL PAPER CO",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "ALLE",
+      "cashTicker": "ALLE",
+      "name": "ALLEGION PLC",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "ZBRA",
+      "cashTicker": "ZBRA",
+      "name": "ZEBRA TECHNOLOGIES CORP CL A",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "HAS",
+      "cashTicker": "HAS",
+      "name": "HASBRO INC",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "SWK",
+      "cashTicker": "SWK",
+      "name": "STANLEY BLACK + DECKER INC",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "RKT",
+      "cashTicker": "RKT",
+      "name": "ROCKET COS INC CLASS A",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "TYL",
+      "cashTicker": "TYL",
+      "name": "TYLER TECHNOLOGIES INC",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "AIZ",
+      "cashTicker": "AIZ",
+      "name": "ASSURANT INC",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "MAS",
+      "cashTicker": "MAS",
+      "name": "MASCO CORP",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "FDXF",
+      "cashTicker": "FDXF",
+      "name": "FEDEX FREIGHT HOLDING CO",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "INVH",
+      "cashTicker": "INVH",
+      "name": "INVITATION HOMES INC",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "DOC",
+      "cashTicker": "DOC",
+      "name": "HEALTHPEAK PROPERTIES INC",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "ECHO",
+      "cashTicker": "ECHO",
+      "name": "ECHOSTAR CORP A",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "MAA",
+      "cashTicker": "MAA",
+      "name": "MID AMERICA APARTMENT COMM",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "RL",
+      "cashTicker": "RL",
+      "name": "RALPH LAUREN CORP",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "TXT",
+      "cashTicker": "TXT",
+      "name": "TEXTRON INC",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "APA",
+      "cashTicker": "APA",
+      "name": "APA CORP",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "WY",
+      "cashTicker": "WY",
+      "name": "WEYERHAEUSER CO",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "BG",
+      "cashTicker": "BG",
+      "name": "BUNGE GLOBAL SA",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "BAX",
+      "cashTicker": "BAX",
+      "name": "BAXTER INTERNATIONAL INC",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "EG",
+      "cashTicker": "EG",
+      "name": "EVEREST GROUP LTD",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "SJM",
+      "cashTicker": "SJM",
+      "name": "JM SMUCKER CO/THE",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "FICO",
+      "cashTicker": "FICO",
+      "name": "FAIR ISAAC CORP",
       "indices": [
         "SP500"
       ]
@@ -3888,9 +3712,41 @@
       ]
     },
     {
-      "id": "UDR",
-      "cashTicker": "UDR",
-      "name": "UDR INC",
+      "id": "GNRC",
+      "cashTicker": "GNRC",
+      "name": "GENERAC HOLDINGS INC",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "AVY",
+      "cashTicker": "AVY",
+      "name": "AVERY DENNISON CORP",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "TRMB",
+      "cashTicker": "TRMB",
+      "name": "TRIMBLE INC",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "SOLV",
+      "cashTicker": "SOLV",
+      "name": "SOLVENTUM CORP",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "FIS",
+      "cashTicker": "FIS",
+      "name": "FIDELITY NATIONAL INFO SERV",
       "indices": [
         "SP500"
       ]
@@ -3904,6 +3760,30 @@
       ]
     },
     {
+      "id": "CSGP",
+      "cashTicker": "CSGP",
+      "name": "COSTAR GROUP INC",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "HII",
+      "cashTicker": "HII",
+      "name": "HUNTINGTON INGALLS INDUSTRIE",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "GDDY",
+      "cashTicker": "GDDY",
+      "name": "GODADDY INC   CLASS A",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
       "id": "DPZ",
       "cashTicker": "DPZ",
       "name": "DOMINO S PIZZA INC",
@@ -3912,25 +3792,57 @@
       ]
     },
     {
-      "id": "LULU",
-      "cashTicker": "LULU",
-      "name": "LULULEMON ATHLETICA INC",
+      "id": "IVZ",
+      "cashTicker": "IVZ",
+      "name": "INVESCO LTD",
       "indices": [
         "SP500"
       ]
     },
     {
-      "id": "CPT",
-      "cashTicker": "CPT",
-      "name": "CAMDEN PROPERTY TRUST",
+      "id": "LYB",
+      "cashTicker": "LYB",
+      "name": "LYONDELLBASELL INDU CL A",
       "indices": [
         "SP500"
       ]
     },
     {
-      "id": "ALGN",
-      "cashTicker": "ALGN",
-      "name": "ALIGN TECHNOLOGY INC",
+      "id": "LEN",
+      "cashTicker": "LEN",
+      "name": "LENNAR CORP A",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "MKC",
+      "cashTicker": "MKC",
+      "name": "MCCORMICK + CO NON VTG SHRS",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "REG",
+      "cashTicker": "REG",
+      "name": "REGENCY CENTERS CORP",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "NVR",
+      "cashTicker": "NVR",
+      "name": "NVR INC",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "PNW",
+      "cashTicker": "PNW",
+      "name": "PINNACLE WEST CAPITAL",
       "indices": [
         "SP500"
       ]
@@ -3944,49 +3856,57 @@
       ]
     },
     {
-      "id": "PODD",
-      "cashTicker": "PODD",
-      "name": "INSULET CORP",
+      "id": "COO",
+      "cashTicker": "COO",
+      "name": "COOPER COS INC/THE",
       "indices": [
         "SP500"
       ]
     },
     {
-      "id": "LVS",
-      "cashTicker": "LVS",
-      "name": "LAS VEGAS SANDS CORP",
+      "id": "LII",
+      "cashTicker": "LII",
+      "name": "LENNOX INTERNATIONAL INC",
       "indices": [
         "SP500"
       ]
     },
     {
-      "id": "UHS",
-      "cashTicker": "UHS",
-      "name": "UNIVERSAL HEALTH SERVICES B",
+      "id": "UDR",
+      "cashTicker": "UDR",
+      "name": "UDR INC",
       "indices": [
         "SP500"
       ]
     },
     {
-      "id": "APTV",
-      "cashTicker": "APTV",
-      "name": "APTIV PLC",
+      "id": "JKHY",
+      "cashTicker": "JKHY",
+      "name": "JACK HENRY + ASSOCIATES INC",
       "indices": [
         "SP500"
       ]
     },
     {
-      "id": "BXP",
-      "cashTicker": "BXP",
-      "name": "BXP INC",
+      "id": "GL",
+      "cashTicker": "GL",
+      "name": "GLOBE LIFE INC",
       "indices": [
         "SP500"
       ]
     },
     {
-      "id": "BEN",
-      "cashTicker": "BEN",
-      "name": "FRANKLIN TEMPLETON INC",
+      "id": "FDS",
+      "cashTicker": "FDS",
+      "name": "FACTSET RESEARCH SYSTEMS INC",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "IT",
+      "cashTicker": "IT",
+      "name": "GARTNER INC",
       "indices": [
         "SP500"
       ]
@@ -4000,17 +3920,89 @@
       ]
     },
     {
-      "id": "FRT",
-      "cashTicker": "FRT",
-      "name": "FEDERAL REALTY INVS TRUST",
+      "id": "DECK",
+      "cashTicker": "DECK",
+      "name": "DECKERS OUTDOOR CORP",
       "indices": [
         "SP500"
       ]
     },
     {
-      "id": "HSIC",
-      "cashTicker": "HSIC",
-      "name": "HENRY SCHEIN INC",
+      "id": "BXP",
+      "cashTicker": "BXP",
+      "name": "BXP INC",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "CPT",
+      "cashTicker": "CPT",
+      "name": "CAMDEN PROPERTY TRUST",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "PODD",
+      "cashTicker": "PODD",
+      "name": "INSULET CORP",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "UHS",
+      "cashTicker": "UHS",
+      "name": "UNIVERSAL HEALTH SERVICES B",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "ALB",
+      "cashTicker": "ALB",
+      "name": "ALBEMARLE CORP",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "LULU",
+      "cashTicker": "LULU",
+      "name": "LULULEMON ATHLETICA INC",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "ALGN",
+      "cashTicker": "ALGN",
+      "name": "ALIGN TECHNOLOGY INC",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "NWSA",
+      "cashTicker": "NWSA",
+      "name": "NEWS CORP   CLASS A",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "BEN",
+      "cashTicker": "BEN",
+      "name": "FRANKLIN TEMPLETON INC",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "LVS",
+      "cashTicker": "LVS",
+      "name": "LAS VEGAS SANDS CORP",
       "indices": [
         "SP500"
       ]
@@ -4024,9 +4016,33 @@
       ]
     },
     {
+      "id": "FRT",
+      "cashTicker": "FRT",
+      "name": "FEDERAL REALTY INVS TRUST",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
       "id": "NCLH",
       "cashTicker": "NCLH",
       "name": "NORWEGIAN CRUISE LINE HOLDIN",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "HSIC",
+      "cashTicker": "HSIC",
+      "name": "HENRY SCHEIN INC",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "APTV",
+      "cashTicker": "APTV",
+      "name": "APTIV PLC",
       "indices": [
         "SP500"
       ]
@@ -4040,17 +4056,25 @@
       ]
     },
     {
-      "id": "ARE",
-      "cashTicker": "ARE",
-      "name": "ALEXANDRIA REAL ESTATE EQUIT",
+      "id": "ERIE",
+      "cashTicker": "ERIE",
+      "name": "ERIE INDEMNITY COMPANY CL A",
       "indices": [
         "SP500"
       ]
     },
     {
-      "id": "ERIE",
-      "cashTicker": "ERIE",
-      "name": "ERIE INDEMNITY COMPANY CL A",
+      "id": "MGM",
+      "cashTicker": "MGM",
+      "name": "MGM RESORTS INTERNATIONAL",
+      "indices": [
+        "SP500"
+      ]
+    },
+    {
+      "id": "WYNN",
+      "cashTicker": "WYNN",
+      "name": "WYNN RESORTS LTD",
       "indices": [
         "SP500"
       ]
@@ -4067,30 +4091,6 @@
       "id": "HRL",
       "cashTicker": "HRL",
       "name": "HORMEL FOODS CORP",
-      "indices": [
-        "SP500"
-      ]
-    },
-    {
-      "id": "MOS",
-      "cashTicker": "MOS",
-      "name": "MOSAIC CO/THE",
-      "indices": [
-        "SP500"
-      ]
-    },
-    {
-      "id": "WYNN",
-      "cashTicker": "WYNN",
-      "name": "WYNN RESORTS LTD",
-      "indices": [
-        "SP500"
-      ]
-    },
-    {
-      "id": "MGM",
-      "cashTicker": "MGM",
-      "name": "MGM RESORTS INTERNATIONAL",
       "indices": [
         "SP500"
       ]
@@ -4120,17 +4120,17 @@
       ]
     },
     {
-      "id": "SPCX",
-      "cashTicker": "SPCX",
-      "name": "Space Exploration Technologies Corp",
+      "id": "ALAB",
+      "cashTicker": "ALAB",
+      "name": "Astera Labs Inc",
       "indices": [
         "NDX100"
       ]
     },
     {
-      "id": "SHOP",
-      "cashTicker": "SHOP",
-      "name": "Shopify Inc",
+      "id": "ARM",
+      "cashTicker": "ARM",
+      "name": "ARM Holdings PLC",
       "indices": [
         "NDX100"
       ]
@@ -4144,9 +4144,17 @@
       ]
     },
     {
-      "id": "ARM",
-      "cashTicker": "ARM",
-      "name": "ARM Holdings PLC",
+      "id": "CCEP",
+      "cashTicker": "CCEP",
+      "name": "Coca-Cola Europacific Partners PLC",
+      "indices": [
+        "NDX100"
+      ]
+    },
+    {
+      "id": "FER",
+      "cashTicker": "FER",
+      "name": "Ferrovial NV",
       "indices": [
         "NDX100"
       ]
@@ -4168,38 +4176,6 @@
       ]
     },
     {
-      "id": "PDD",
-      "cashTicker": "PDD",
-      "name": "PDD Holdings Inc",
-      "indices": [
-        "NDX100"
-      ]
-    },
-    {
-      "id": "ALAB",
-      "cashTicker": "ALAB",
-      "name": "Astera Labs Inc",
-      "indices": [
-        "NDX100"
-      ]
-    },
-    {
-      "id": "CCEP",
-      "cashTicker": "CCEP",
-      "name": "Coca-Cola Europacific Partners PLC",
-      "indices": [
-        "NDX100"
-      ]
-    },
-    {
-      "id": "TRI",
-      "cashTicker": "TRI",
-      "name": "Thomson Reuters Corp",
-      "indices": [
-        "NDX100"
-      ]
-    },
-    {
       "id": "NBIS",
       "cashTicker": "NBIS",
       "name": "Nebius Group NV",
@@ -4208,9 +4184,9 @@
       ]
     },
     {
-      "id": "FER",
-      "cashTicker": "FER",
-      "name": "Ferrovial NV",
+      "id": "PDD",
+      "cashTicker": "PDD",
+      "name": "PDD Holdings Inc",
       "indices": [
         "NDX100"
       ]
@@ -4224,17 +4200,41 @@
       ]
     },
     {
-      "id": "ALNY",
-      "cashTicker": "ALNY",
-      "name": "Alnylam Pharmaceuticals Inc",
+      "id": "SHOP",
+      "cashTicker": "SHOP",
+      "name": "Shopify Inc",
       "indices": [
         "NDX100"
       ]
     },
     {
-      "id": "CRWV",
-      "cashTicker": "CRWV",
-      "name": "CoreWeave Inc",
+      "id": "TRI",
+      "cashTicker": "TRI",
+      "name": "Thomson Reuters Corp",
+      "indices": [
+        "NDX100"
+      ]
+    },
+    {
+      "id": "SPCX",
+      "cashTicker": "SPCX",
+      "name": "Space Exploration Technologies Corp",
+      "indices": [
+        "NDX100"
+      ]
+    },
+    {
+      "id": "ANT",
+      "cashTicker": "ANT",
+      "name": "ANTHROPIC PBC",
+      "indices": [
+        "NDX100"
+      ]
+    },
+    {
+      "id": "MDLN",
+      "cashTicker": "MDLN",
+      "name": "MEDLINE INC CL A",
       "indices": [
         "NDX100"
       ]
@@ -4346,9 +4346,7 @@
       "id": "ALNY",
       "cashTicker": "ALNY",
       "name": "Alnylam Pharmaceuticals Inc",
-      "indices": [
-        "NDX100"
-      ]
+      "indices": []
     },
     {
       "id": "AMAT",
@@ -4727,9 +4725,7 @@
       "id": "CRWV",
       "cashTicker": "CRWV",
       "name": "CoreWeave Inc",
-      "indices": [
-        "NDX100"
-      ]
+      "indices": []
     },
     {
       "id": "CSCO",
@@ -5047,7 +5043,8 @@
       "cashTicker": "HLT",
       "name": "HILTON WORLDWIDE HOLDINGS IN",
       "indices": [
-        "SP500"
+        "SP500",
+        "NDX100"
       ]
     },
     {
@@ -5204,7 +5201,8 @@
       "cashTicker": "KMB",
       "name": "KIMBERLY CLARK CORP",
       "indices": [
-        "SP500"
+        "SP500",
+        "NDX100"
       ]
     },
     {
@@ -5328,8 +5326,7 @@
       "cashTicker": "MCHP",
       "name": "MICROCHIP TECHNOLOGY INC",
       "indices": [
-        "SP500",
-        "NDX100"
+        "SP500"
       ]
     },
     {
@@ -7228,5 +7225,6 @@
       "evidence": "https://www.gate.com/zh/price/tfc-optical-300394.sz-tfc"
     }
   ],
-  "checkedAt": "2026-10-23T04:03:18.843Z"
+  "checkedAt": "2026-10-23T04:03:18.843Z",
+  "indicesCheckedAt": "2026-12-25"
 }

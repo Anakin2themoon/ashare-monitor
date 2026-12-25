@@ -6,7 +6,7 @@ import {publicMarketUrl} from '../scripts/public-market-route.mjs';
 import {longbridgeQuotes} from '../lib/longbridge-reference.ts';
 import {validateExtraVenues} from '../lib/extra-venues.ts';
 import {mergeUsSnapshots} from '../lib/snapshot-parts.ts';
-import {intersectUniverse} from '../scripts/update-us-universe.mjs';
+import {intersectUniverse,refreshIndices} from '../scripts/update-us-universe.mjs';
 test('issuer holdings intersection expands beyond 20 and SNDK maps to all six real contracts',()=>{
  assert.ok(US_UNIVERSE.constituents.length>=500);assert.ok(US_IDS.length>200);assert.equal(new Set(US_IDS).size,US_IDS.length);assert.equal(US_SECURITIES.length,US_IDS.length);
  assert.deepEqual(US_MARKETS.SNDK,{Binance:'SNDKUSDT',Gate:'SNDK_USDT',Bitget:'SNDKUSDT','trade.xyz':'xyz:SNDK',Lighter:'SNDK',MEXC:'SNDKSTOCK_USDT'});
@@ -35,3 +35,25 @@ test('expanded collector accepts >21 registered instruments but rejects coin and
  assert.equal(validateExtraVenues({...d,lighter:{details:[{symbol:'MET',market_id:95}],quotes:{}}},now),false);
 });
 test('incomplete issuer holdings cannot replace the reviewed universe',()=>{assert.throws(()=>intersectUniverse({holdings:[]},[],{}));});
+
+test('index refresh changes labels only and keeps every monitored contract',()=>{
+ const spy=[[],[],[],[],...Array.from({length:500},(_,i)=>['Company '+i,'T'+i,'',String(i)]),['Berkshire','BRK.B','','x']];
+ const ndx=Array.from({length:100},(_,i)=>'N'+i);
+ const current={asOf:{SPY:'old'},constituents:[{id:'T1',cashTicker:'T1',name:'Kept name',indices:['SP500']}],
+  securities:[{id:'T1',indices:['SP500']},{id:'GONE',indices:['SP500']}],markets:{GONE:{Binance:'GONEUSDT'}}};
+ const next=refreshIndices(current,spy,[...ndx,'T1'],{SPY:'new'});
+ assert.deepEqual(next.securities,[{id:'T1',indices:['SP500','NDX100']},{id:'GONE',indices:[]}]);
+ assert.equal(next.markets,current.markets);
+ assert.equal(next.constituents.find((s:{id:string})=>s.id==='T1')?.name,'Kept name');
+ assert.ok(next.constituents.some((s:{id:string})=>s.id==='BRKB'));
+ assert.throws(()=>refreshIndices(current,spy.slice(0,200),ndx,{}),/incomplete/);
+});
+test('published index labels include the December changes',()=>{
+ const member=(id:string)=>US_UNIVERSE.constituents.find(s=>s.id===id)?.indices??[];
+ for(const id of ['LNG','ROIV','SN','RKT','OKTA'])assert.ok(member(id).includes('SP500'),id);
+ for(const id of ['ANT','GM','HLT','KMB','MDLN'])assert.ok(member(id).includes('NDX100'),id);
+ assert.ok(member('HONA').includes('NDX100'));
+ assert.deepEqual(member('KHC'),['SP500']);
+ for(const id of ['ARE','MOS'])assert.equal(member(id).length,0,id);
+ assert.ok(!member('MCHP').includes('NDX100')&&member('MCHP').includes('SP500'));
+});
