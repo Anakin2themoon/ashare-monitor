@@ -1,6 +1,6 @@
 {
  "note": "Nasdaq-100 成分代码与价格序列的对应。through 为该代码最后适用日，空值表示一直适用。check 为原代码当日未复权收盘与序列收盘的核对，ratio 为其后的拆股倍数。",
- "additions": ["GM","HLT","KMB"],
+ "additions": ["GM","HLT","KMB","HONA"],
  "renames": [
   {"ticker":"FB","series":"META","check":["2012-12-31",26.62,1]},
   {"ticker":"PCLN","series":"BKNG","through":"2018-02-26","check":["2012-12-31",620.39,25]},

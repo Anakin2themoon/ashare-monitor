@@ -28,17 +28,20 @@ test('members are matched to the security trading on that date',()=>{
 });
 
 test('research membership corrections start on the effective session without mutating earlier snapshots',()=>{
- const shared=new Set(['EA','WBD','MSFT']);
+ const shared=new Set(['EA','KHC','WBD','MSFT']);
  const members=d=>[...reviewedMembers('2026-'+d,shared)].sort();
- assert.deepEqual(members('07-06'),['EA','MSFT','WBD']);
- assert.deepEqual(members('07-07'),['EA','MSFT','SPCX','WBD']);
+ assert.deepEqual(members('06-26'),['EA','KHC','MSFT','WBD']);
+ assert.deepEqual(members('06-29'),['EA','HONA','KHC','MSFT','WBD']);
+ assert.deepEqual(members('07-06'),members('06-29'));
+ assert.deepEqual(members('07-07'),['EA','HONA','KHC','MSFT','SPCX','WBD']);
  assert.deepEqual(members('08-04'),members('07-07'));
- assert.deepEqual(members('08-05'),['MSFT','SPCX','WBD']);
- assert.deepEqual(members('10-08'),members('08-05'));
- assert.deepEqual(members('10-09'),['MRNA','MSFT','SPCX']);
+ assert.deepEqual(members('08-05'),['HONA','KHC','MSFT','SPCX','WBD']);
+ assert.deepEqual(members('09-14'),['HONA','MSFT','SPCX','WBD']);
+ assert.deepEqual(members('10-08'),members('09-14'));
+ assert.deepEqual(members('10-09'),['HONA','MRNA','MSFT','SPCX']);
  assert.deepEqual(members('11-30'),members('10-09'));
  assert.deepEqual(members('12-18'),members('10-09'));
- assert.deepEqual([...shared],['EA','WBD','MSFT']);
+ assert.deepEqual([...shared],['EA','KHC','WBD','MSFT']);
 });
 
 test('cash mergers are recognized once with no future prices or synthetic quotes',()=>{
@@ -92,5 +95,5 @@ test('index changes are dated trading sessions and additions carry usable histor
 test('Nasdaq-100 annual reconstitution reaches the weekly panel members',()=>{
  const before=new Set(['MSFT','ALNY','CRWV','DXCM','MCHP','ODFL']);
  assert.ok(reviewedMembers('2026-12-18',before).has('ALNY'));
- assert.deepEqual([...reviewedMembers('2026-12-21',before)].sort(),['ANT','GM','HLT','KMB','MDLN','MRNA','MSFT','SPCX']);
+ assert.deepEqual([...reviewedMembers('2026-12-21',before)].sort(),['ANT','GM','HLT','HONA','KMB','MDLN','MRNA','MSFT','SPCX']);
 });
