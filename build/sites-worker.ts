@@ -1,5 +1,6 @@
 import {binanceShadowId} from '../workers/binance-shadow';
 import {edgePublicRead} from '../lib/public-read-cache';
+import {releaseVersion} from '../lib/release-version';
 import handler from "vinext/server/fetch-handler";
 import { runWithConnectorBinding } from "../lib/connector-context";
 import type { ConnectorBinding } from "../lib/connector-contract.mjs";
@@ -25,6 +26,11 @@ export default {
   },
   fetch(request: Request, env: Cloudflare.Env, ctx: ExecutionContext<{ CONNECTORS?: ConnectorBinding }>) {
     const pathname=new URL(request.url).pathname;
+    // The release build bakes the commit in, so this cannot go missing with a static file.
+    if(pathname==='/version.json'){
+      const version=releaseVersion(import.meta.env.VITE_RELEASE_COMMIT);
+      return Response.json(version??{error:'本次构建没有版本信息'},{status:version?200:404,headers:{'Cache-Control':'no-store'}});
+    }
     if(pathname==='/api/dividend-pairs'){
       if(!env.MARKET_GOVERNOR)return new Response('Storage unavailable',{status:503});
       if(!['GET','POST'].includes(request.method))return new Response('Method not allowed',{status:405});
