@@ -1,30 +1,30 @@
 import type {Security,AQuote,Market} from './market-types.ts';
 import {easternTimestamp} from './equity-reference.ts';
+import {dayStatus,isTradingDay} from '../public/market-calendars.mjs';
 const DAY=86400000,MIN=60000;
-// Reviewed remainder of 2026 only. Unknown calendar periods fail closed.
-const hkHolidays=new Set(['2026-10-19','2026-12-25']);
-const usHolidays=new Set(['2026-11-26','2026-12-25']);
+// Unknown calendar periods fail closed.
+const reviewedFrom='2026-10-08';
 const date=(t:number,zone:string)=>new Intl.DateTimeFormat('en-CA',{timeZone:zone,year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date(t));
 const move=(d:string,n:number)=>new Date(Date.parse(d+'T12:00:00Z')+n*DAY).toISOString().slice(0,10);
-const weekday=(d:string)=>![0,6].includes(new Date(d+'T12:00:00Z').getUTCDay());
 export function closedWindow(a:Security,now:number):{closeAt:number;exitAt:number;reason:string|null}{
  const us=a.region==='US',hk=a.currency==='HKD'||a.region==='HK',zone=us?'America/New_York':'Asia/Shanghai',today=date(now,zone);
  const denied=(reason:string)=>({closeAt:0,exitAt:0,reason});
- if(today<'2026-10-08'||today>'2026-12-30')return denied('交易日历超出已核实范围，停止价差新仓');
- const trading=(d:string)=>weekday(d)&&!(hk?hkHolidays:us?usHolidays:new Set()).has(d);
+ const market=us?'US':hk?'HK':'CN',trading=(d:string)=>isTradingDay(market,d),half=(d:string)=>dayStatus(market,d)==='half';
+ if(today<reviewedFrom||dayStatus(market,today)==='unknown')return denied('交易日历超出已核实范围，停止价差新仓');
  const wall=(d:string,time:string)=>us?easternTimestamp(d+' '+time)!:Date.parse(d+'T'+time+'+08:00');
  if(us){
   // Conservative weekend only: never infer absence of overnight liquidity on weekday holidays.
   const day=new Date(today+'T12:00:00Z').getUTCDay(),friday=move(today,day===0?-2:5-day);
-  const closeAt=wall(friday,'20:00:00'),exitAt=wall(move(friday,2),'19:50:00');
+  const closeAt=wall(friday,half(friday)?'17:00:00':'20:00:00'),exitAt=wall(move(friday,2),'19:50:00');
   if(!trading(friday)||now<closeAt+10*MIN||now>=exitAt)return denied('美股仅核实周末全时段休市窗口；盘前/盘后/夜盘不入场');
   return {closeAt,exitAt,reason:null};
  }
- const close=(d:string)=>wall(d,hk?(d==='2026-12-24'?'12:10:00':'16:10:00'):'15:00:00');
+ const close=(d:string)=>wall(d,hk?(half(d)?'12:10:00':'16:10:00'):'15:00:00');
  let last=today;for(let i=0;i<15&&(!trading(last)||now<close(last)+10*MIN);i++)last=move(last,-1);
  let next=move(last,1);for(let i=0;i<15&&!trading(next);i++)next=move(next,1);
  const closeAt=close(last),exitAt=wall(next,'09:20:00');
- if(last<'2026-10-08'||now<closeAt+10*MIN||now>=exitAt)return denied('正股开市/午休或开盘前退出窗口，禁止价差新仓');
+ if(!trading(next))return denied('下一交易日超出已核实日历，停止价差新仓');
+ if(last<reviewedFrom||now<closeAt+10*MIN||now>=exitAt)return denied('正股开市/午休或开盘前退出窗口，禁止价差新仓');
  return {closeAt,exitAt,reason:null};
 }
 export function closeAnchor(a:Security,q:AQuote|undefined,now:number){

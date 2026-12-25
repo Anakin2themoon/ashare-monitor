@@ -1,8 +1,19 @@
 import {DATA_POLICY} from '../scripts/data-policy.mjs';
+import {dayStatus} from '../public/market-calendars.mjs';
 import type {AQuote,HkdFx} from './market-types';
 export const HK_SYMBOL='3308.HK';
 const pos=(v:unknown)=>typeof v==='number'&&Number.isFinite(v)&&v>0;
-export function hkSession(now=Date.now()){const d=new Date(now+8*3600000),day=d.getUTCDay(),m=d.getUTCHours()*60+d.getUTCMinutes();return day===0||day===6?'港股周末参考':m>=570&&m<720||m>=780&&m<960?'港股交易时段 · 假日/半日市待核':m>=720&&m<780?'港股午间休市':m>=960&&m<970?'港股收盘竞价 · 假日待核':'港股休市参考';}
+export function hkSession(now=Date.now()):string{
+ const d=new Date(now+8*3600000),m=d.getUTCHours()*60+d.getUTCMinutes();
+ const status=dayStatus('HK',d.toISOString().slice(0,10));
+ if(status==='weekend')return '港股周末参考';
+ if(status==='holiday')return '港股节假日休市';
+ const note=status==='unknown'?' · 假日/半日市待核':status==='half'?' · 半日市':'';
+ if(m>=570&&m<720)return '港股交易时段'+note;
+ if(status==='half')return m>=720&&m<730?'港股收盘竞价 · 半日市':'港股休市参考';
+ if(m>=780&&m<960)return '港股交易时段'+note;
+ return m>=720&&m<780?'港股午间休市':m>=960&&m<970?'港股收盘竞价'+note:'港股休市参考';
+}
 export function validHkdFx(f:any,now=Date.now()):f is HkdFx{return !!f&&['usdPerHkd','hkdObservedAt','usdPerUsdtBid','usdPerUsdtAsk','usdtObservedAt'].every(k=>pos(f[k]))&&f.usdPerUsdtBid<=f.usdPerUsdtAsk&&f.hkdObservedAt<=now+60000&&f.usdtObservedAt<=now+60000&&(f.usdtTradeTime===null||pos(f.usdtTradeTime)&&f.usdtTradeTime<=now+60000);}
 export function hkdConversion(f:HkdFx|null|undefined,now=Date.now()){
  if(!validHkdFx(f,now)||now-f.hkdObservedAt>DATA_POLICY.fxTtlMs||now-f.usdtObservedAt>DATA_POLICY.fxTtlMs)return null;

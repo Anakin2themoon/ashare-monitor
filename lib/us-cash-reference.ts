@@ -1,5 +1,6 @@
 import type { AQuote } from './market-types';
 import { usSession } from './equity-reference.ts';
+import { staleReference } from './reference-comparison.ts';
 
 // Keep the source timestamp. A later HTTP response must not replace a newer price
 // with a stale regular-session close, or make an old quote appear fresh.
@@ -34,6 +35,6 @@ export function cashReferenceStatus(quote:AQuote|undefined,now:number):string {
  if(current.startsWith('美股夜盘')&&!session.startsWith('美股夜盘'))return '夜盘缺失 · 沿用'+session.replace('美股','');
  if(quote.delayed)return session.replace('美股','')+'延迟参考';
  if(current.startsWith('美股休市'))return '休市 · 沿用'+session.replace('美股','');
- if(!current.startsWith(session)||now-quote.sourceTime>120000)return '旧参考 · '+session.replace('美股','');
+ if(!current.startsWith(session)||staleReference(quote,now))return '旧参考 · '+session.replace('美股','');
  return session.replace('美股','')+(quote.priceKind==='minute-close'?'分钟参考':'快照参考');
 }

@@ -6,7 +6,19 @@ const cn={id:'CXMT',region:'CN',currency:'CNY'} as Security,hk={...cn,region:'HK
 const at=(s:string)=>Date.parse(s),now=at('2026-10-31T02:00:00Z'),close=at('2026-10-30T07:00:00Z');
 test('CN after close and weekend share latest close; lunch, trading session and pre-open cutoff forbid entries',()=>{for(const t of ['2026-10-30T07:11:00Z','2026-10-31T02:00:00Z'])assert.equal(closedWindow(cn,at(t)).closeAt,close);for(const t of ['2026-10-30T04:00:00Z','2026-10-30T06:00:00Z','2026-11-02T01:21:00Z'])assert.ok(closedWindow(cn,at(t)).reason);assert.equal(closedWindow(cn,now).exitAt,at('2026-11-02T01:20:00Z'));});
 test('HK observes distinct holiday and half-day close; US weekdays including night are blocked',()=>{assert.equal(closedWindow(hk,at('2026-10-19T04:00:00Z')).closeAt,at('2026-10-16T08:10:00Z'));assert.equal(closedWindow(hk,at('2026-12-24T05:00:00Z')).closeAt,at('2026-12-24T04:10:00Z'));assert.ok(closedWindow(us,at('2026-10-30T22:00:00Z')).reason);assert.equal(closedWindow(us,now).closeAt,at('2026-10-31T00:00:00Z'));assert.equal(closedWindow(us,now).exitAt,at('2026-11-02T00:50:00Z'));});
-test('unknown calendar blocks new entries and does not pretend weekend-only calendar is verified',()=>{assert.ok(closedWindow(cn,at('2027-01-02T02:00:00Z')).reason);});
+test('unknown calendar blocks new entries and does not pretend weekend-only calendar is verified',()=>{
+ for(const t of ['2028-01-02T02:00:00Z','2028-01-04T10:00:00Z','2027-12-31T10:00:00Z'])assert.ok(closedWindow(cn,at(t)).reason,t);
+});
+test('reviewed 2027 holidays extend the closed window to the next real session',()=>{
+ const spring=closedWindow(cn,at('2027-02-08T02:00:00Z'));
+ assert.equal(spring.reason,null);
+ assert.equal(spring.closeAt,at('2027-02-04T07:00:00Z'));
+ assert.equal(spring.exitAt,at('2027-02-15T01:20:00Z'));
+ const lunar=closedWindow(hk,at('2027-02-08T02:00:00Z'));
+ assert.equal(lunar.closeAt,at('2027-02-05T04:10:00Z'));
+ assert.equal(lunar.exitAt,at('2027-02-10T01:20:00Z'));
+ assert.equal(closedWindow(us,at('2026-11-28T15:00:00Z')).closeAt,at('2026-11-27T22:00:00Z'));
+});
 test('old but recently retrieved correct close anchor allowed; wrong date, intraday, delayed and stale retrieval rejected',()=>{const q={price:666,sourceTime:close,receivedAt:now} as any;assert.equal(closeAnchor(cn,q,now).reason,null);for(const v of [{sourceTime:close-86400000},{sourceTime:close-600000},{delayed:true},{receivedAt:now-151000}])assert.ok(closeAnchor(cn,{...q,...v},now).reason);});
 test('native price grid rounds sell targets up and buy targets down; unknown tick blocks',()=>{const m={venue:'Binance',priceTick:.05} as Market;assert.equal(nativeTarget(m,100.021,true),100.05);assert.equal(nativeTarget(m,100.021,false),100);assert.equal(nativeTarget({...m,priceTick:null},100,true),null);});
 function frame(t:number,gap=.03):SuiteFrame{const m={id:'Binance:CXMT',asset:'CXMT',venue:'Binance',symbol:'CXMTUSDT',quote:'USDT',bids:[{price:100*(1+gap),shares:10000}],asks:[{price:100*(1+gap)+.1,shares:10000}],sourceTime:t,receivedAt:t,status:'trading',mapping:'verified',activity:{notional:1e9,quote:'USDT',observedAt:t,window:'rolling24h',source:'fixture'},quantityStep:.001,priceTick:.01,maxShares:1000,makerFee:.0001,funding:.00001,fundingHours:1,fundingKind:'predicted',fundingObservedAt:t,mark:100,index:100} as Market;return {now:t,prints:[],errors:[],cn:{assets:[cn],aquotes:{CXMT:{price:666,sourceTime:close,receivedAt:t}},markets:[m],fx:null} as unknown as Snapshot};}

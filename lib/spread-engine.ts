@@ -1,5 +1,6 @@
 import {fundingDepth} from './funding-depth.ts';
 import {DATA_POLICY} from '../scripts/data-policy.mjs';
+import {dayStatus} from '../public/market-calendars.mjs';
 import type { Market, Settings, Snapshot } from './market-types';
 import {tradingFee} from '../scripts/trading-fees.mjs';
 import {marketCapacity,capacityLevels} from './market-capacity.ts';
@@ -17,9 +18,12 @@ export function vwap(levels: {price:number; shares:number}[], shares: number): n
 }
 export function ageSeconds(ts: number | null, now=Date.now()) { return ts === null ? Infinity : Math.max(0,(now-ts)/1000); }
 export function chinaSession(now=Date.now()): string {
-  const d=new Date(now+8*3600_000), day=d.getUTCDay(), m=d.getUTCHours()*60+d.getUTCMinutes();
-  if(day===0||day===6)return '周末参考';
-  if(m>=570&&m<690||m>=780&&m<897)return '交易时段 · 假日待核';
+  const d=new Date(now+8*3600_000), m=d.getUTCHours()*60+d.getUTCMinutes();
+  const status=dayStatus('CN',d.toISOString().slice(0,10));
+  if(status==='weekend')return '周末参考';
+  if(status==='holiday')return 'A股节假日休市';
+  const note=status==='unknown'?' · 假日待核':'';
+  if(m>=570&&m<690||m>=780&&m<897)return '交易时段'+note;
   if(m>=690&&m<780)return '午间休市';
   if(m>=897&&m<900)return '收盘集合竞价';
   return 'A股休市';
